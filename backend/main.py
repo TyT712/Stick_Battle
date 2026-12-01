@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from routers import battle
 
 app = FastAPI(title="Stick Battle API")
 
@@ -29,3 +30,6 @@ def read_root():
 @app.get("/api/health", tags=["System"])
 def health_check():
     return {"status": "ok", "service": "Stick Battle API"}
+
+
+app.include_router(battle.router)
