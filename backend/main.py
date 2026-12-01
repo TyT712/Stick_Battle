@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-
+from routers import battle
 app = FastAPI(title="Stick Battle API")
 
 # Địa chỉ frontend (Live Server) được phép gọi API
@@ -29,6 +29,3 @@ def read_root():
 @app.get("/api/health", tags=["System"])
 def health_check():
     return {"status": "ok", "service": "Stick Battle API"}
-from routers import battle
-
-app.include_router(battle.router)

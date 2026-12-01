@@ -11,8 +11,8 @@ class Fighter(BaseModel):
     max_mp: int
 
 class StartBattleRequest(BaseModel):
-    player_name: Optional[str] = "Stickman"
-    character_type: Optional[str] = "warrior"
+    player_name: str = "Stickman"
+    character_type: Literal["warrior", "archer", "mage"] = "warrior"
 
 class BattleStateResponse(BaseModel):
     battle_id: str

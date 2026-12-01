@@ -1,5 +1,5 @@
 import uuid
-
+from models.battle_models import StartBattleRequest
 # Bộ nhớ tạm lưu trữ trạng thái các trận đấu trên server theo battle_id
 BATTLE_SESSIONS = {}
 
@@ -12,9 +12,8 @@ def create_initial_fighter(char_type: str, name: str) -> dict:
     else:  # mặc định là warrior
         return {"name": name, "hp": 120, "max_hp": 120, "atk": 18, "def_": 8, "mp": 50, "max_mp": 50}
 
-def start_new_battle(req_data) -> dict:
-    battle_id = str(uuid.uuid4())[:8]
-    
+def start_new_battle(req_data: StartBattleRequest) -> dict:
+    battle_id = str(uuid.uuid4())
     player_data = create_initial_fighter(req_data.character_type, req_data.player_name)
     bot_data = create_initial_fighter("warrior", "Máy (Bot)")
     
