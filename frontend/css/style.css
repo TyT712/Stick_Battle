@@ -1,3 +1,6 @@
+/* ==========================================
+1. CẤU HÌNH NỀN & KHUNG CHÍNH
+   */
 * {
     box-sizing: border-box;
     margin: 0;
@@ -6,7 +9,7 @@
 }
 
 body {
-    background: radial-gradient(circle, #1b1b3a 0%, #080811 100%);
+    background: radial-gradient(circle at top, #1f224d 0%, #090a1a 60%, #04040c 100%);
     color: #ffffff;
     display: flex;
     justify-content: center;
@@ -15,83 +18,133 @@ body {
 }
 
 .game-container {
-    width: 950px;
-    background: #12122b;
-    border-radius: 16px;
-    padding: 28px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), 0 0 15px rgba(0, 210, 255, 0.2);
-    border: 1px solid #2a2a5a;
+    width: 920px;
+    background: linear-gradient(160deg, rgba(22, 24, 58, 0.95) 0%, rgba(12, 13, 34, 0.98) 100%);
+    border-radius: 22px;
+    padding: 24px 30px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85), 0 0 35px rgba(0, 210, 255, 0.25);
+    border: 1px solid rgba(0, 210, 255, 0.35);
 }
 
+/* ==========================================
+2. HEADER THÔNG TIN 
+   */
 .game-header {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
     text-align: center;
+    gap: 10px;
     margin-bottom: 20px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
 
-.game-header h1 {
-    font-size: 2.2rem;
-    letter-spacing: 3px;
-    color: #00d2ff;
-    text-shadow: 0 0 10px rgba(0, 210, 255, 0.6);
+.logo-title {
+    font-size: 2.3rem;
+    font-weight: 900;
+    letter-spacing: 5px;
+    background: linear-gradient(90deg, #00f2fe 0%, #ffffff 50%, #ff4d79 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 12px rgba(0, 210, 255, 0.5));
 }
 
 #stage-info {
-    font-size: 1.1rem;
-    color: #a0a0c0;
-    margin-top: 4px;
+    font-size: 0.95rem;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    color: #d0d8ff;
+    background: linear-gradient(90deg, rgba(0, 210, 255, 0.15), rgba(142, 68, 173, 0.25), rgba(255, 51, 102, 0.15));
+    padding: 6px 24px;
+    border-radius: 20px;
+    border: 1px solid rgba(0, 242, 254, 0.4);
+    box-shadow: 0 0 15px rgba(0, 210, 255, 0.2);
 }
 
+#stage-info span {
+    color: #00f2fe;
+    font-size: 1.15rem;
+    text-shadow: 0 0 8px rgba(0, 242, 254, 0.8);
+}
+
+/* ==========================================
+3. SÂN ĐẤU NẰM NGANG 1V1 
+   */
 .battle-arena {
     display: flex;
+    flex-direction: row;
     justify-content: space-between;
     align-items: center;
-    background: linear-gradient(180deg, #0d1b2a 0%, #1b263b 100%);
-    border-radius: 12px;
-    padding: 30px 40px;
-    margin-bottom: 24px;
-    border: 1px solid #415a77;
     position: relative;
+    overflow: hidden;
+    /* Phối màu sân khấu rực rỡ: Xanh dương bên trái - Tím huyền bí ở giữa - Đỏ rực bên phải */
+    background: 
+        radial-gradient(circle at 20% 75%, rgba(0, 210, 255, 0.28) 0%, transparent 48%),
+        radial-gradient(circle at 80% 75%, rgba(255, 0, 85, 0.28) 0%, transparent 48%),
+        linear-gradient(135deg, #0c2442 0%, #1d1642 50%, #3a0d26 100%);
+    border-radius: 18px;
+    padding: 24px 35px;
+    margin-bottom: 22px;
+    border: 1.5px solid rgba(116, 185, 255, 0.35);
+    box-shadow: 
+        inset 0 0 40px rgba(0, 0, 0, 0.65),
+        0 8px 25px rgba(0, 0, 0, 0.4);
 }
 
-.vs-badge {
-    font-size: 2rem;
-    font-weight: 900;
-    color: #e74c3c;
-    font-style: italic;
-    text-shadow: 0 0 8px rgba(231, 76, 60, 0.8);
+/* Ánh sáng mặt sàn sân đấu */
+.battle-arena::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 22px;
+    background: linear-gradient(90deg, rgba(0, 242, 254, 0.25), rgba(155, 89, 182, 0.2), rgba(255, 0, 85, 0.25));
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+    pointer-events: none;
 }
 
 .fighter-box {
-    width: 38%;
+    width: 41%;
     display: flex;
     flex-direction: column;
     align-items: center;
+    z-index: 1;
 }
 
 .fighter-name {
     font-size: 1.25rem;
-    font-weight: bold;
+    font-weight: 800;
     margin-bottom: 12px;
+    letter-spacing: 1px;
 }
 
 .player-box .fighter-name {
-    color: #00d2ff;
+    color: #00f2fe;
+    text-shadow: 0 0 10px rgba(0, 242, 254, 0.7);
 }
 
 .bot-box .fighter-name {
-    color: #ff4757;
+    color: #ff477e;
+    text-shadow: 0 0 10px rgba(255, 71, 126, 0.7);
 }
 
-/* Thanh máu và Năng lượng */
+/* Thanh chỉ số HP & MP */
+.stat-group {
+    width: 100%;
+}
+
 .stat-bar {
     width: 100%;
-    height: 22px;
-    background-color: #0a0a16;
-    border-radius: 11px;
+    height: 20px;
+    background-color: rgba(8, 10, 24, 0.85);
+    border-radius: 10px;
     margin-bottom: 8px;
     position: relative;
     overflow: hidden;
-    border: 1px solid #333355;
+    border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
 .stat-fill {
@@ -100,11 +153,18 @@ body {
 }
 
 .hp-fill {
-    background: linear-gradient(90deg, #2ed573, #7bed9f);
+    background: linear-gradient(90deg, #00b894, #00f2fe);
+    box-shadow: 0 0 12px rgba(0, 242, 254, 0.6);
+}
+
+.bot-hp-fill {
+    background: linear-gradient(90deg, #d63031, #ff477e);
+    box-shadow: 0 0 12px rgba(255, 71, 126, 0.6);
 }
 
 .mp-fill {
-    background: linear-gradient(90deg, #1e90ff, #70a1ff);
+    background: linear-gradient(90deg, #0984e3, #74b9ff);
+    box-shadow: 0 0 10px rgba(116, 185, 255, 0.5);
 }
 
 .stat-text {
@@ -112,73 +172,73 @@ body {
     width: 100%;
     text-align: center;
     top: 2px;
-    font-size: 0.85rem;
-    font-weight: 700;
-    text-shadow: 1px 1px 3px #000;
+    font-size: 0.8rem;
+    font-weight: 800;
+    text-shadow: 1px 1px 3px #000000;
 }
 
-/* Khung Avatar SVG */
+.vs-badge {
+    font-size: 2.5rem;
+    font-weight: 900;
+    font-style: italic;
+    background: linear-gradient(180deg, #ffeaa7 0%, #ff7675 50%, #fd79a8 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 14px rgba(255, 71, 126, 0.85));
+    z-index: 1;
+}
+
 .stickman-avatar {
-    margin-top: 15px;
-    filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.5));
+    margin-top: 8px;
+    filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.7));
 }
 
-.monster-avatar svg {
-    animation: monster-pulse 3s infinite alternate ease-in-out;
-}
-
-@keyframes monster-pulse {
-    0% { transform: scale(1); filter: drop-shadow(0 0 5px rgba(192, 57, 43, 0.4)); }
-    100% { transform: scale(1.04); filter: drop-shadow(0 0 15px rgba(231, 76, 60, 0.8)); }
-}
-
-/* Cụm 4 nút bấm tương tác */
+/* ==========================================
+4. CỤM NÚT ĐIỀU KHIỂN BÊN DƯỚI
+   */
 .action-controls {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 14px;
+    gap: 12px;
 }
 
 .btn {
-    padding: 14px 10px;
+    padding: 12px 10px;
     border: none;
-    border-radius: 8px;
-    font-size: 0.95rem;
+    border-radius: 10px;
+    font-size: 0.9rem;
     font-weight: bold;
     cursor: pointer;
-    color: white;
+    color: #ffffff;
     transition: all 0.2s ease;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
 }
 
 .btn:hover {
     transform: translateY(-3px);
+    filter: brightness(1.15);
 }
 
 .btn:active {
     transform: translateY(0);
 }
 
-/* Màu sắc riêng cho từng nút */
 .btn-attack {
     background: linear-gradient(135deg, #ff4757, #ff6b81);
     box-shadow: 0 4px 12px rgba(255, 71, 87, 0.4);
 }
-.btn-attack:hover { box-shadow: 0 6px 16px rgba(255, 71, 87, 0.6); }
 
 .btn-skill {
     background: linear-gradient(135deg, #8e44ad, #9b59b6);
     box-shadow: 0 4px 12px rgba(155, 89, 182, 0.4);
 }
-.btn-skill:hover { box-shadow: 0 6px 16px rgba(155, 89, 182, 0.6); }
 
 .btn-defend {
     background: linear-gradient(135deg, #d35400, #f39c12);
     box-shadow: 0 4px 12px rgba(243, 156, 18, 0.4);
 }
-.btn-defend:hover { box-shadow: 0 6px 16px rgba(243, 156, 18, 0.6); }
 
 .btn-heal {
     background: linear-gradient(135deg, #27ae60, #2ecc71);
     box-shadow: 0 4px 12px rgba(46, 204, 113, 0.4);
 }
-.btn-heal:hover { box-shadow: 0 6px 16px rgba(46, 204, 113, 0.6); }
