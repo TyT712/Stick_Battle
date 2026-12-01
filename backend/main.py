@@ -29,3 +29,6 @@ def read_root():
 @app.get("/api/health", tags=["System"])
 def health_check():
     return {"status": "ok", "service": "Stick Battle API"}
+from routers import battle
+
+app.include_router(battle.router)
