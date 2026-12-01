@@ -1,5 +1,7 @@
-from pydantic import BaseModel
-from typing import Optional
+from pydantic import BaseModel,Field
+from typing import Optional, Literal, List
+from enum import Enum
+
 
 class Fighter(BaseModel):
     name: str
