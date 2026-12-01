@@ -1,3 +1,4 @@
+import random
 import uuid
 from models.battle_models import StartBattleRequest
 # Bộ nhớ tạm lưu trữ trạng thái các trận đấu trên server theo battle_id
@@ -27,3 +28,11 @@ def start_new_battle(req_data: StartBattleRequest) -> dict:
     
     BATTLE_SESSIONS[battle_id] = battle_state
     return battle_state
+
+
+def calculate_damage(attacker_atk: int, defender_def: int) -> int:
+    """Tính sát thương cơ bản: max(1, atk - def) kèm biến thiên ngẫu nhiên ±10%."""
+    base_damage = max(1, attacker_atk - defender_def)
+    multiplier = random.uniform(0.9, 1.1)
+    return max(1, round(base_damage * multiplier))
+
