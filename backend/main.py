@@ -21,6 +21,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(battle.router)
+
 @app.get("/")
 def read_root():
     return {"message": "Stick Battle API is running"}
