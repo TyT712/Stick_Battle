@@ -171,12 +171,21 @@
 
         <!-- 3. CỤM NÚT ĐIỀU KHIỂN  -->
         <footer class="action-controls">
-            <button class="btn btn-attack" id="btn-attack">⚔️ Đánh thường (+10 MP)</button>
-            <button class="btn btn-skill" id="btn-skill">🔥 Kỹ năng (Chém Xoáy)</button>
-            <button class="btn btn-defend" id="btn-defend">🛡️ Phòng thủ (+20 MP)</button>
-            <button class="btn btn-heal" id="btn-heal">🧪 Hồi máu (Bình: <span id="potion-count">1</span>)</button>
+            <button type="button" class="btn btn-attack" id="btn-attack">⚔️ Đánh thường (+10 MP)</button>
+            <button type="button" class="btn btn-skill" id="btn-skill">🔥 Kỹ năng (Chém Xoáy)</button>
+            <button type="button" class="btn btn-defend" id="btn-defend">🛡️ Phòng thủ (+20 MP)</button>
+            <button type="button" class="btn btn-heal" id="btn-heal">🧪 Hồi máu (Bình: <span id="potion-count">1</span>)</button>
         </footer>
 
     </div>
+
+    <!-- Popup thông báo kết quả Thắng / Thua -->
+    <dialog id="result-dialog" class="result-dialog" closedby="none" aria-labelledby="result-title">
+        <h1 id="result-title" class="result-title"></h1>
+        <p id="result-message" class="result-message"></p>
+        <button type="button" id="btn-replay" class="btn btn-replay" autofocus>🔄 Chơi lại</button>
+    </dialog>
+
+    <script type="module" src="js/main.js"></script>
 </body>
 </html>
