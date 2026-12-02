@@ -22,3 +22,13 @@ class BattleStateResponse(BaseModel):
     player: Fighter
     bot: Fighter
     turn: str
+
+class ActionRequest(BaseModel):
+    battle_id: str
+    # Sprint 1 chỉ có đánh thường; SB-6 sẽ bổ sung "defend", "skill", "heal"
+    action: Literal["attack"] = "attack"
+
+
+class ActionResponse(BattleStateResponse):
+    # Diễn biến của lượt vừa rồi (người chơi đánh, máy đánh trả...)
+    logs: List[str]
