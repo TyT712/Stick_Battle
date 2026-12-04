@@ -14,7 +14,7 @@ def test_generate_enemy_stage_1_base_stats():
 
 
 @pytest.mark.parametrize(
-    "stage, expected_hp, expected_atk, expected_def, expected_mp, expected_potions",
+    "stage, expected_hp, expected_atk, expected_def_, expected_mp, expected_potions",
     [
         (2, round(75 * (1.20 ** 1)), round(12 * (1.16 ** 1)), round(3 * (1.15 ** 1)), 50, 1),
         (4, round(75 * (1.20 ** 3)), round(12 * (1.16 ** 3)), round(3 * (1.15 ** 3)), 70, 1),
@@ -24,26 +24,26 @@ def test_generate_enemy_stage_1_base_stats():
     ],
 )
 def test_generate_enemy_normal_stages(
-    stage, expected_hp, expected_atk, expected_def, expected_mp, expected_potions
+    stage, expected_hp, expected_atk, expected_def_, expected_mp, expected_potions
 ):
     """Kiểm tra công thức cấp số nhân ở nhiều màn thường n khác nhau."""
     enemy = generate_enemy(stage)
     assert enemy["hp"] == expected_hp
     assert enemy["atk"] == expected_atk
-    assert enemy["def_"] == expected_def
+    assert enemy["def_"] == expected_def_
     assert enemy["mp"] == expected_mp
     assert enemy["potions"] == expected_potions
 
 
 def test_generate_enemy_stats_increase_with_stage():
     """Chỉ số màn sau phải lớn hơn màn trước."""
-    s1 = generate_enemy(1)
-    s5 = generate_enemy(5)
-    s10 = generate_enemy(10)
+    stage_1 = generate_enemy(1)
+    stage_5 = generate_enemy(5)
+    stage_10 = generate_enemy(10)
 
-    assert s1["hp"] < s5["hp"] < s10["hp"]
-    assert s1["atk"] < s5["atk"] < s10["atk"]
-    assert s1["def_"] < s5["def_"] < s10["def_"]
+    assert stage_1["hp"] < stage_5["hp"] < stage_10["hp"]
+    assert stage_1["atk"] < stage_5["atk"] < stage_10["atk"]
+    assert stage_1["def_"] < stage_5["def_"] < stage_10["def_"]
 
 
 @pytest.mark.parametrize("invalid_stage", [0, -1, -5])

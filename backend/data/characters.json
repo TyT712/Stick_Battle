@@ -7,10 +7,10 @@
 			"hp": 120,
 			"max_hp": 120,
 			"atk": 18,
-			"def": 8,
+			"def_": 8,
 			"mp": 50,
 			"max_mp": 50,
-			"potions": 3
+			"potions": 1
 		},
 		"skill": {
 			"name": "Chém Xoáy",
@@ -27,10 +27,10 @@
 			"hp": 100,
 			"max_hp": 100,
 			"atk": 22,
-			"def": 4,
+			"def_": 4,
 			"mp": 60,
 			"max_mp": 60,
-			"potions": 3
+			"potions": 1
 		},
 		"skill": {
 			"name": "Tên Xuyên Phá",
@@ -47,10 +47,10 @@
 			"hp": 85,
 			"max_hp": 85,
 			"atk": 25,
-			"def": 3,
+			"def_": 3,
 			"mp": 100,
 			"max_mp": 100,
-			"potions": 3
+			"potions": 1
 		},
 		"skill": {
 			"name": "Cầu Lửa",

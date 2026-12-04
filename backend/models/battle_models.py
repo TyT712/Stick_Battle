@@ -1,6 +1,5 @@
-from pydantic import BaseModel,Field
-from typing import Optional, Literal, List
-from enum import Enum
+from pydantic import BaseModel
+from typing import Literal, List
 
 
 class Fighter(BaseModel):
@@ -12,6 +11,7 @@ class Fighter(BaseModel):
     def_: int
     mp: int
     max_mp: int
+    skill_mp_cost: int = 25
 
 class StartBattleRequest(BaseModel):
     player_name: str = "Stickman"
@@ -23,6 +23,7 @@ class BattleStateResponse(BaseModel):
     player: Fighter
     bot: Fighter
     turn: str
+    stage: int = 1
 
 class ActionRequest(BaseModel):
     battle_id: str
