@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stick-Battle (PvC)</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/animations.css">
+</head>
+<body>
+    <div class="game-container">
+        
+        <!-- 1. HEADER THÔNG TIN (ĐÃ CĂN GIỮA TRÊN - DƯỚI) -->
+        <header class="game-header">
+            <h1 class="logo-title">STICK-BATTLE</h1>
+            <div id="stage-info">MÀN CHƠI: <span id="current-stage">1</span></div>
+        </header>
+
+        <!-- 2. SÂN ĐẤU NẰM NGANG 1V1 -->
+        <main class="battle-arena" id="battle-arena">
+            
+            <!-- Kiếm Sĩ -->
+            <div class="fighter-box player-box">
+                <div class="fighter-name" id="player-name">Kiếm Sĩ</div>
+                
+                <div class="stat-group">
+                    <div class="stat-bar hp-bar-wrap">
+                        <div class="stat-fill hp-fill" id="player-hp-fill" style="width: 100%;"></div>
+                        <span class="stat-text" id="player-hp-text">120 / 120 HP</span>
+                    </div>
+                    <div class="stat-bar mp-bar-wrap">
+                        <div class="stat-fill mp-fill" id="player-mp-fill" style="width: 100%;"></div>
+                        <span class="stat-text" id="player-mp-text">50 / 50 MP</span>
+                    </div>
+                </div>
+
+                <!-- SVG Kiếm Sĩ-->
+                <div class="stickman-avatar player-avatar" id="player-avatar-wrap">
+                    <svg width="180" height="180" viewBox="0 0 180 180">
+                        <defs>
+                            <!-- Gradient cho áo choàng xanh -->
+                            <linearGradient id="capeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#00f2fe"/>
+                                <stop offset="50%" stop-color="#0072ff"/>
+                                <stop offset="100%" stop-color="#041b4d"/>
+                            </linearGradient>
+                            <!-- Gradient cho lưỡi kiếm -->
+                            <linearGradient id="swordGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="#00c6ff"/>
+                                <stop offset="100%" stop-color="#ffffff"/>
+                            </linearGradient>
+                        </defs>
+
+                        <!-- Vầng hào quang phía sau -->
+                        <circle cx="85" cy="45" r="28" fill="none" stroke="rgba(0, 242, 254, 0.25)" stroke-width="2" stroke-dasharray="6 4"/>
+
+                        <!-- Áo choàng xanh tung bay phía sau -->
+                        <path d="M 80 62 Q 40 75 12 135 Q 35 130 48 145 Q 65 132 78 142 L 85 112 Z" fill="url(#capeGrad)" stroke="#00f2fe" stroke-width="1.5"/>
+                        <!-- Nếp gấp áo choàng tạo chiều sâu -->
+                        <path d="M 80 65 Q 52 90 32 138" fill="none" stroke="rgba(255, 255, 255, 0.35)" stroke-width="1.5"/>
+                        <path d="M 82 70 Q 62 100 54 140" fill="none" stroke="rgba(0, 18, 51, 0.5)" stroke-width="2"/>
+
+                        <!-- Đầu nhân vật -->
+                        <circle cx="85" cy="45" r="18" fill="#091526" stroke="#00f2fe" stroke-width="3.5"/>
+                        <!-- Mắt phát sáng -->
+                        <ellipse cx="92" cy="43" rx="4" ry="2.5" fill="#00f2fe"/>
+
+                        <!-- Khăn quàng cổ xanh tung bay -->
+                        <path d="M 70 61 Q 85 68 100 61 L 96 67 Q 85 73 74 67 Z" fill="#00d2ff"/>
+                        <path d="M 72 64 Q 45 62 24 76 Q 42 78 68 68 Z" fill="#00a8ff"/>
+
+                        <!-- Thân & Giáp ngực -->
+                        <line x1="85" y1="63" x2="85" y2="115" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round"/>
+                        <path d="M 76 66 L 94 66 L 85 92 Z" fill="#0072ff" stroke="#00f2fe" stroke-width="1.5"/>
+
+                        <!-- Chân thế đứng chiến đấu -->
+                        <line x1="85" y1="115" x2="60" y2="162" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round"/>
+                        <line x1="85" y1="115" x2="112" y2="162" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round"/>
+
+                        <!-- Tay trái & Tay phải cầm kiếm -->
+                        <line x1="85" y1="76" x2="58" y2="96" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+                        <line x1="85" y1="76" x2="118" y2="64" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+
+                        <!-- Chuôi & Chắn kiếm vàng -->
+                        <line x1="113" y1="72" x2="122" y2="54" stroke="#f1c40f" stroke-width="5" stroke-linecap="round"/>
+                        <line x1="108" y1="66" x2="128" y2="58" stroke="#f39c12" stroke-width="3.5" stroke-linecap="round"/>
+
+                        <!-- Lưỡi kiếm ánh sáng -->
+                        <polygon points="118,62 168,14 158,8 113,56" fill="url(#swordGrad)" stroke="#ffffff" stroke-width="1.5"/>
+                        <line x1="116" y1="59" x2="163" y2="11" stroke="#00f2fe" stroke-width="1.5"/>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- VS BADGE GIỮA -->
+            <div class="vs-badge">VS</div>
+
+            <!-- PHE MÁY -->
+            <div class="fighter-box bot-box">
+                <div class="fighter-name" id="bot-name">Ác Ma</div>
+
+                <div class="stat-group">
+                    <div class="stat-bar hp-bar-wrap">
+                        <div class="stat-fill hp-fill bot-hp-fill" id="bot-hp-fill" style="width: 100%;"></div>
+                        <span class="stat-text" id="bot-hp-text">75 / 75 HP</span>
+                    </div>
+                    <div class="stat-bar mp-bar-wrap">
+                        <div class="stat-fill mp-fill" id="bot-mp-fill" style="width: 100%;"></div>
+                        <span class="stat-text" id="bot-mp-text">40 / 40 MP</span>
+                    </div>
+                </div>
+
+                <!-- SVG Ác Ma -->
+                <div class="stickman-avatar monster-avatar" id="bot-avatar-wrap">
+                    <svg width="190" height="180" viewBox="0 0 190 180">
+                        <defs>
+                            <!-- Gradient cánh & giáp quỷ -->
+                            <linearGradient id="demonArmor" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#2c041c"/>
+                                <stop offset="100%" stop-color="#0d0108"/>
+                            </linearGradient>
+                            <linearGradient id="demonWing" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#6b0024"/>
+                                <stop offset="100%" stop-color="#1a0008"/>
+                            </linearGradient>
+                            <linearGradient id="demonBlade" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#ff0044"/>
+                                <stop offset="100%" stop-color="#4a0014"/>
+                            </linearGradient>
+                        </defs>
+
+                        <!-- Đôi cánh dơi khổng lồ -->
+                        <path d="M 75 68 Q 30 15 8 55 Q 25 60 32 76 Q 48 72 55 88 Q 66 80 75 90 Z" fill="url(#demonWing)" stroke="#ff0055" stroke-width="2"/>
+                        <path d="M 115 68 Q 160 15 182 55 Q 165 60 158 76 Q 142 72 135 88 Q 124 80 115 90 Z" fill="url(#demonWing)" stroke="#ff0055" stroke-width="2"/>
+
+                        <!-- Đại đao hắc ám cầm bên tay phải -->
+                        <polygon points="42,102 10,32 22,26 50,96" fill="url(#demonBlade)" stroke="#ff4d79" stroke-width="1.5"/>
+                        <line x1="36" y1="100" x2="54" y2="92" stroke="#ffd700" stroke-width="4" stroke-linecap="round"/>
+
+                        <!-- Thân hình chiến binh giáp nặng -->
+                        <path d="M 65 66 L 125 66 L 112 122 L 78 122 Z" fill="url(#demonArmor)" stroke="#ff0055" stroke-width="2.5"/>
+                        
+                        <!-- Giáp vai gai góc -->
+                        <polygon points="65,64 40,54 54,82" fill="#1f0212" stroke="#ff0055" stroke-width="2"/>
+                        <polygon points="125,64 150,54 136,82" fill="#1f0212" stroke="#ff0055" stroke-width="2"/>
+
+                        <!-- Lõi năng lượng quỷ trước ngực -->
+                        <polygon points="95,78 105,92 95,106 85,92" fill="#ff0044" stroke="#ff99b3" stroke-width="1.5"/>
+
+                        <!-- Mũ giáp & Sừng rồng uốn lượn -->
+                        <path d="M 75 34 Q 55 8 42 22 Q 56 24 70 42 Z" fill="#ff0044"/>
+                        <path d="M 115 34 Q 135 8 148 22 Q 134 24 120 42 Z" fill="#ff0044"/>
+                        <polygon points="72,34 95,22 118,34 114,62 95,70 76,62" fill="#14020c" stroke="#ff0055" stroke-width="2.5"/>
+
+                        <!-- Đôi mắt sắc lẹm rực lửa -->
+                        <polygon points="78,44 91,49 79,52" fill="#ffcc00"/>
+                        <polygon points="112,44 99,49 111,52" fill="#ffcc00"/>
+
+                        <!-- Tay & Vuốt quỷ -->
+                        <path d="M 54 78 L 44 102" stroke="#ff0055" stroke-width="5" stroke-linecap="round"/>
+                        <path d="M 136 78 L 152 108" stroke="#ff0055" stroke-width="5" stroke-linecap="round"/>
+                        <path d="M 152 108 L 160 120 M 152 108 L 150 123 M 152 108 L 142 118" stroke="#ff4d79" stroke-width="2.5" stroke-linecap="round"/>
+
+                        <!-- Chân giáp trụ vững chãi -->
+                        <path d="M 82 122 L 68 164 L 58 164" fill="none" stroke="#ff0055" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M 108 122 L 122 164 L 132 164" fill="none" stroke="#ff0055" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+            </div>
+        </main>
+
+        <!-- 3. CỤM NÚT ĐIỀU KHIỂN  -->
+        <footer class="action-controls">
+            <button type="button" class="btn btn-attack" id="btn-attack">⚔️ Đánh thường (+10 MP)</button>
+            <button type="button" class="btn btn-skill" id="btn-skill">🔥 Kỹ năng (Chém Xoáy)</button>
+            <button type="button" class="btn btn-defend" id="btn-defend">🛡️ Phòng thủ (+20 MP)</button>
+            <button type="button" class="btn btn-heal" id="btn-heal">🧪 Hồi máu (Bình: <span id="potion-count">1</span>)</button>
+        </footer>
+
+    </div>
+
+    <!-- Popup thông báo kết quả Thắng / Thua -->
+    <dialog id="result-dialog" class="result-dialog" closedby="none" aria-labelledby="result-title">
+        <h1 id="result-title" class="result-title"></h1>
+        <p id="result-message" class="result-message"></p>
+        <button type="button" id="btn-replay" class="btn btn-replay" autofocus>🔄 Chơi lại</button>
+    </dialog>
+
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>

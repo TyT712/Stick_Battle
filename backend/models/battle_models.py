@@ -1,0 +1,34 @@
+from pydantic import BaseModel,Field
+from typing import Optional, Literal, List
+from enum import Enum
+
+
+class Fighter(BaseModel):
+    name: str
+    hp: int
+    max_hp: int
+    atk: int
+    def_: int
+    mp: int
+    max_mp: int
+
+class StartBattleRequest(BaseModel):
+    player_name: str = "Stickman"
+    character_type: Literal["warrior", "archer", "mage"] = "warrior"
+
+class BattleStateResponse(BaseModel):
+    battle_id: str
+    status: str
+    player: Fighter
+    bot: Fighter
+    turn: str
+
+class ActionRequest(BaseModel):
+    battle_id: str
+    # Sprint 1 chỉ có đánh thường; SB-6 sẽ bổ sung "defend", "skill", "heal"
+    action: Literal["attack"] = "attack"
+
+
+class ActionResponse(BattleStateResponse):
+    # Diễn biến của lượt vừa rồi (người chơi đánh, máy đánh trả...)
+    logs: List[str]

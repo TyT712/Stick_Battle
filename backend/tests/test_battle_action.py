@@ -1,0 +1,74 @@
+import pytest
+
+from models.battle_models import ActionResponse, StartBattleRequest
+from services import battle_engine
+from services.battle_engine import BattleError, process_player_action, start_new_battle
+
+
+@pytest.fixture(autouse=True)
+def fixed_damage(monkeypatch):
+    """Bỏ biến thiên ngẫu nhiên ±10% để sát thương = max(1, atk - def) cố định."""
+    monkeypatch.setattr(battle_engine.random, "uniform", lambda a, b: 1.0)
+
+
+@pytest.fixture
+def battle():
+    # Warrior (ATK 18, DEF 8, HP 120) đấu với Máy cũng là Warrior => mỗi đòn gây 10 sát thương
+    return start_new_battle(StartBattleRequest(character_type="warrior"))
+
+
+def test_attack_reduces_both_hp_by_formula_and_returns_logs(battle):
+    result = process_player_action(battle["battle_id"], "attack")
+
+    assert result["bot"]["hp"] == 120 - 10
+    assert result["player"]["hp"] == 120 - 10
+    assert result["status"] == "ongoing"
+    assert len(result["logs"]) == 2
+    # Dữ liệu trả về phải khớp schema response của API
+    ActionResponse(**result)
+
+
+def test_player_win_when_bot_defeated_and_bot_does_not_counterattack(battle):
+    battle["bot"]["hp"] = 5
+
+    result = process_player_action(battle["battle_id"], "attack")
+
+    assert result["status"] == "player_win"
+    assert result["bot"]["hp"] == 0  # không xuống dưới 0
+    assert result["player"]["hp"] == 120  # Máy không đánh trả
+    assert "đánh thường" in result["logs"][0]
+    assert all("Máy (Bot) đánh thường" not in line for line in result["logs"])
+
+
+def test_bot_win_when_player_defeated_and_hp_not_below_zero(battle):
+    battle["player"]["hp"] = 5
+
+    result = process_player_action(battle["battle_id"], "attack")
+
+    assert result["status"] == "bot_win"
+    assert result["player"]["hp"] == 0
+    assert result["bot"]["hp"] == 120 - 10  # Người chơi vẫn đánh trước
+
+
+def test_cannot_act_after_battle_finished(battle):
+    battle["bot"]["hp"] = 1
+    process_player_action(battle["battle_id"], "attack")
+
+    with pytest.raises(BattleError) as exc:
+        process_player_action(battle["battle_id"], "attack")
+
+    assert exc.value.status_code == 400
+
+
+def test_unknown_battle_id_returns_404():
+    with pytest.raises(BattleError) as exc:
+        process_player_action("khong-ton-tai", "attack")
+
+    assert exc.value.status_code == 404
+
+
+def test_unsupported_action_returns_400(battle):
+    with pytest.raises(BattleError) as exc:
+        process_player_action(battle["battle_id"], "skill")
+
+    assert exc.value.status_code == 400
