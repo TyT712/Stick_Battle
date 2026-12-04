@@ -7,11 +7,38 @@ BATTLE_SESSIONS = {}
 def create_initial_fighter(char_type: str, name: str) -> dict:
     # Khởi tạo chỉ số cơ bản theo lớp nhân vật
     if char_type == "archer":
-        return {"name": name, "hp": 100, "max_hp": 100, "atk": 22, "def_": 4, "mp": 60, "max_mp": 60}
+        return {
+            "name": name,
+            "hp": 100,
+            "max_hp": 100,
+            "potions": 1,
+            "atk": 22,
+            "def_": 4,
+            "mp": 60,
+            "max_mp": 60,
+        }
     elif char_type == "mage":
-        return {"name": name, "hp": 85, "max_hp": 85, "atk": 25, "def_": 3, "mp": 100, "max_mp": 100}
+        return {
+            "name": name,
+            "hp": 85,
+            "max_hp": 85,
+            "potions": 1,
+            "atk": 25,
+            "def_": 3,
+            "mp": 100,
+            "max_mp": 100,
+        }
     else:  # mặc định là warrior
-        return {"name": name, "hp": 120, "max_hp": 120, "atk": 18, "def_": 8, "mp": 50, "max_mp": 50}
+        return {
+            "name": name,
+            "hp": 120,
+            "max_hp": 120,
+            "potions": 1,
+            "atk": 18,
+            "def_": 8,
+            "mp": 50,
+            "max_mp": 50,
+        }
 
 def start_new_battle(req_data: StartBattleRequest) -> dict:
     battle_id = str(uuid.uuid4())

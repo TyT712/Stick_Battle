@@ -7,6 +7,7 @@ class Fighter(BaseModel):
     name: str
     hp: int
     max_hp: int
+    potions: int = 1
     atk: int
     def_: int
     mp: int
