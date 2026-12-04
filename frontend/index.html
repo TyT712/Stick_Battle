@@ -167,8 +167,19 @@
                     </svg>
                 </div>
             </div>
-        </main>
+                    </main>
 
+        <!-- NHẬT KÝ TRẬN ĐẤU (BATTLE LOG) - SB-10 -->
+        <!-- Quy ước cho JS: thêm từng dòng log vào #battle-log bằng thẻ <li>.
+             Class bắt buộc: log-entry, kèm 1 trong 3 loại:
+               log-player = lượt Người chơi | log-bot = lượt Máy | log-system = thông báo chung (bắt đầu, thắng, thua)
+             Ví dụ: <li class="log-entry log-player">Kiếm Sĩ đánh thường, gây 10 sát thương.</li> -->
+        <section class="battle-log-panel" aria-labelledby="battle-log-title">
+            <h2 class="battle-log-title" id="battle-log-title">📜 Nhật ký trận đấu</h2>
+            <ul class="battle-log-list" id="battle-log" aria-label="Diễn biến trận đấu" aria-live="polite" tabindex="0"></ul>
+        </section>
+        
+            
         <!-- 3. CỤM NÚT ĐIỀU KHIỂN  -->
         <footer class="action-controls">
             <button type="button" class="btn btn-attack" id="btn-attack">⚔️ Đánh thường (+10 MP)</button>
