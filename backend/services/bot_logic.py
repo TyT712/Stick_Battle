@@ -2,12 +2,24 @@ from services.battle_engine import calculate_damage
 
 
 def bot_take_turn(bot: dict, player: dict) -> dict:
-    """Make the bot perform a basic attack against the player."""
+    """Heal below 30% HP when possible; otherwise perform a basic attack."""
     if bot["hp"] <= 0 or player["hp"] <= 0:
         return {
             "action": "none",
             "damage": 0,
             "message": "Bot không thể tấn công khi một bên đã bị hạ gục.",
+        }
+
+    max_hp = bot.get("max_hp", 0)
+    if (
+        max_hp > 0
+        and bot.get("potions", 0) > 0
+        and bot["hp"] * 100 < max_hp * 30
+    ):
+        return {
+            "action": "heal",
+            "damage": 0,
+            "message": f'{bot["name"]} chọn hồi máu.',
         }
 
     damage = calculate_damage(bot["atk"], player["def_"])

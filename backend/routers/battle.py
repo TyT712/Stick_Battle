@@ -18,7 +18,7 @@ def api_start_battle(request: StartBattleRequest):
 
 @router.post("/action", response_model=ActionResponse)
 def api_battle_action(request: ActionRequest):
-    """API xử lý 1 lượt: Người chơi đánh thường, nếu Máy còn sống thì Máy đánh trả."""
+    """Xử lý lượt đánh của người chơi và hành động đáp trả của Bot."""
     try:
         return process_player_action(request.battle_id, request.action)
     except BattleError as e:
