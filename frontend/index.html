@@ -39,13 +39,13 @@
                     <svg width="180" height="180" viewBox="0 0 180 180">
                         <defs>
                             <!-- Gradient cho áo choàng xanh -->
-                            <linearGradient id="capeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <linearGradient id="cape-grad" x1="0%" y1="0%" x2="100%" y2="100%">
                                 <stop offset="0%" stop-color="#00f2fe"/>
                                 <stop offset="50%" stop-color="#0072ff"/>
                                 <stop offset="100%" stop-color="#041b4d"/>
                             </linearGradient>
                             <!-- Gradient cho lưỡi kiếm -->
-                            <linearGradient id="swordGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                            <linearGradient id="sword-grad" x1="0%" y1="100%" x2="100%" y2="0%">
                                 <stop offset="0%" stop-color="#00c6ff"/>
                                 <stop offset="100%" stop-color="#ffffff"/>
                             </linearGradient>
@@ -55,7 +55,7 @@
                         <circle cx="85" cy="45" r="28" fill="none" stroke="rgba(0, 242, 254, 0.25)" stroke-width="2" stroke-dasharray="6 4"/>
 
                         <!-- Áo choàng xanh tung bay phía sau -->
-                        <path d="M 80 62 Q 40 75 12 135 Q 35 130 48 145 Q 65 132 78 142 L 85 112 Z" fill="url(#capeGrad)" stroke="#00f2fe" stroke-width="1.5"/>
+                        <path d="M 80 62 Q 40 75 12 135 Q 35 130 48 145 Q 65 132 78 142 L 85 112 Z" fill="url(#cape-grad)" stroke="#00f2fe" stroke-width="1.5"/>
                         <!-- Nếp gấp áo choàng tạo chiều sâu -->
                         <path d="M 80 65 Q 52 90 32 138" fill="none" stroke="rgba(255, 255, 255, 0.35)" stroke-width="1.5"/>
                         <path d="M 82 70 Q 62 100 54 140" fill="none" stroke="rgba(0, 18, 51, 0.5)" stroke-width="2"/>
@@ -86,7 +86,7 @@
                         <line x1="108" y1="66" x2="128" y2="58" stroke="#f39c12" stroke-width="3.5" stroke-linecap="round"/>
 
                         <!-- Lưỡi kiếm ánh sáng -->
-                        <polygon points="118,62 168,14 158,8 113,56" fill="url(#swordGrad)" stroke="#ffffff" stroke-width="1.5"/>
+                        <polygon points="118,62 168,14 158,8 113,56" fill="url(#sword-grad)" stroke="#ffffff" stroke-width="1.5"/>
                         <line x1="116" y1="59" x2="163" y2="11" stroke="#00f2fe" stroke-width="1.5"/>
                     </svg>
                 </div>
@@ -115,30 +115,30 @@
                     <svg width="190" height="180" viewBox="0 0 190 180">
                         <defs>
                             <!-- Gradient cánh & giáp quỷ -->
-                            <linearGradient id="demonArmor" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <linearGradient id="demon-armor" x1="0%" y1="0%" x2="0%" y2="100%">
                                 <stop offset="0%" stop-color="#2c041c"/>
                                 <stop offset="100%" stop-color="#0d0108"/>
                             </linearGradient>
-                            <linearGradient id="demonWing" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <linearGradient id="demon-wing" x1="0%" y1="0%" x2="100%" y2="100%">
                                 <stop offset="0%" stop-color="#6b0024"/>
                                 <stop offset="100%" stop-color="#1a0008"/>
                             </linearGradient>
-                            <linearGradient id="demonBlade" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <linearGradient id="demon-blade" x1="0%" y1="0%" x2="100%" y2="100%">
                                 <stop offset="0%" stop-color="#ff0044"/>
                                 <stop offset="100%" stop-color="#4a0014"/>
                             </linearGradient>
                         </defs>
 
                         <!-- Đôi cánh dơi khổng lồ -->
-                        <path d="M 75 68 Q 30 15 8 55 Q 25 60 32 76 Q 48 72 55 88 Q 66 80 75 90 Z" fill="url(#demonWing)" stroke="#ff0055" stroke-width="2"/>
-                        <path d="M 115 68 Q 160 15 182 55 Q 165 60 158 76 Q 142 72 135 88 Q 124 80 115 90 Z" fill="url(#demonWing)" stroke="#ff0055" stroke-width="2"/>
+                        <path d="M 75 68 Q 30 15 8 55 Q 25 60 32 76 Q 48 72 55 88 Q 66 80 75 90 Z" fill="url(#demon-wing)" stroke="#ff0055" stroke-width="2"/>
+                        <path d="M 115 68 Q 160 15 182 55 Q 165 60 158 76 Q 142 72 135 88 Q 124 80 115 90 Z" fill="url(#demon-wing)" stroke="#ff0055" stroke-width="2"/>
 
                         <!-- Đại đao hắc ám cầm bên tay phải -->
-                        <polygon points="42,102 10,32 22,26 50,96" fill="url(#demonBlade)" stroke="#ff4d79" stroke-width="1.5"/>
+                        <polygon points="42,102 10,32 22,26 50,96" fill="url(#demon-blade)" stroke="#ff4d79" stroke-width="1.5"/>
                         <line x1="36" y1="100" x2="54" y2="92" stroke="#ffd700" stroke-width="4" stroke-linecap="round"/>
 
                         <!-- Thân hình chiến binh giáp nặng -->
-                        <path d="M 65 66 L 125 66 L 112 122 L 78 122 Z" fill="url(#demonArmor)" stroke="#ff0055" stroke-width="2.5"/>
+                        <path d="M 65 66 L 125 66 L 112 122 L 78 122 Z" fill="url(#demon-armor)" stroke="#ff0055" stroke-width="2.5"/>
                         
                         <!-- Giáp vai gai góc -->
                         <polygon points="65,64 40,54 54,82" fill="#1f0212" stroke="#ff0055" stroke-width="2"/>

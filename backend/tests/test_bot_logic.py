@@ -1,24 +1,29 @@
-from types import SimpleNamespace
-
 import pytest
 
-from bot_logic import get_bot_action
+from services.bot_logic import bot_take_turn
 
 
 @pytest.mark.parametrize(
-	("hp", "max_hp", "potions", "expected"),
-	[
-		(29, 100, 1, "heal"),
-		(30, 100, 1, None),
-		(31, 100, 1, None),
-		(29, 100, 0, None),
-		(0, 100, 1, "heal"),
-		(0, 0, 1, None),
-	],
+    ("hp", "max_hp", "potions", "expected_action"),
+    [
+        (29, 100, 1, "heal"),
+        (30, 100, 1, "attack"),
+        (31, 100, 1, "attack"),
+        (29, 100, 0, "attack"),
+        (0, 100, 1, "none"),
+        (0, 0, 1, "none"),
+    ],
 )
-def test_bot_heal_action_boundary_cases(hp, max_hp, potions, expected):
-	fighter = SimpleNamespace(hp=hp, max_hp=max_hp, potions=potions)
+def test_bot_heal_action_boundary_cases(hp, max_hp, potions, expected_action):
+    bot = {
+        "name": "Bot",
+        "hp": hp,
+        "max_hp": max_hp,
+        "potions": potions,
+        "atk": 10,
+    }
+    player = {"name": "Player", "hp": 100, "max_hp": 100, "def_": 0}
 
-	action = get_bot_action(fighter)
+    result = bot_take_turn(bot, player)
 
-	assert ("heal" if action == "heal" else None) == expected
+    assert result["action"] == expected_action

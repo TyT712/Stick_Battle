@@ -148,3 +148,92 @@ stick-battle/
 ```
 
 ---
+
+## 5. Quy ước đặt tên biến chung
+
+> Mục tiêu: mọi thành viên (Backend, Frontend, Test, Data) dùng **cùng một tên** cho cùng một khái niệm. Khi tên lệch nhau, lỗi thường xuất hiện dưới dạng field luôn `undefined` hoặc API trả `422 Unprocessable Entity` chứ không phải lỗi logic rõ ràng.
+
+### 5.1. Quy tắc theo ngôn ngữ
+
+| Ngữ cảnh | Quy ước | Ví dụ |
+| :--- | :--- | :--- |
+| Biến, hàm, module Python | `snake_case` | `start_new_battle`, `process_player_action`, `battle_engine.py` |
+| Class / Pydantic model Python | `PascalCase`, danh từ số ít | `Fighter`, `ActionRequest`, `BattleStateResponse` |
+| Hằng số Python / JS | `UPPER_SNAKE_CASE` | `BASE_ENEMY_HP`, `DEFAULT_SKILL_MP_COST` |
+| Biến, hàm JS | `camelCase` | `currentBattleState`, `renderBattleState`, `handleAction` |
+| Key JSON / API | `snake_case` | `battle_id`, `max_hp`, `skill_mp_cost` |
+| `id` / `class` HTML-CSS | `kebab-case` | `player-hp-fill`, `log-entry`, `bot-box` |
+| Key object `elements` trong JS | `camelCase` | `playerHpFill`, `btnAttack` |
+
+- Không camelCase key JSON khi gửi/nhận API: `playerName` ❌, `player_name` ✅.
+- Không viết tắt khó hiểu trong public API: `char_type` ❌, `character_type` ✅.
+- Tên biến/hàm dùng tiếng Anh; comment, message và mô tả dùng tiếng Việt.
+
+### 5.2. Hợp đồng dữ liệu API
+
+Nguồn chuẩn duy nhất: `backend/models/battle_models.py`. Không tạo file schema thứ hai.
+
+| Khái niệm | Tên chuẩn | Kiểu | Ghi chú |
+| :--- | :--- | :--- | :--- |
+| Mã trận | `battle_id` | `str` | Không dùng `id` / `battleId` trong JSON |
+| Tên người chơi | `player_name` | `str` | |
+| Lớp nhân vật | `character_type` | `"warrior" \| "archer" \| "mage"` | Không dùng `char_type`, `class` |
+| Hành động | `action` | `"attack" \| "defend" \| "skill" \| "heal"` | Sprint hiện tại mới mở `attack` |
+| Trạng thái trận | `status` | `"ongoing" \| "player_win" \| "bot_win"` | |
+| Lượt hiện tại | `turn` | `"player" \| "bot"` | |
+| Màn chơi | `stage` | `int` | Thuộc battle state, **không** nằm trong `Fighter` |
+| Người chơi / Máy | `player` / `bot` | `Fighter` | API và UI dùng `bot`; `enemy` chỉ là tên nội bộ của `stage_generator` |
+| Máu | `hp` / `max_hp` | `int` | Luôn đi cặp |
+| Mana | `mp` / `max_mp` | `int` | Luôn đi cặp |
+| Tấn công | `atk` | `int` | Không dùng `attack` cho chỉ số |
+| Phòng thủ | `def_` | `int` | Bắt buộc có `_` vì `def` là từ khóa Python; JSON cũng dùng `def_` |
+| Bình máu | `potions` | `int` | Là số lượng; không dùng `potion_count`, `heal_count` |
+| Chi phí MP kỹ năng | `skill_mp_cost` | `int` | Ở API phẳng; trong `characters.json` là `skill.mp_cost` |
+| Nhật ký lượt | `logs` | `List[str]` | Giữ đúng kiểu hiện tại; nếu đổi sang object phải đổi đồng bộ Backend + Frontend |
+
+### 5.3. Quy ước cho `backend/data/characters.json`
+
+| Field | Ý nghĩa | Ghi chú |
+| :--- | :--- | :--- |
+| `id` | Mã lớp nhân vật | Trùng với `character_type` (`warrior`, `archer`, `mage`) |
+| `name` | Tên định danh tiếng Anh | Ví dụ `Warrior` |
+| `class_name` | Tên hiển thị tiếng Việt | Ví dụ `Kiếm sĩ` |
+| `stats.hp` / `stats.max_hp` | Máu | |
+| `stats.mp` / `stats.max_mp` | Mana | |
+| `stats.atk` | Tấn công | |
+| `stats.def_` | Phòng thủ | Dùng `def_`, không dùng `def` |
+| `stats.potions` | Số bình máu | Phải khớp với `battle_engine.py` và UI |
+| `skill.mp_cost` | Chi phí MP của kỹ năng | Khi làm phẳng ra API, đổi tên thành `skill_mp_cost` |
+
+### 5.4. Tên không dùng / tên thay thế
+
+| Không dùng | Dùng thay thế | Lý do |
+| :--- | :--- | :--- |
+| `def` | `def_` | Trùng từ khóa Python |
+| `action_type` | `action` | Đã chốt một hợp đồng duy nhất |
+| `char_type` (public API) | `character_type` | Tránh viết tắt |
+| `playerName`, `battleId` (JSON) | `player_name`, `battle_id` | JSON/API dùng `snake_case` |
+| `potion_count` | `potions` | Thống nhất với model và data |
+| `enemy` (trong response) | `bot` | `enemy` chỉ dùng nội bộ bộ sinh quái |
+| `FighterState`, `LogEntry`, `EffectItem` | `Fighter`, `logs: List[str]` | Đã hợp nhất schema |
+| `get_bot_action` | `bot_take_turn` | Tên hàm thực tế trong `services/bot_logic.py` |
+
+### 5.5. Quy ước đặt tên hàm
+
+- Python: động từ + đối tượng, `snake_case` — `start_new_battle`, `process_player_action`, `generate_enemy`, `bot_take_turn`.
+- JavaScript: động từ + đối tượng, `camelCase` — `startBattle`, `sendAction`, `renderBattleState`, `updateActionButtons`.
+- Hàm xử lý sự kiện bắt đầu bằng `handle` — `handleAction`.
+- Hàm render bắt đầu bằng `render` — `renderFighterStats`.
+- Biến/hàm kiểm tra boolean bắt đầu bằng `is` / `has` — `isRequestPending`.
+- Hàm nội bộ không export có thể bắt đầu bằng `_` — `_get_enemy_potions`.
+
+### 5.6. Checklist review nhanh
+
+- [ ] Field mới đã được thêm vào `battle_models.py` và có trong response chưa?
+- [ ] JSON/API dùng `snake_case`, JavaScript dùng `camelCase`?
+- [ ] Có dùng `def_` thay vì `def`?
+- [ ] Trong response có dùng `bot` thay vì `enemy` / `monster`?
+- [ ] `stage` nằm ở battle state và `skill_mp_cost` nằm trong `Fighter`?
+- [ ] Không tạo file schema thứ hai ngoài `battle_models.py`?
+
+---

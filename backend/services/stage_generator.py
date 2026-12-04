@@ -25,7 +25,7 @@ def generate_enemy(stage: int) -> dict:
     exponent = stage - 1
     hp = round(BASE_ENEMY_HP * (HP_GROWTH ** exponent))
     atk = round(BASE_ENEMY_ATK * (ATK_GROWTH ** exponent))
-    def_val = round(BASE_ENEMY_DEF * (DEF_GROWTH ** exponent))
+    def_ = round(BASE_ENEMY_DEF * (DEF_GROWTH ** exponent))
     mp = BASE_ENEMY_MP + 10 * exponent
 
     return {
@@ -34,7 +34,7 @@ def generate_enemy(stage: int) -> dict:
         "hp": hp,
         "max_hp": hp,
         "atk": atk,
-        "def_": def_val,
+        "def_": def_,
         "mp": mp,
         "max_mp": mp,
         "potions": _get_enemy_potions(stage),
