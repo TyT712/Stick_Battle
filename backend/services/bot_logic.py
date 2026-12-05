@@ -3,8 +3,13 @@ import random
 from services.battle_engine import calculate_damage
 
 
+<<<<<<< HEAD
+def bot_take_turn(bot: dict, player: dict, damage_multiplier: float = 1.0) -> dict:
+    """Make the bot perform a basic attack against the player."""
+=======
 def bot_take_turn(bot: dict, player: dict) -> dict:
     """Choose to heal or use a skill when available, otherwise attack."""
+>>>>>>> develop
     if bot["hp"] <= 0 or player["hp"] <= 0:
         return {
             "action": "none",
@@ -32,6 +37,7 @@ def bot_take_turn(bot: dict, player: dict) -> dict:
         }
 
     damage = calculate_damage(bot["atk"], player["def_"])
+    damage = int(damage * damage_multiplier)
     player["hp"] = max(0, player["hp"] - damage)
 
     return {

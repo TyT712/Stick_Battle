@@ -2,7 +2,12 @@ import pytest
 
 from models.battle_models import ActionResponse, StartBattleRequest
 from services import battle_engine
-from services.battle_engine import BattleError, process_player_action, start_new_battle
+from services.battle_engine import (
+    BattleError,
+    handle_defend,
+    process_player_action,
+    start_new_battle,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -74,3 +79,36 @@ def test_unsupported_action_returns_400(battle):
         process_player_action(battle["battle_id"], "skill")
 
     assert exc.value.status_code == 400
+
+
+def test_handle_defend_recovers_mana_and_halves_counterattack_damage(battle):
+    player = battle["player"]
+    player["mp"] = 10
+
+    logs = handle_defend(player, battle["bot"])
+
+    assert player["mp"] == 30
+    assert player["hp"] == 120 - 5
+    assert battle["bot"]["hp"] == 120
+    assert len(logs) == 2
+
+
+def test_handle_defend_does_not_exceed_max_mana(battle):
+    player = battle["player"]
+    player["mp"] = 45
+
+    handle_defend(player, battle["bot"])
+
+    assert player["mp"] == player["max_mp"] == 50
+
+
+def test_defend_action_uses_handler_and_sets_bot_win_if_player_is_defeated(battle):
+    battle["player"]["mp"] = 10
+    battle["player"]["hp"] = 5
+
+    result = process_player_action(battle["battle_id"], "defend")
+
+    assert result["player"]["mp"] == 30
+    assert result["player"]["hp"] == 0
+    assert result["bot"]["hp"] == 120
+    assert result["status"] == "bot_win"
