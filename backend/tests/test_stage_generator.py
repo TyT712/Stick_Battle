@@ -51,3 +51,33 @@ def test_generate_enemy_invalid_stage_raises(invalid_stage):
     """Màn <= 0 phải báo lỗi ValueError."""
     with pytest.raises(ValueError):
         generate_enemy(invalid_stage)
+
+
+@pytest.mark.parametrize(
+    "stage, expected_hp, expected_atk, expected_def, expected_mp, expected_potions",
+    [
+        (3, 157, 19, 5, 60, 2),
+        (6, 271, 30, 7, 90, 3),
+        (9, 467, 47, 11, 120, 3),
+    ],
+)
+def test_generate_enemy_boss_stages(
+    stage, expected_hp, expected_atk, expected_def, expected_mp, expected_potions
+):
+    """Màn chia hết cho 3 phải là Boss với hệ số HP x1.45, ATK x1.20, DEF x1.20 và +1 bình máu."""
+    boss = generate_enemy(stage)
+    assert boss["is_boss"] is True
+    assert "Boss" in boss["name"]
+    assert boss["hp"] == expected_hp
+    assert boss["max_hp"] == expected_hp
+    assert boss["atk"] == expected_atk
+    assert boss["def_"] == expected_def
+    assert boss["mp"] == expected_mp
+    assert boss["potions"] == expected_potions
+
+
+@pytest.mark.parametrize("normal_stage", [1, 2, 4, 5, 7, 8])
+def test_generate_enemy_non_boss_flag(normal_stage):
+    """Màn không chia hết cho 3 phải có is_boss = False."""
+    enemy = generate_enemy(normal_stage)
+    assert enemy["is_boss"] is False
