@@ -1,8 +1,10 @@
+import random
+
 from services.battle_engine import calculate_damage
 
 
 def bot_take_turn(bot: dict, player: dict) -> dict:
-    """Heal below 30% HP when possible; otherwise perform a basic attack."""
+    """Choose to heal or use a skill when available, otherwise attack."""
     if bot["hp"] <= 0 or player["hp"] <= 0:
         return {
             "action": "none",
@@ -20,6 +22,13 @@ def bot_take_turn(bot: dict, player: dict) -> dict:
             "action": "heal",
             "damage": 0,
             "message": f'{bot["name"]} chọn hồi máu.',
+        }
+
+    if bot["mp"] >= bot["skill_mp_cost"] and random.random() < 0.4:
+        return {
+            "action": "skill",
+            "damage": 0,
+            "message": f'{bot["name"]} chọn dùng kỹ năng.',
         }
 
     damage = calculate_damage(bot["atk"], player["def_"])
