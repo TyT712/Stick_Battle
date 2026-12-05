@@ -140,7 +140,7 @@ def process_player_action(battle_id: str, action: str) -> dict:
 
     return {**battle, "logs": logs}
 
-    def handle_defend_action(battle_state: dict) -> dict:
+def handle_defend_action(battle_state: dict) -> dict:
     player = battle_state["player"]
     
     # 1. Hồi +20 MP (giới hạn tối đa không quá max_mp nếu có)
