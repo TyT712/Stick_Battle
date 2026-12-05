@@ -1,5 +1,6 @@
 // SB-9: Bắt sự kiện nút bấm & điều phối API chiến đấu
 import { startBattle, sendAction } from "./api.js";
+import { renderBattleLogs, clearBattleLogs } from "./ui.js";
 
 const DEFAULT_SKILL_MP_COST = 25;
 
@@ -155,6 +156,8 @@ async function initBattle() {
         elements.resultDialog.close();
     }
 
+    clearBattleLogs();
+
     try {
         const battleState = await startBattle("Kiếm Sĩ", "warrior");
         currentBattleId = battleState.battle_id;
@@ -183,7 +186,8 @@ async function handleAction(action) {
     try {
         const nextState = await sendAction(currentBattleId, action);
         currentBattleState = nextState;
-        renderBattleState(nextState);
+        
+        renderBattleLogs(nextState.logs, nextState);
 
         if (nextState.status === "player_win" || nextState.status === "bot_win") {
             showResultPopup(nextState.status);
