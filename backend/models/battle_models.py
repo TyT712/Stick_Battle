@@ -34,3 +34,13 @@ class ActionRequest(BaseModel):
 class ActionResponse(BattleStateResponse):
     # Diễn biến của lượt vừa rồi (người chơi đánh, máy đánh trả...)
     logs: List[str]
+
+
+class StageReward(BaseModel):
+    stage: int
+    is_boss: bool
+    base_potential_points: int
+    hp_bonus_potential_points: int
+    potential_points: int
+    skill_points: int
+    has_high_hp_bonus: bool

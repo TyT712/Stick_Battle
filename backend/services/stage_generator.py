@@ -11,6 +11,12 @@ BOSS_HP_MULTIPLIER = 1.45
 BOSS_ATK_MULTIPLIER = 1.20
 BOSS_DEF_MULTIPLIER = 1.20
 
+BOSS_STAGE_INTERVAL = 3
+NORMAL_STAGE_POTENTIAL_POINTS = 3
+BOSS_STAGE_POTENTIAL_POINTS = 5
+BOSS_STAGE_SKILL_POINTS = 1
+HIGH_HP_BONUS_POTENTIAL_POINTS = 1
+
 
 def _get_enemy_potions(stage: int) -> int:
     """Số bình máu theo màn: 0 (Màn 1), 1 (Màn 2-5), 2 (từ Màn 6)."""
@@ -33,7 +39,7 @@ def generate_enemy(stage: int) -> dict:
     mp = BASE_ENEMY_MP + 10 * exponent
     potions = _get_enemy_potions(stage)
 
-    is_boss = stage % 3 == 0
+    is_boss = stage % BOSS_STAGE_INTERVAL == 0
     if is_boss:
         hp = round(hp * BOSS_HP_MULTIPLIER)
         atk = round(atk * BOSS_ATK_MULTIPLIER)
@@ -54,4 +60,35 @@ def generate_enemy(stage: int) -> dict:
         "mp": mp,
         "max_mp": mp,
         "potions": potions,
+    }
+
+
+def calculate_stage_reward(stage: int, player_hp: int, player_max_hp: int) -> dict:
+    """Tính điểm thưởng sau khi thắng màn n: Điểm Tiềm Năng và Điểm Kỹ Năng."""
+    if stage < 1:
+        raise ValueError("Số màn (stage) phải lớn hơn hoặc bằng 1.")
+    if player_max_hp <= 0:
+        raise ValueError("max_hp của người chơi phải lớn hơn 0.")
+    if player_hp < 0:
+        raise ValueError("hp của người chơi không được nhỏ hơn 0.")
+
+    is_boss = stage % BOSS_STAGE_INTERVAL == 0
+    base_potential_points = (
+        BOSS_STAGE_POTENTIAL_POINTS if is_boss else NORMAL_STAGE_POTENTIAL_POINTS
+    )
+    # So sánh nguyên (hp * 10 > max_hp * 7) để tránh sai số dấu phẩy động tại mốc đúng 70%
+    has_high_hp_bonus = player_hp * 10 > player_max_hp * 7
+    hp_bonus_potential_points = (
+        HIGH_HP_BONUS_POTENTIAL_POINTS if has_high_hp_bonus else 0
+    )
+    skill_points = BOSS_STAGE_SKILL_POINTS if is_boss else 0
+
+    return {
+        "stage": stage,
+        "is_boss": is_boss,
+        "base_potential_points": base_potential_points,
+        "hp_bonus_potential_points": hp_bonus_potential_points,
+        "potential_points": base_potential_points + hp_bonus_potential_points,
+        "skill_points": skill_points,
+        "has_high_hp_bonus": has_high_hp_bonus,
     }
