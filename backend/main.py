@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from routers import battle
+from backend.routers import battle
 app = FastAPI(title="Stick Battle API")
 
 # Địa chỉ frontend (Live Server) được phép gọi API
