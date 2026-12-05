@@ -46,6 +46,21 @@ class BattleError(Exception):
         self.status_code = status_code
 
 
+def handle_defend(player: dict, bot: dict) -> list[str]:
+    """Recover up to 20 MP, then take the bot's counterattack at half damage."""
+    mp_recovered = min(20, max(0, player["max_mp"] - player["mp"]))
+    player["mp"] += mp_recovered
+
+    # Import tại đây để tránh vòng lặp import (bot_logic cũng import battle_engine)
+    from services.bot_logic import bot_take_turn
+
+    bot_result = bot_take_turn(bot, player, damage_multiplier=0.5)
+    return [
+        f'{player["name"]} phòng thủ, hồi {mp_recovered} MP.',
+        bot_result["message"],
+    ]
+
+
 def process_player_action(battle_id: str, action: str) -> dict:
     """Xử lý 1 lượt: Người chơi hành động -> kiểm tra thắng/thua -> Máy đánh trả -> kiểm tra thắng/thua."""
     battle = BATTLE_SESSIONS.get(battle_id)
@@ -53,15 +68,23 @@ def process_player_action(battle_id: str, action: str) -> dict:
         raise BattleError("Không tìm thấy trận đấu.", 404)
     if battle["status"] != "ongoing":
         raise BattleError("Trận đấu đã kết thúc.", 400)
-    if action != "attack":
-        # SB-6 sẽ bổ sung defend / skill / heal tại đây
+    if action not in ("attack", "defend"):
+        # Skill và heal chưa được hỗ trợ.
         raise BattleError("Hành động này chưa được hỗ trợ.", 400)
+
+    player = battle["player"]
+    bot = battle["bot"]
+
+    if action == "defend":
+        logs = handle_defend(player, bot)
+        if player["hp"] <= 0:
+            battle["status"] = "bot_win"
+            logs.append(f'{player["name"]} đã bị hạ gục. {bot["name"]} chiến thắng!')
+        return {**battle, "logs": logs}
 
     # Import tại đây để tránh vòng lặp import (bot_logic cũng import battle_engine)
     from services.bot_logic import bot_take_turn
 
-    player = battle["player"]
-    bot = battle["bot"]
     logs = []
 
     # 1. Lượt Người chơi: đánh thường
@@ -85,3 +108,28 @@ def process_player_action(battle_id: str, action: str) -> dict:
         logs.append(f'{player["name"]} đã bị hạ gục. {bot["name"]} chiến thắng!')
 
     return {**battle, "logs": logs}
+
+    def handle_defend_action(battle_state: dict) -> dict:
+    player = battle_state["player"]
+    
+    # 1. Hồi +20 MP (giới hạn tối đa không quá max_mp nếu có)
+    max_mp = player.get("max_mp", 50)
+    player["mp"] = min(max_mp, player.get("mp", 0) + 20)
+    
+    # 2. Đánh dấu trạng thái phòng thủ cho lượt này (giảm 50% sát thương nhận)
+    player["is_defending"] = True
+    
+    # 3. Tạo cấu trúc log theo chuẩn BE-0
+    new_log = {
+        "turn": battle_state.get("turn", 1),
+        "actor": "player",
+        "action": "defend",
+        "message": f"{player['name']} thực hiện Phòng thủ, hồi 20 MP và sẵn sàng giảm 50% sát thương nhận vào!",
+        "effects": [
+            {"type": "mana_recovery", "target": "player", "amount": 20},
+            {"type": "buff", "target": "player", "amount": 50}
+        ]
+    }
+    
+    battle_state["logs"].append(new_log)
+    return battle_state

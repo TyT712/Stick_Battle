@@ -1,7 +1,7 @@
 from services.battle_engine import calculate_damage
 
 
-def bot_take_turn(bot: dict, player: dict) -> dict:
+def bot_take_turn(bot: dict, player: dict, damage_multiplier: float = 1.0) -> dict:
     """Make the bot perform a basic attack against the player."""
     if bot["hp"] <= 0 or player["hp"] <= 0:
         return {
@@ -11,6 +11,7 @@ def bot_take_turn(bot: dict, player: dict) -> dict:
         }
 
     damage = calculate_damage(bot["atk"], player["def_"])
+    damage = int(damage * damage_multiplier)
     player["hp"] = max(0, player["hp"] - damage)
 
     return {
