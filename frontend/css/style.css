@@ -317,3 +317,144 @@ dialog::backdrop {
     background: linear-gradient(135deg, #0072ff, #00c6ff);
     box-shadow: 0 4px 14px rgba(0, 198, 255, 0.4);
 }
+
+/* ==========================================
+6. NHẬT KÝ TRẬN ĐẤU (BATTLE LOG)
+   */
+.battle-log-panel {
+    position: relative;
+    margin-bottom: 16px;
+    padding: 18px 12px 10px 14px;
+    background: rgba(8, 10, 28, 0.78);
+    border: 1px solid rgba(0, 210, 255, 0.28);
+    border-radius: 14px;
+    box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.5);
+}
+
+/* Tiêu đề dạng nhãn nằm đè lên viền trên của khung để tiết kiệm chiều cao */
+.battle-log-title {
+    position: absolute;
+    top: -11px;
+    left: 16px;
+    padding: 2px 12px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: #9fb4ff;
+    background: #14163a;
+    border: 1px solid rgba(0, 210, 255, 0.35);
+    border-radius: 12px;
+}
+
+/* Khung cuộn: cao khoảng 3 dòng, dòng nào vượt quá thì cuộn */
+.battle-log-list {
+    list-style: none;
+    height: 100px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-right: 6px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 242, 254, 0.55) rgba(255, 255, 255, 0.06);
+}
+
+.battle-log-list:focus-visible {
+    outline: 2px solid rgba(0, 242, 254, 0.7);
+    outline-offset: 2px;
+    border-radius: 6px;
+}
+
+/* Chưa có dòng log nào (JS chưa thêm hoặc đã xóa hết khi chơi lại) */
+.battle-log-list:empty::before {
+    content: "Chưa có lượt đánh nào. Hãy chọn một hành động!";
+    font-size: 0.85rem;
+    font-style: italic;
+    color: rgba(208, 216, 255, 0.5);
+}
+
+/* Một dòng log */
+.log-entry {
+    flex: none;
+    padding: 5px 10px;
+    font-size: 0.88rem;
+    line-height: 1.35;
+    color: #e6ebff;
+    background: rgba(255, 255, 255, 0.04);
+    border-left: 4px solid transparent;
+    border-radius: 8px;
+    overflow-wrap: anywhere;
+    animation: log-slide-in 0.25s ease-out;
+}
+
+/* Nhãn nhỏ đầu dòng (BẠN / MÁY) để phân biệt lượt kể cả khi không nhìn rõ màu */
+.log-entry::before {
+    display: inline-block;
+    min-width: 40px;
+    margin-right: 8px;
+    padding: 1px 7px;
+    border-radius: 10px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    text-align: center;
+    vertical-align: 1px;
+}
+
+/* Lượt Người chơi: xanh cyan */
+.log-player {
+    color: #c9f7ff;
+    background: linear-gradient(90deg, rgba(0, 242, 254, 0.16), rgba(0, 242, 254, 0.03));
+    border-left-color: #00f2fe;
+}
+
+.log-player::before {
+    content: "BẠN";
+    color: #00f2fe;
+    background: rgba(0, 242, 254, 0.2);
+}
+
+/* Lượt Máy: đỏ hồng */
+.log-bot {
+    color: #ffd3df;
+    background: linear-gradient(90deg, rgba(255, 71, 126, 0.18), rgba(255, 71, 126, 0.03));
+    border-left-color: #ff477e;
+}
+
+.log-bot::before {
+    content: "MÁY";
+    color: #ff7aa2;
+    background: rgba(255, 71, 126, 0.22);
+}
+
+/* Thông báo chung (bắt đầu trận, thắng, thua): vàng, căn giữa */
+.log-system {
+    text-align: center;
+    font-weight: 700;
+    color: #ffeaa7;
+    background: rgba(241, 196, 15, 0.1);
+    border-left-color: #f1c40f;
+}
+
+.log-system::before {
+    content: none;
+}
+
+@keyframes log-slide-in {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .log-entry {
+        animation: none;
+    }
+}

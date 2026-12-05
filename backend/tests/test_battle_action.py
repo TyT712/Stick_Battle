@@ -28,6 +28,8 @@ def test_attack_reduces_both_hp_by_formula_and_returns_logs(battle):
     assert result["bot"]["hp"] == 120 - 10
     assert result["player"]["hp"] == 120 - 10
     assert result["status"] == "ongoing"
+    assert result["stage"] == 1
+    assert result["player"]["skill_mp_cost"] == 25
     assert len(result["logs"]) == 2
     # Dữ liệu trả về phải khớp schema response của API
     ActionResponse(**result)

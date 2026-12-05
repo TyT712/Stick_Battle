@@ -3,53 +3,59 @@ import pytest
 from services import bot_logic
 
 
-def test_bot_take_turn_attacks_player_and_reports_damage(monkeypatch):
-    bot = {"name": "Máy (Bot)", "hp": 100, "atk": 18}
-    player = {"name": "Stickman", "hp": 30, "def_": 5}
-    damage_args = []
-
-    def fixed_damage(attacker_atk, defender_def):
-        damage_args.append((attacker_atk, defender_def))
-        return 12
-
-    monkeypatch.setattr(bot_logic, "calculate_damage", fixed_damage)
-
-    result = bot_logic.bot_take_turn(bot, player)
-
-    assert damage_args == [(18, 5)]
-    assert player["hp"] == 18
-    assert result == {
-        "action": "attack",
-        "damage": 12,
-        "message": "Máy (Bot) đánh thường, gây 12 sát thương.",
+@pytest.mark.parametrize(
+    ("hp", "max_hp", "potions", "expected_action"),
+    [
+        (29, 100, 1, "heal"),
+        (30, 100, 1, "attack"),
+        (31, 100, 1, "attack"),
+        (29, 100, 0, "attack"),
+        (0, 100, 1, "none"),
+        (0, 0, 1, "none"),
+    ],
+)
+def test_bot_heal_action_boundary_cases(hp, max_hp, potions, expected_action):
+    bot = {
+        "name": "Bot",
+        "hp": hp,
+        "max_hp": max_hp,
+        "potions": potions,
+        "mp": 0,
+        "skill_mp_cost": 25,
+        "atk": 10,
     }
-
-
-def test_bot_take_turn_does_not_reduce_player_hp_below_zero(monkeypatch):
-    bot = {"name": "Máy (Bot)", "hp": 100, "atk": 18}
-    player = {"name": "Stickman", "hp": 5, "def_": 5}
-    monkeypatch.setattr(bot_logic, "calculate_damage", lambda *_: 12)
+    player = {"name": "Player", "hp": 100, "max_hp": 100, "def_": 0}
 
     result = bot_logic.bot_take_turn(bot, player)
 
-    assert player["hp"] == 0
-    assert result["damage"] == 12
+    assert result["action"] == expected_action
 
 
-@pytest.mark.parametrize(("bot_hp", "player_hp"), [(0, 30), (100, 0)])
-def test_bot_take_turn_skips_attack_when_either_fighter_is_defeated(
-    monkeypatch, bot_hp, player_hp
+@pytest.mark.parametrize(
+    ("mp", "roll", "expected_action"),
+    [
+        (25, 0.399999, "skill"),
+        (25, 0.4, "attack"),
+        (25, 0.400001, "attack"),
+        (24, 0.1, "attack"),
+    ],
+)
+def test_bot_uses_skill_with_40_percent_probability_when_mp_available(
+    monkeypatch, mp, roll, expected_action
 ):
-    bot = {"name": "Máy (Bot)", "hp": bot_hp, "atk": 18}
-    player = {"name": "Stickman", "hp": player_hp, "def_": 5}
-
-    def unexpected_damage(*_):
-        raise AssertionError("damage should not be calculated")
-
-    monkeypatch.setattr(bot_logic, "calculate_damage", unexpected_damage)
+    bot = {
+        "name": "Bot",
+        "hp": 100,
+        "max_hp": 100,
+        "potions": 1,
+        "mp": mp,
+        "skill_mp_cost": 25,
+        "atk": 10,
+    }
+    player = {"name": "Player", "hp": 100, "max_hp": 100, "def_": 0}
+    monkeypatch.setattr(bot_logic.random, "random", lambda: roll)
+    monkeypatch.setattr(bot_logic, "calculate_damage", lambda *_: 5)
 
     result = bot_logic.bot_take_turn(bot, player)
 
-    assert player["hp"] == player_hp
-    assert result["action"] == "none"
-    assert result["damage"] == 0
+    assert result["action"] == expected_action
