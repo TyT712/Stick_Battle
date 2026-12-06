@@ -4,6 +4,13 @@ from typing import Literal, List
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
+try:
+    from models.battle_models import UpgradeRequest, UpgradeResponse
+    from services.battle_engine import BattleError, upgrade_battle_and_advance
+except ModuleNotFoundError:
+    from backend.models.battle_models import UpgradeRequest, UpgradeResponse
+    from backend.services.battle_engine import BattleError, upgrade_battle_and_advance
+
 # 1. Khởi tạo Router
 router = APIRouter(prefix="/api", tags=["Battle & Characters"])
 
@@ -89,3 +96,19 @@ def start_battle(payload: StartBattleRequest):
             "Đối thủ của bạn ở Màn 1 là Quái Thường."
         ]
     }
+
+
+@router.post("/battle/upgrade", response_model=UpgradeResponse)
+def api_upgrade_battle(request: UpgradeRequest):
+    """API cộng Điểm Tiềm Năng, nâng Level Kỹ năng (sau Boss) và sinh Quái cho màn tiếp theo."""
+    try:
+        return upgrade_battle_and_advance(
+            battle_id=request.battle_id,
+            hp_points=request.hp_points,
+            atk_points=request.atk_points,
+            def_points=request.def_points,
+            mp_points=request.mp_points,
+            upgrade_skill=request.upgrade_skill,
+        )
+    except BattleError as e:
+        raise HTTPException(status_code=e.status_code, detail=e.message)
