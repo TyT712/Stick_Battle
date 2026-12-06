@@ -17,12 +17,18 @@ def fixed_damage(monkeypatch):
 
 
 @pytest.fixture
+def force_bot_attack(monkeypatch):
+    rolls = iter((0.9, 0.0))
+    monkeypatch.setattr(battle_engine.random, "random", lambda: next(rolls))
+
+
+@pytest.fixture
 def battle():
     # Warrior (ATK 18, DEF 8, HP 120) đấu với Máy cũng là Warrior => mỗi đòn gây 10 sát thương
     return start_new_battle(StartBattleRequest(character_type="warrior"))
 
 
-def test_attack_reduces_both_hp_by_formula_and_returns_logs(battle):
+def test_attack_reduces_both_hp_by_formula_and_returns_logs(battle, force_bot_attack):
     result = process_player_action(battle["battle_id"], "attack")
 
     assert result["bot"]["hp"] == 120 - 10
@@ -47,7 +53,7 @@ def test_player_win_when_bot_defeated_and_bot_does_not_counterattack(battle):
     assert all("Máy (Bot) đánh thường" not in line for line in result["logs"])
 
 
-def test_bot_win_when_player_defeated_and_hp_not_below_zero(battle):
+def test_bot_win_when_player_defeated_and_hp_not_below_zero(battle, force_bot_attack):
     battle["player"]["hp"] = 5
 
     result = process_player_action(battle["battle_id"], "attack")
@@ -81,7 +87,9 @@ def test_unsupported_action_returns_400(battle):
     assert exc.value.status_code == 400
 
 
-def test_handle_defend_recovers_mana_and_halves_counterattack_damage(battle):
+def test_handle_defend_recovers_mana_and_halves_counterattack_damage(
+    battle, force_bot_attack
+):
     player = battle["player"]
     player["mp"] = 10
 
@@ -102,7 +110,9 @@ def test_handle_defend_does_not_exceed_max_mana(battle):
     assert player["mp"] == player["max_mp"] == 50
 
 
-def test_defend_action_uses_handler_and_sets_bot_win_if_player_is_defeated(battle):
+def test_defend_action_uses_handler_and_sets_bot_win_if_player_is_defeated(
+    battle, force_bot_attack
+):
     battle["player"]["mp"] = 10
     battle["player"]["hp"] = 5
 

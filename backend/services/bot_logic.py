@@ -4,7 +4,7 @@ from services.battle_engine import calculate_damage
 
 
 def bot_take_turn(bot: dict, player: dict, damage_multiplier: float = 1.0) -> dict:
-    """Choose to heal or use a skill when available, otherwise attack."""
+    """Choose to heal or use a skill when available, otherwise attack or defend."""
     if bot["hp"] <= 0 or player["hp"] <= 0:
         return {
             "action": "none",
@@ -29,6 +29,13 @@ def bot_take_turn(bot: dict, player: dict, damage_multiplier: float = 1.0) -> di
             "action": "skill",
             "damage": 0,
             "message": f'{bot["name"]} chọn dùng kỹ năng.',
+        }
+
+    if random.random() >= 0.8:
+        return {
+            "action": "defend",
+            "damage": 0,
+            "message": f'{bot["name"]} chọn phòng thủ.',
         }
 
     damage = calculate_damage(bot["atk"], player["def_"])
