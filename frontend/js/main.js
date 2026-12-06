@@ -1,6 +1,6 @@
 // SB-9: Bắt sự kiện nút bấm & điều phối API chiến đấu
 import { startBattle, sendAction } from "./api.js";
-import { renderBattleLogs, clearBattleLogs } from "./ui.js";
+import { renderBattleLogs, clearBattleLogs, addSystemLog } from "./ui.js";
 
 const DEFAULT_SKILL_MP_COST = 25;
 
@@ -146,6 +146,15 @@ function showResultPopup(status) {
     }
 }
 
+// Đổi lỗi kỹ thuật thành câu dễ hiểu để hiện trong Battle Log
+function getErrorText(error) {
+    // fetch() ném TypeError khi không kết nối được tới backend
+    if (error instanceof TypeError) {
+        return "Không kết nối được máy chủ. Hãy kiểm tra backend đã chạy chưa.";
+    }
+    return error.message;
+}
+
 async function initBattle() {
     if (isRequestPending) return;
 
@@ -165,6 +174,7 @@ async function initBattle() {
         renderBattleState(battleState);
     } catch (error) {
         console.error("Không thể khởi tạo trận đấu:", error);
+        addSystemLog(`⚠️ ${getErrorText(error)}`);
     } finally {
         isRequestPending = false;
         updateActionButtons(currentBattleState);
@@ -186,7 +196,7 @@ async function handleAction(action) {
     try {
         const nextState = await sendAction(currentBattleId, action);
         currentBattleState = nextState;
-        
+        renderBattleState(nextState);
         renderBattleLogs(nextState.logs, nextState);
 
         if (nextState.status === "player_win" || nextState.status === "bot_win") {
@@ -194,6 +204,7 @@ async function handleAction(action) {
         }
     } catch (error) {
         console.error(`Lỗi khi thực hiện hành động "${action}":`, error);
+        addSystemLog(`⚠️ ${getErrorText(error)}`);
     } finally {
         isRequestPending = false;
         updateActionButtons(currentBattleState);
