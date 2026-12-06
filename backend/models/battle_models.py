@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Literal, List
 
 
@@ -12,6 +12,8 @@ class Fighter(BaseModel):
     mp: int
     max_mp: int
     skill_mp_cost: int = 25
+    skill_level: int = 1
+    is_boss: bool = False
 
 class StartBattleRequest(BaseModel):
     player_name: str = "Stickman"
@@ -44,3 +46,16 @@ class StageReward(BaseModel):
     potential_points: int
     skill_points: int
     has_high_hp_bonus: bool
+
+
+class UpgradeRequest(BaseModel):
+    battle_id: str
+    hp_points: int = Field(default=0, ge=0)
+    atk_points: int = Field(default=0, ge=0)
+    def_points: int = Field(default=0, ge=0)
+    mp_points: int = Field(default=0, ge=0)
+    upgrade_skill: bool = False
+
+
+class UpgradeResponse(BattleStateResponse):
+    logs: List[str]

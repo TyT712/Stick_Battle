@@ -1,8 +1,16 @@
 import random
 import uuid
 from models.battle_models import StartBattleRequest
+from services.stage_generator import calculate_stage_reward, generate_enemy
+
 # Bộ nhớ tạm lưu trữ trạng thái các trận đấu trên server theo battle_id
 BATTLE_SESSIONS = {}
+
+HP_PER_POTENTIAL_POINT = 15
+ATK_PER_POTENTIAL_POINT = 3
+DEF_PER_POTENTIAL_POINT = 2
+MP_PER_POTENTIAL_POINT = 10
+DEFAULT_PLAYER_POTIONS = 1
 
 def create_initial_fighter(character_type: str, name: str) -> dict:
     # Khởi tạo chỉ số cơ bản theo lớp nhân vật
@@ -17,6 +25,7 @@ def create_initial_fighter(character_type: str, name: str) -> dict:
             "mp": 60,
             "max_mp": 60,
             "skill_mp_cost": 25,
+            "skill_level": 1,
         }
     elif character_type == "mage":
         return {
@@ -29,6 +38,7 @@ def create_initial_fighter(character_type: str, name: str) -> dict:
             "mp": 100,
             "max_mp": 100,
             "skill_mp_cost": 30,
+            "skill_level": 1,
         }
     else:  # mặc định là warrior
         return {
@@ -41,6 +51,7 @@ def create_initial_fighter(character_type: str, name: str) -> dict:
             "mp": 50,
             "max_mp": 50,
             "skill_mp_cost": 25,
+            "skill_level": 1,
         }
 
 def start_new_battle(request: StartBattleRequest) -> dict:
@@ -164,3 +175,93 @@ def handle_defend_action(battle_state: dict) -> dict:
     
     battle_state["logs"].append(new_log)
     return battle_state
+
+
+def upgrade_battle_and_advance(
+    battle_id: str,
+    hp_points: int = 0,
+    atk_points: int = 0,
+    def_points: int = 0,
+    mp_points: int = 0,
+    upgrade_skill: bool = False,
+) -> dict:
+    """Validate điểm thưởng, cộng chỉ số/skill_level, hồi đầy HP/MP và sinh Quái cho màn n + 1."""
+    battle = BATTLE_SESSIONS.get(battle_id)
+    if battle is None:
+        raise BattleError("Không tìm thấy trận đấu.", 404)
+    if battle.get("status") != "player_win":
+        raise BattleError("Chỉ có thể nâng cấp sau khi chiến thắng màn hiện tại.", 400)
+
+    if any(p < 0 for p in (hp_points, atk_points, def_points, mp_points)):
+        raise BattleError("Số điểm cộng không được nhỏ hơn 0.", 400)
+
+    player = battle["player"]
+    current_stage = battle.get("stage", 1)
+    reward = battle.get("reward") or calculate_stage_reward(
+        stage=current_stage,
+        player_hp=player["hp"],
+        player_max_hp=player["max_hp"],
+    )
+
+    total_potential_used = hp_points + atk_points + def_points + mp_points
+    available_potential = reward["potential_points"]
+    if total_potential_used > available_potential:
+        raise BattleError(
+            f"Tổng số điểm tiềm năng sử dụng ({total_potential_used}) vượt quá số điểm đang có ({available_potential}).",
+            400,
+        )
+
+    available_skill = reward["skill_points"]
+    if upgrade_skill and available_skill < 1:
+        raise BattleError(
+            "Không có điểm kỹ năng. Chỉ có thể nâng cấp kỹ năng sau khi đánh bại Boss.",
+            400,
+        )
+
+    hp_gain = hp_points * HP_PER_POTENTIAL_POINT
+    atk_gain = atk_points * ATK_PER_POTENTIAL_POINT
+    def_gain = def_points * DEF_PER_POTENTIAL_POINT
+    mp_gain = mp_points * MP_PER_POTENTIAL_POINT
+
+    player["max_hp"] += hp_gain
+    player["atk"] += atk_gain
+    player["def_"] += def_gain
+    player["max_mp"] += mp_gain
+
+    if upgrade_skill:
+        player["skill_level"] = player.get("skill_level", 1) + 1
+    else:
+        player.setdefault("skill_level", 1)
+
+    # Hồi đầy HP/MP và làm mới bình máu khi bước sang màn mới
+    player["hp"] = player["max_hp"]
+    player["mp"] = player["max_mp"]
+    player["potions"] = DEFAULT_PLAYER_POTIONS
+
+    next_stage = current_stage + 1
+    next_enemy = generate_enemy(next_stage)
+    next_enemy.setdefault("skill_mp_cost", 25)
+
+    battle["stage"] = next_stage
+    battle["bot"] = next_enemy
+    battle["status"] = "ongoing"
+    battle["turn"] = "player"
+    battle["reward"] = None
+
+    logs = []
+    stat_changes = []
+    if hp_gain > 0:
+        stat_changes.append(f"+{hp_gain} Max HP")
+    if atk_gain > 0:
+        stat_changes.append(f"+{atk_gain} ATK")
+    if def_gain > 0:
+        stat_changes.append(f"+{def_gain} DEF")
+    if mp_gain > 0:
+        stat_changes.append(f"+{mp_gain} Max MP")
+    if stat_changes:
+        logs.append(f'{player["name"]} đã nâng cấp chỉ số: {", ".join(stat_changes)}.')
+    if upgrade_skill:
+        logs.append(f'{player["name"]} đã nâng cấp Kỹ năng lên Lv.{player["skill_level"]}.')
+    logs.append(f'Bước sang Màn {next_stage}! Đối thủ mới: {next_enemy["name"]}.')
+
+    return {**battle, "logs": logs}
