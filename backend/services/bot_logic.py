@@ -3,7 +3,18 @@ import random
 from services.battle_engine import calculate_damage
 
 
-def bot_take_turn(bot: dict, player: dict, damage_multiplier: float = 1.0) -> dict:
+def get_bot_skill_probability(stage: int) -> float:
+    """Tính tỉ lệ Bot dùng Skill theo màn n: min(70%, 25% + 5% × n)."""
+    effective_stage = max(1, stage)
+    return round(min(0.70, 0.25 + 0.05 * effective_stage), 4)
+
+
+def bot_take_turn(
+    bot: dict,
+    player: dict,
+    damage_multiplier: float = 1.0,
+    stage: int | None = None,
+) -> dict:
     """Choose to heal or use a skill when available, otherwise attack or defend."""
     if bot["hp"] <= 0 or player["hp"] <= 0:
         return {
@@ -24,7 +35,10 @@ def bot_take_turn(bot: dict, player: dict, damage_multiplier: float = 1.0) -> di
             "message": f'{bot["name"]} chọn hồi máu.',
         }
 
-    if bot["mp"] >= bot["skill_mp_cost"] and random.random() < 0.4:
+    current_stage = stage if stage is not None else bot.get("stage", 1)
+    skill_prob = get_bot_skill_probability(current_stage)
+
+    if bot["mp"] >= bot["skill_mp_cost"] and random.random() < skill_prob:
         return {
             "action": "skill",
             "damage": 0,
