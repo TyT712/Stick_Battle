@@ -29,8 +29,7 @@ class BattleStateResponse(BaseModel):
 
 class ActionRequest(BaseModel):
     battle_id: str
-    # Sprint 1 chỉ có đánh thường; SB-6 sẽ bổ sung "defend", "skill", "heal"
-    action: Literal["attack"] = "attack"
+    action: Literal["attack", "defend", "skill", "heal"] = "attack"
 
 
 class ActionResponse(BattleStateResponse):
