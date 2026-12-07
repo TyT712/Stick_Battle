@@ -11,6 +11,9 @@ ATK_PER_POTENTIAL_POINT = 3
 DEF_PER_POTENTIAL_POINT = 2
 MP_PER_POTENTIAL_POINT = 10
 DEFAULT_PLAYER_POTIONS = 1
+BOT_HEAL_PERCENT = 0.30
+BOT_SKILL_DAMAGE_MULTIPLIER = 1.8
+BOT_DEFEND_DAMAGE_MULTIPLIER = 0.5
 
 def create_initial_fighter(character_type: str, name: str) -> dict:
     # Khởi tạo chỉ số cơ bản theo lớp nhân vật
@@ -93,14 +96,50 @@ def handle_defend(player: dict, bot: dict) -> list[str]:
     mp_recovered = min(20, max(0, player["max_mp"] - player["mp"]))
     player["mp"] += mp_recovered
 
-    # Import tại đây để tránh vòng lặp import (bot_logic cũng import battle_engine)
-    from services.bot_logic import bot_take_turn
-
-    bot_result = bot_take_turn(bot, player, damage_multiplier=0.5)
+    bot_result = _execute_bot_turn(bot, player, damage_multiplier=0.5)
     return [
         f'{player["name"]} phòng thủ, hồi {mp_recovered} MP.',
         bot_result["message"],
     ]
+
+
+def _execute_bot_turn(
+    bot: dict, player: dict, damage_multiplier: float = 1.0
+) -> dict:
+    # Import tại đây để tránh vòng lặp import (bot_logic cũng import battle_engine)
+    from services.bot_logic import bot_take_turn
+
+    bot_result = bot_take_turn(bot, player, damage_multiplier=damage_multiplier)
+    action = bot_result["action"]
+
+    if action == "heal":
+        heal_amount = max(1, int(bot["max_hp"] * BOT_HEAL_PERCENT))
+        hp_recovered = min(heal_amount, bot["max_hp"] - bot["hp"])
+        bot["hp"] += hp_recovered
+        bot["potions"] -= 1
+        bot_result["message"] = (
+            f'{bot["name"]} dùng bình máu, hồi {hp_recovered} HP '
+            f'({bot["potions"]} bình còn lại).'
+        )
+    elif action == "skill":
+        mp_cost = bot["skill_mp_cost"]
+        bot["mp"] -= mp_cost
+        skill_atk = int(bot["atk"] * BOT_SKILL_DAMAGE_MULTIPLIER)
+        damage = calculate_damage(skill_atk, player["def_"])
+        damage = int(damage * damage_multiplier)
+        player["hp"] = max(0, player["hp"] - damage)
+        bot_result["damage"] = damage
+        bot_result["message"] = (
+            f'{bot["name"]} dùng kỹ năng, gây {damage} sát thương '
+            f'và tiêu hao {mp_cost} MP.'
+        )
+    elif action == "defend":
+        bot["is_defending"] = True
+        bot_result["message"] = (
+            f'{bot["name"]} phòng thủ, giảm 50% sát thương từ đòn đánh kế tiếp.'
+        )
+
+    return bot_result
 
 
 def process_player_action(battle_id: str, action: str) -> dict:
@@ -124,15 +163,21 @@ def process_player_action(battle_id: str, action: str) -> dict:
             logs.append(f'{player["name"]} đã bị hạ gục. {bot["name"]} chiến thắng!')
         return {**battle, "logs": logs}
 
-    # Import tại đây để tránh vòng lặp import (bot_logic cũng import battle_engine)
-    from services.bot_logic import bot_take_turn
-
     logs = []
 
     # 1. Lượt Người chơi: đánh thường
     damage = calculate_damage(player["atk"], bot["def_"])
+    bot_was_defending = bot.get("is_defending", False)
+    if bot_was_defending:
+        damage = int(damage * BOT_DEFEND_DAMAGE_MULTIPLIER)
+        bot["is_defending"] = False
     bot["hp"] = max(0, bot["hp"] - damage)
-    logs.append(f'{player["name"]} đánh thường, gây {damage} sát thương.')
+    defend_message = (
+        " Bot đã giảm 50% sát thương nhờ phòng thủ." if bot_was_defending else ""
+    )
+    logs.append(
+        f'{player["name"]} đánh thường, gây {damage} sát thương.{defend_message}'
+    )
 
     # 2. Máy bị hạ gục thì kết thúc luôn, Máy không được đánh trả
     if bot["hp"] <= 0:
@@ -141,7 +186,7 @@ def process_player_action(battle_id: str, action: str) -> dict:
         return {**battle, "logs": logs}
 
     # 3. Lượt Máy: đánh trả
-    bot_result = bot_take_turn(bot, player)
+    bot_result = _execute_bot_turn(bot, player)
     logs.append(bot_result["message"])
 
     # 4. Người chơi bị hạ gục thì Máy thắng

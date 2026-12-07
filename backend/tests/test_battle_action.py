@@ -37,8 +37,52 @@ def test_attack_reduces_both_hp_by_formula_and_returns_logs(battle, force_bot_at
     assert result["stage"] == 1
     assert result["player"]["skill_mp_cost"] == 25
     assert len(result["logs"]) == 2
+    assert "Máy (Bot) đánh thường, gây 10 sát thương." == result["logs"][1]
     # Dữ liệu trả về phải khớp schema response của API
     ActionResponse(**result)
+
+
+def test_bot_heal_uses_potion_restores_hp_and_logs_effect(battle, monkeypatch):
+    battle["bot"]["hp"] = 40
+    monkeypatch.setattr(battle_engine.random, "random", lambda: 0.0)
+
+    result = process_player_action(battle["battle_id"], "attack")
+
+    assert result["bot"]["hp"] == 66
+    assert result["bot"]["potions"] == 0
+    assert result["player"]["hp"] == 120
+    assert "dùng bình máu, hồi 36 HP (0 bình còn lại)" in result["logs"][1]
+
+
+def test_bot_skill_spends_mp_deals_damage_and_logs_effect(battle, monkeypatch):
+    battle["bot"]["mp"] = battle["bot"]["skill_mp_cost"]
+    monkeypatch.setattr(battle_engine.random, "random", lambda: 0.1)
+
+    result = process_player_action(battle["battle_id"], "attack")
+
+    assert result["bot"]["mp"] == 0
+    assert result["player"]["hp"] == 120 - 24
+    assert "dùng kỹ năng, gây 24 sát thương và tiêu hao 25 MP" in result["logs"][1]
+
+
+def test_bot_defend_reduces_the_next_player_hit_and_logs_effect(battle, monkeypatch):
+    rolls = iter((0.9, 0.95, 0.9, 0.0))
+    monkeypatch.setattr(battle_engine.random, "random", lambda: next(rolls))
+
+    first_turn = process_player_action(battle["battle_id"], "attack")
+
+    assert first_turn["bot"]["is_defending"] is True
+    assert first_turn["player"]["hp"] == 120
+    assert "phòng thủ, giảm 50% sát thương từ đòn đánh kế tiếp" in first_turn["logs"][1]
+
+    second_turn = process_player_action(battle["battle_id"], "attack")
+
+    assert second_turn["bot"]["hp"] == 120 - 10 - 5
+    assert second_turn["bot"]["is_defending"] is False
+    assert (
+        "gây 5 sát thương. Bot đã giảm 50% sát thương nhờ phòng thủ."
+        in second_turn["logs"][0]
+    )
 
 
 def test_player_win_when_bot_defeated_and_bot_does_not_counterattack(battle):
