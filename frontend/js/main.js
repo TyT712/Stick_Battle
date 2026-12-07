@@ -191,44 +191,40 @@ async function handleAction(action) {
         return;
     }
 
-    isRequestPending = true;
-    setAllActionButtonsDisabled(true);
+// 2. Xử lý click nút "VÀO TRẬN ĐẤU" gửi API Backend
+document.getElementById('btn-start-game').addEventListener('click', async () => {
+    const playerNameInput = document.getElementById('player-name-input').value.trim();
+    const playerName = playerNameInput || "Stickman";
+    
+    console.log(`Đang khởi tạo trận đấu cho: ${playerName} (${selectedCharacterClass})...`);
 
     try {
-        const nextState = await sendAction(currentBattleId, action);
-        currentBattleState = nextState;
-        renderBattleState(nextState);
-        renderBattleLogs(nextState.logs, nextState);
+        const response = await fetch('http://localhost:8000/api/battle/start', {
+            method: 'POST',
+            headers: { 
+                'Content-Type': 'application/json' 
+            },
+            body: JSON.stringify({
+                player_name: playerName,
+                character_type: selectedCharacterClass
+            })
+        });
 
-        if (nextState.status === "player_win" || nextState.status === "bot_win") {
-            showResultPopup(nextState.status);
+        if (!response.ok) {
+            throw new Error(`Server trả về mã lỗi HTTP: ${response.status}`);
         }
+        
+        const battleData = await response.json();
+        console.log("Khởi tạo trận đấu thành công (200 OK):", battleData);
+        
+        // Thông báo thành công
+        alert(`Bắt đầu trận đấu Màn ${battleData.stage}!\nNhân vật: ${battleData.player.name}`);
+        
+        // Ẩn màn hình chọn nhân vật
+        document.getElementById('character-select-screen').style.display = 'none';
+        
     } catch (error) {
-        console.error(`Lỗi khi thực hiện hành động "${action}":`, error);
-        addSystemLog(`⚠️ ${getErrorText(error)}`);
-    } finally {
-        isRequestPending = false;
-        updateActionButtons(currentBattleState);
+        console.error("Lỗi gọi API Backend:", error);
+        alert("Không thể kết nối Server Backend! Vui lòng đảm bảo uvicorn đang chạy tại http://localhost:8000");
     }
-}
-
-function bindEvents() {
-    elements.btnAttack.addEventListener("click", () => handleAction("attack"));
-    elements.btnSkill.addEventListener("click", () => handleAction("skill"));
-    elements.btnDefend.addEventListener("click", () => handleAction("defend"));
-    elements.btnHeal.addEventListener("click", () => handleAction("heal"));
-
-    elements.btnReplay.addEventListener("click", () => {
-        initBattle();
-    });
-
-    // Giữ popup kết quả cho đến khi người chơi bấm "Chơi lại"
-    elements.resultDialog.addEventListener("cancel", (event) => {
-        event.preventDefault();
-    });
-}
-
-document.addEventListener("DOMContentLoaded", () => {
-    bindEvents();
-    initBattle();
 });
