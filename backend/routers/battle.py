@@ -1,24 +1,42 @@
 import json
+import uuid
 from pathlib import Path
-from typing import Literal, List
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
 
 try:
-    from models.battle_models import UpgradeRequest, UpgradeResponse
-    from services.battle_engine import BattleError, upgrade_battle_and_advance
+    from models.battle_models import (
+        ActionRequest,
+        ActionResponse,
+        StartBattleRequest,
+        UpgradeRequest,
+        UpgradeResponse,
+    )
+    from services.battle_engine import (
+        BATTLE_SESSIONS,
+        BattleError,
+        process_player_action,
+        upgrade_battle_and_advance,
+    )
 except ModuleNotFoundError:
-    from backend.models.battle_models import UpgradeRequest, UpgradeResponse
-    from backend.services.battle_engine import BattleError, upgrade_battle_and_advance
+    from backend.models.battle_models import (
+        ActionRequest,
+        ActionResponse,
+        StartBattleRequest,
+        UpgradeRequest,
+        UpgradeResponse,
+    )
+    from backend.services.battle_engine import (
+        BATTLE_SESSIONS,
+        BattleError,
+        process_player_action,
+        upgrade_battle_and_advance,
+    )
 
 # 1. Khởi tạo Router
 router = APIRouter(prefix="/api", tags=["Battle & Characters"])
 
 # Đường dẫn file dữ liệu nhân vật
 CHARACTERS_FILE = Path(__file__).resolve().parent.parent / "data" / "characters.json"
-class StartBattleRequest(BaseModel):
-    player_name: str = "Stickman"
-    character_type: Literal["warrior", "archer", "mage"] = "warrior"
 
 
 @router.get("/characters")
@@ -63,11 +81,12 @@ def start_battle(payload: StartBattleRequest):
  
     stats = selected_char.get("stats", {})
     skill = selected_char.get("skill", {})
+    battle_id = str(uuid.uuid4())
 
-    return {
-        "battle_id": "battle_demo_1",
+    battle_state = {
+        "battle_id": battle_id,
         "stage": 1,
-        "status": "in_progress",
+        "status": "ongoing",
         "turn": "player",
         "player": {
             "name": f"{payload.player_name} ({selected_char.get('name', 'Chiến binh')})",
@@ -75,10 +94,12 @@ def start_battle(payload: StartBattleRequest):
             "max_hp": stats.get("max_hp", 120),
             "potions": stats.get("potions", 1),
             "atk": stats.get("atk", 18),
-            "def_": stats.get("def", 5),
+            "def_": stats.get("def_", stats.get("def", 5)),
             "mp": stats.get("mp", 50),
             "max_mp": stats.get("max_mp", 50),
-            "skill_mp_cost": skill.get("mp_cost", 25)
+            "skill_mp_cost": skill.get("mp_cost", 25),
+            "skill_level": 1,
+            "is_boss": False,
         },
         "bot": {
             "name": "Quái Thường (Màn 1)",
@@ -89,13 +110,30 @@ def start_battle(payload: StartBattleRequest):
             "def_": 3,
             "mp": 40,
             "max_mp": 40,
-            "skill_mp_cost": 25
+            "skill_mp_cost": 25,
+            "skill_level": 1,
+            "is_boss": False,
         },
+    }
+
+    BATTLE_SESSIONS[battle_id] = battle_state
+
+    return {
+        **battle_state,
         "logs": [
             f"Trận đấu bắt đầu! Bạn đã chọn {selected_char.get('name', 'Chiến binh')} ({selected_char.get('class_name', 'Kiếm sĩ')}).",
-            "Đối thủ của bạn ở Màn 1 là Quái Thường."
-        ]
+            "Đối thủ của bạn ở Màn 1 là Quái Thường.",
+        ],
     }
+
+
+@router.post("/battle/action", response_model=ActionResponse)
+def api_battle_action(request: ActionRequest):
+    """Xử lý lượt đánh của người chơi và hành động đáp trả của Bot."""
+    try:
+        return process_player_action(request.battle_id, request.action)
+    except BattleError as e:
+        raise HTTPException(status_code=e.status_code, detail=e.message)
 
 
 @router.post("/battle/upgrade", response_model=UpgradeResponse)
