@@ -28,8 +28,9 @@
   2. **Lượt của Máy:**
      - Máy hành động theo **luật cố định đơn giản (`if/else` + ngẫu nhiên)** viết bằng Python:
        - Nếu `HP < 30%` và còn lượt hồi máu → Ưu tiên **Hồi máu**.
-       - Nếu đủ Mana cho kỹ năng → Có tỷ lệ (ví dụ 40%) tung **Kỹ năng**.
+       - Nếu đủ Mana cho kỹ năng → Có tỷ lệ 40% tung **Kỹ năng**.
        - Các trường hợp còn lại → Chọn ngẫu nhiên giữa **Đánh thường** (80%) hoặc **Phòng thủ** (20%).
+       - Bot hồi 30% Max HP và tiêu hao một bình máu; kỹ năng tốn MP và gây sát thương bằng 180% ATK trước DEF; phòng thủ giảm 50% sát thương từ đòn đánh kế tiếp.
   3. **Kết thúc trận & Tiến trình Leo tháp vô tận:** Bên nào có `HP <= 0` trước sẽ thua. Khi thắng một màn, người chơi nhận **Điểm Tiềm Năng** để tăng chỉ số cơ bản; riêng khi vượt qua **màn Boss** (mỗi 3 màn: Màn 3, 6, 9, ...), người chơi nhận thêm **Điểm Kỹ Năng** để nâng cấp Kỹ năng. Trò chơi **không có giới hạn số màn** — khi người chơi thất bại, **tổng số màn đã vượt qua** sẽ là **Kỷ lục** được ghi nhận trên Bảng xếp hạng.
 
 ### 2.2. Hệ thống nhân vật & Cấp độ kỹ năng (Classes & Skill Levels)
