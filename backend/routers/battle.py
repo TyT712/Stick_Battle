@@ -1,39 +1,22 @@
-
 import json
 import uuid
 from pathlib import Path
 from fastapi import APIRouter, HTTPException
 
-try:
-    from models.battle_models import (
-        ActionRequest,
-        ActionResponse,
-        StartBattleRequest,
-        UpgradeRequest,
-        UpgradeResponse,
-    )
-    from services.battle_engine import (
-        BATTLE_SESSIONS,
-        BattleError,
-        create_enemy_for_stage,
-        process_player_action,
-        upgrade_battle_and_advance,
-    )
-except ModuleNotFoundError:
-    from backend.models.battle_models import (
-        ActionRequest,
-        ActionResponse,
-        StartBattleRequest,
-        UpgradeRequest,
-        UpgradeResponse,
-    )
-    from backend.services.battle_engine import (
-        BATTLE_SESSIONS,
-        BattleError,
-        create_enemy_for_stage,
-        process_player_action,
-        upgrade_battle_and_advance,
-    )
+from models.battle_models import (
+    ActionRequest,
+    ActionResponse,
+    StartBattleRequest,
+    UpgradeRequest,
+    UpgradeResponse,
+)
+from services.battle_engine import (
+    BATTLE_SESSIONS,
+    BattleError,
+    create_enemy_for_stage,
+    process_player_action,
+    upgrade_battle_and_advance,
+)
 
 # 1. Khởi tạo Router
 router = APIRouter(prefix="/api", tags=["Battle & Characters"])

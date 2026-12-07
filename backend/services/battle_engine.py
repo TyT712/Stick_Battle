@@ -1,7 +1,7 @@
 import random
 import uuid
-from backend.models.battle_models import StartBattleRequest
-from backend.services.stage_generator import calculate_stage_reward, generate_enemy
+from models.battle_models import StartBattleRequest
+from services.stage_generator import calculate_stage_reward, generate_enemy
 # Bộ nhớ tạm lưu trữ trạng thái các trận đấu trên server theo battle_id
 BATTLE_SESSIONS = {}
 
