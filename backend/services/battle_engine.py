@@ -11,6 +11,7 @@ ATK_PER_POTENTIAL_POINT = 3
 DEF_PER_POTENTIAL_POINT = 2
 MP_PER_POTENTIAL_POINT = 10
 DEFAULT_PLAYER_POTIONS = 1
+DEFAULT_HEAL_AMOUNT = 30
 BOT_HEAL_PERCENT = 0.30
 BOT_SKILL_DAMAGE_MULTIPLIER = 1.8
 BOT_DEFEND_DAMAGE_MULTIPLIER = 0.5
@@ -219,6 +220,48 @@ def handle_defend_action(battle_state: dict) -> dict:
     }
     
     battle_state["logs"].append(new_log)
+    return battle_state
+
+
+def handle_heal_action(battle_state: dict) -> dict:
+    """Hồi HP cho người chơi bằng bình máu, kiểm tra số bình và không vượt quá max_hp."""
+    player = battle_state["player"]
+
+    # 1. Kiểm tra số lượng bình máu còn lại
+    potions = player.get("potions", 1)
+    if potions <= 0:
+        battle_state["error"] = "OUT_OF_POTIONS"
+        return battle_state
+
+    max_hp = player.get("max_hp", 100)
+    current_hp = player.get("hp", 100)
+
+    # 2. Nếu HP đã đầy thì không tiêu hao bình máu
+    if current_hp >= max_hp:
+        battle_state["error"] = "HP_ALREADY_FULL"
+        return battle_state
+
+    # 3. Hồi HP cố định nhưng không vượt quá max_hp
+    new_hp = min(max_hp, current_hp + DEFAULT_HEAL_AMOUNT)
+    actual_healed = new_hp - current_hp
+
+    player["hp"] = new_hp
+    player["potions"] = potions - 1
+
+    # 4. Ghi nhận log chi tiết theo chuẩn BE-0
+    new_log = {
+        "turn": battle_state.get("turn", 1),
+        "actor": "player",
+        "action": "heal",
+        "message": f"{player['name']} sử dụng bình máu, hồi phục {actual_healed} HP!",
+        "effects": [
+            {"type": "heal", "target": "player", "amount": actual_healed},
+            {"type": "item_consume", "target": "player", "amount": 1},
+        ],
+    }
+
+    battle_state.setdefault("logs", []).append(new_log)
+    battle_state["error"] = None
     return battle_state
 
 
