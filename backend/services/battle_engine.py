@@ -164,3 +164,95 @@ def handle_defend_action(battle_state: dict) -> dict:
     
     battle_state["logs"].append(new_log)
     return battle_state
+
+def handle_skill_action(battle_state: dict, skill_name: str) -> dict:
+    player = battle_state["player"]
+    bot = battle_state["bot"]
+    
+    # Định nghĩa chi phí và sát thương mẫu cho các kỹ năng (có thể tùy chỉnh theo dữ liệu game của bạn)
+    skill_costs = {
+        "fireball": 25,
+        "slash": 15,
+        "heal": 20
+    }
+    
+    skill_damages = {
+        "fireball": 35,
+        "slash": 25,
+        "heal": 0
+    }
+    
+    cost = skill_costs.get(skill_name, 20)
+    damage = skill_damages.get(skill_name, 25)
+    
+    # 1. Kiểm tra đủ MP hay không
+    current_mp = player.get("mp", 0)
+    if current_mp < cost:
+        battle_state["error"] = "NOT_ENOUGH_MP"
+        return battle_state
+    
+    # 2. Trừ MP của người chơi
+    player["mp"] = current_mp - cost
+    
+    # 3. Gây sát thương lên bot (nếu skill có gây sát thương)
+    if damage > 0:
+        bot["hp"] = max(0, bot.get("hp", 0) - damage)
+    
+    # 4. Ghi nhận log chi tiết theo chuẩn BE-0
+    new_log = {
+        "turn": battle_state.get("turn", 1),
+        "actor": "player",
+        "action": "skill",
+        "message": f"{player['name']} sử dụng kỹ năng {skill_name}, gây {damage} sát thương và tốn {cost} MP!",
+        "effects": [
+            {"type": "damage", "target": "bot", "amount": damage},
+            {"type": "mana_cost", "target": "player", "amount": cost}
+        ]
+    }
+    
+    battle_state["logs"].append(new_log)
+    battle_state["error"] = None
+    return battle_state
+
+
+    def handle_heal_action(battle_state: dict) -> dict:
+    player = battle_state["player"]
+    
+    # Kiểm tra số lượng bình máu (nếu có trường potions trong player)
+    potions = player.get("potions", 1)
+    if potions <= 0:
+        battle_state["error"] = "OUT_OF_POTIONS"
+        return battle_state
+    
+    max_hp = player.get("max_hp", 100)
+    current_hp = player.get("hp", 100)
+    
+    # Nếu HP đã đầy thì không cho hồi hoặc báo lỗi tùy logic game
+    if current_hp >= max_hp:
+        battle_state["error"] = "HP_ALREADY_FULL"
+        return battle_state
+    
+    # Lượng máu hồi mỗi lần (ví dụ: +30 HP)
+    heal_amount = 30
+    new_hp = min(max_hp, current_hp + heal_amount)
+    actual_healed = new_hp - current_hp
+    
+    # Cập nhật lại chỉ số HP và trừ số lượng bình máu
+    player["hp"] = new_hp
+    player["potions"] = potions - 1
+    
+    # Ghi nhận log chi tiết theo chuẩn BE-0
+    new_log = {
+        "turn": battle_state.get("turn", 1),
+        "actor": "player",
+        "action": "heal",
+        "message": f"{player['name']} sử dụng bình máu, hồi phục {actual_healed} HP!",
+        "effects": [
+            {"type": "heal", "target": "player", "amount": actual_healed},
+            {"type": "item_consume", "target": "player", "amount": 1}
+        ]
+    }
+    
+    battle_state["logs"].append(new_log)
+    battle_state["error"] = None
+    return battle_state
