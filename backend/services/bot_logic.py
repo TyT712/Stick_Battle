@@ -7,6 +7,7 @@ def bot_take_turn(
     bot: dict,
     player: dict,
     damage_multiplier: float = 1.0,
+    turn_count: int | None = None,
 ) -> dict:
     """Choose to heal or use a skill when available, otherwise attack or defend."""
     if bot["hp"] <= 0 or player["hp"] <= 0:
@@ -14,6 +15,19 @@ def bot_take_turn(
             "action": "none",
             "damage": 0,
             "message": "Bot không thể tấn công khi một bên đã bị hạ gục.",
+        }
+
+    current_turn = turn_count if turn_count is not None else bot.get("turn_count", 0)
+    if (
+        bot.get("is_boss", False)
+        and current_turn > 0
+        and current_turn % 3 == 0
+        and bot["mp"] >= bot["skill_mp_cost"]
+    ):
+        return {
+            "action": "skill",
+            "damage": 0,
+            "message": f'{bot["name"]} tung kỹ năng đặc biệt ở lượt {current_turn}!',
         }
 
     max_hp = bot.get("max_hp", 0)

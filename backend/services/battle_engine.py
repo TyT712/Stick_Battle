@@ -10,6 +10,7 @@ ATK_PER_POTENTIAL_POINT = 3
 DEF_PER_POTENTIAL_POINT = 2
 MP_PER_POTENTIAL_POINT = 10
 DEFAULT_PLAYER_POTIONS = 1
+DEFAULT_HEAL_AMOUNT = 30
 BOT_HEAL_PERCENT = 0.30
 BOT_SKILL_DAMAGE_MULTIPLIER = 1.8
 BOT_DEFEND_DAMAGE_MULTIPLIER = 0.5
@@ -56,10 +57,19 @@ def create_initial_fighter(character_type: str, name: str) -> dict:
             "skill_level": 1,
         }
 
+def create_enemy_for_stage(stage: int) -> dict:
+    """Sinh dữ liệu Quái/Boss từ stage_generator và gắn các trường chiến đấu mặc định."""
+    enemy = generate_enemy(stage)
+    enemy.setdefault("skill_mp_cost", 25)
+    enemy.setdefault("skill_level", 1)
+    enemy.setdefault("turn_count", 0)
+    return enemy
+
+
 def start_new_battle(request: StartBattleRequest) -> dict:
     battle_id = str(uuid.uuid4())
     player_data = create_initial_fighter(request.character_type, request.player_name)
-    bot_data = create_initial_fighter("warrior", "Máy (Bot)")
+    bot_data = create_enemy_for_stage(1)
 
     battle_state = {
         "battle_id": battle_id,
@@ -108,6 +118,7 @@ def _execute_bot_turn(
     # Import tại đây để tránh vòng lặp import (bot_logic cũng import battle_engine)
     from services.bot_logic import bot_take_turn
 
+    bot["turn_count"] = bot.get("turn_count", 0) + 1
     bot_result = bot_take_turn(bot, player, damage_multiplier=damage_multiplier)
     action = bot_result["action"]
 
@@ -221,6 +232,48 @@ def handle_defend_action(battle_state: dict) -> dict:
     return battle_state
 
 
+def handle_heal_action(battle_state: dict) -> dict:
+    """Hồi HP cho người chơi bằng bình máu, kiểm tra số bình và không vượt quá max_hp."""
+    player = battle_state["player"]
+
+    # 1. Kiểm tra số lượng bình máu còn lại
+    potions = player.get("potions", 1)
+    if potions <= 0:
+        battle_state["error"] = "OUT_OF_POTIONS"
+        return battle_state
+
+    max_hp = player.get("max_hp", 100)
+    current_hp = player.get("hp", 100)
+
+    # 2. Nếu HP đã đầy thì không tiêu hao bình máu
+    if current_hp >= max_hp:
+        battle_state["error"] = "HP_ALREADY_FULL"
+        return battle_state
+
+    # 3. Hồi HP cố định nhưng không vượt quá max_hp
+    new_hp = min(max_hp, current_hp + DEFAULT_HEAL_AMOUNT)
+    actual_healed = new_hp - current_hp
+
+    player["hp"] = new_hp
+    player["potions"] = potions - 1
+
+    # 4. Ghi nhận log chi tiết theo chuẩn BE-0
+    new_log = {
+        "turn": battle_state.get("turn", 1),
+        "actor": "player",
+        "action": "heal",
+        "message": f"{player['name']} sử dụng bình máu, hồi phục {actual_healed} HP!",
+        "effects": [
+            {"type": "heal", "target": "player", "amount": actual_healed},
+            {"type": "item_consume", "target": "player", "amount": 1},
+        ],
+    }
+
+    battle_state.setdefault("logs", []).append(new_log)
+    battle_state["error"] = None
+    return battle_state
+
+
 def upgrade_battle_and_advance(
     battle_id: str,
     hp_points: int = 0,
@@ -283,8 +336,7 @@ def upgrade_battle_and_advance(
     player["potions"] = DEFAULT_PLAYER_POTIONS
 
     next_stage = current_stage + 1
-    next_enemy = generate_enemy(next_stage)
-    next_enemy.setdefault("skill_mp_cost", 25)
+    next_enemy = create_enemy_for_stage(next_stage)
 
     battle["stage"] = next_stage
     battle["bot"] = next_enemy

@@ -15,6 +15,7 @@ try:
     from services.battle_engine import (
         BATTLE_SESSIONS,
         BattleError,
+        create_enemy_for_stage,
         process_player_action,
         upgrade_battle_and_advance,
     )
@@ -29,6 +30,7 @@ except ModuleNotFoundError:
     from backend.services.battle_engine import (
         BATTLE_SESSIONS,
         BattleError,
+        create_enemy_for_stage,
         process_player_action,
         upgrade_battle_and_advance,
     )
@@ -102,19 +104,7 @@ def start_battle(payload: StartBattleRequest):
             "skill_level": 1,
             "is_boss": False,
         },
-        "bot": {
-            "name": "Quái Thường (Màn 1)",
-            "hp": 75,
-            "max_hp": 75,
-            "potions": 0,
-            "atk": 12,
-            "def_": 3,
-            "mp": 40,
-            "max_mp": 40,
-            "skill_mp_cost": 25,
-            "skill_level": 1,
-            "is_boss": False,
-        },
+        "bot": create_enemy_for_stage(1),
     }
 
     BATTLE_SESSIONS[battle_id] = battle_state
