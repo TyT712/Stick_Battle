@@ -172,6 +172,7 @@ async function initBattle() {
         currentBattleId = battleState.battle_id;
         currentBattleState = battleState;
         renderBattleState(battleState);
+        renderBattleLogs(battleState.logs, battleState);
     } catch (error) {
         console.error("Không thể khởi tạo trận đấu:", error);
         addSystemLog(`⚠️ ${getErrorText(error)}`);
