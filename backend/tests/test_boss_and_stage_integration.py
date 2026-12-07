@@ -1,0 +1,162 @@
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+import pytest
+
+from models.battle_models import StartBattleRequest
+from routers.battle import router as battle_router
+from services import bot_logic
+from services.battle_engine import (
+    BATTLE_SESSIONS,
+    _execute_bot_turn,
+    start_new_battle,
+    upgrade_battle_and_advance,
+)
+
+app = FastAPI()
+app.include_router(battle_router)
+client = TestClient(app)
+
+
+def test_start_new_battle_uses_stage_generator_stage_1():
+    """start_new_battle phải sinh Quái Màn 1 từ stage_generator với turn_count=0."""
+    battle = start_new_battle(
+        StartBattleRequest(player_name="Linh", character_type="warrior")
+    )
+    bot = battle["bot"]
+
+    assert battle["stage"] == 1
+    assert bot["name"] == "Quái Màn 1"
+    assert bot["is_boss"] is False
+    assert bot["hp"] == 75
+    assert bot["atk"] == 12
+    assert bot["def_"] == 3
+    assert bot["turn_count"] == 0
+
+
+def test_api_battle_start_uses_stage_generator_stage_1():
+    """POST /api/battle/start phải sinh Quái Màn 1 từ stage_generator."""
+    response = client.post(
+        "/api/battle/start",
+        json={"player_name": "Linh", "character_type": "warrior"},
+    )
+    assert response.status_code == 200
+    data = response.json()
+    bot = data["bot"]
+
+    assert data["stage"] == 1
+    assert bot["name"] == "Quái Màn 1"
+    assert bot["hp"] == 75
+    assert bot["atk"] == 12
+    assert bot["def_"] == 3
+
+
+def test_upgrade_to_stage_3_spawns_boss_with_reset_turn_count():
+    """Qua Màn 3 phải sinh Boss Màn 3 với chỉ số Boss và turn_count=0."""
+    battle = start_new_battle(
+        StartBattleRequest(player_name="Linh", character_type="warrior")
+    )
+    battle["stage"] = 2
+    battle["status"] = "player_win"
+
+    upgraded = upgrade_battle_and_advance(battle["battle_id"], atk_points=1)
+    boss = upgraded["bot"]
+
+    assert upgraded["stage"] == 3
+    assert boss["is_boss"] is True
+    assert boss["name"] == "Boss Màn 3"
+    assert boss["hp"] == 157
+    assert boss["atk"] == 19
+    assert boss["def_"] == 5
+    assert boss["potions"] == 2
+    assert boss["turn_count"] == 0
+
+
+@pytest.mark.parametrize("turn_count", [3, 6, 9])
+def test_boss_always_uses_skill_every_3_turns_when_enough_mp(monkeypatch, turn_count):
+    """Boss đủ MP phải chắc chắn dùng Skill ở mỗi lượt chia hết cho 3."""
+    boss = {
+        "name": "Boss Màn 3",
+        "is_boss": True,
+        "hp": 157,
+        "max_hp": 157,
+        "potions": 0,
+        "atk": 19,
+        "def_": 5,
+        "mp": 60,
+        "skill_mp_cost": 25,
+    }
+    player = {"name": "Player", "hp": 120, "max_hp": 120, "def_": 8}
+    monkeypatch.setattr(bot_logic.random, "random", lambda: 0.99)
+
+    result = bot_logic.bot_take_turn(boss, player, turn_count=turn_count)
+    assert result["action"] == "skill"
+
+
+@pytest.mark.parametrize("turn_count", [1, 2, 4, 5])
+def test_boss_does_not_force_skill_on_non_multiple_of_3_turns(monkeypatch, turn_count):
+    """Ở các lượt không chia hết cho 3, Boss không bị ép dùng Skill."""
+    boss = {
+        "name": "Boss Màn 3",
+        "is_boss": True,
+        "hp": 157,
+        "max_hp": 157,
+        "potions": 0,
+        "atk": 19,
+        "def_": 5,
+        "mp": 60,
+        "skill_mp_cost": 25,
+    }
+    player = {"name": "Player", "hp": 120, "max_hp": 120, "def_": 8}
+    monkeypatch.setattr(bot_logic.random, "random", lambda: 0.5)
+    monkeypatch.setattr(bot_logic, "calculate_damage", lambda *_: 10)
+
+    result = bot_logic.bot_take_turn(boss, player, turn_count=turn_count)
+    assert result["action"] == "attack"
+
+
+def test_boss_falls_back_when_not_enough_mp_on_turn_3(monkeypatch):
+    """Nếu lượt 3 nhưng Boss thiếu MP, Boss không dùng Skill mà xử lý bình thường."""
+    boss = {
+        "name": "Boss Màn 3",
+        "is_boss": True,
+        "hp": 157,
+        "max_hp": 157,
+        "potions": 0,
+        "atk": 19,
+        "def_": 5,
+        "mp": 10,
+        "skill_mp_cost": 25,
+    }
+    player = {"name": "Player", "hp": 120, "max_hp": 120, "def_": 8}
+    monkeypatch.setattr(bot_logic.random, "random", lambda: 0.5)
+    monkeypatch.setattr(bot_logic, "calculate_damage", lambda *_: 10)
+
+    result = bot_logic.bot_take_turn(boss, player, turn_count=3)
+    assert result["action"] == "attack"
+
+
+def test_execute_bot_turn_counts_turns_and_triggers_boss_skill_on_3rd_turn(monkeypatch):
+    """Tích hợp _execute_bot_turn: đếm lượt 1->2->3 và Boss tung Skill ở lượt 3."""
+    battle = start_new_battle(
+        StartBattleRequest(player_name="Linh", character_type="warrior")
+    )
+    battle["stage"] = 2
+    battle["status"] = "player_win"
+    upgraded = upgrade_battle_and_advance(battle["battle_id"])
+    boss = BATTLE_SESSIONS[upgraded["battle_id"]]["bot"]
+    player = BATTLE_SESSIONS[upgraded["battle_id"]]["player"]
+    player["hp"] = 500
+    player["max_hp"] = 500
+
+    # Ép random = 0.5 để lượt 1, 2 đánh thường; đến lượt 3 luật Boss vẫn ép tung Skill
+    monkeypatch.setattr(bot_logic.random, "random", lambda: 0.5)
+
+    r1 = _execute_bot_turn(boss, player)
+    r2 = _execute_bot_turn(boss, player)
+    r3 = _execute_bot_turn(boss, player)
+
+    assert r1["action"] == "attack"
+    assert r2["action"] == "attack"
+    assert boss["turn_count"] == 3
+    assert r3["action"] == "skill"
+    assert boss["mp"] == 60 - 25
