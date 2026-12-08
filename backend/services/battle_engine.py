@@ -1,5 +1,6 @@
 import random
 import uuid
+from typing import Optional
 from models.battle_models import StartBattleRequest
 from services.stage_generator import calculate_stage_reward, generate_enemy
 # Bộ nhớ tạm lưu trữ trạng thái các trận đấu trên server theo battle_id
@@ -11,9 +12,19 @@ DEF_PER_POTENTIAL_POINT = 2
 MP_PER_POTENTIAL_POINT = 10
 DEFAULT_PLAYER_POTIONS = 1
 DEFAULT_HEAL_AMOUNT = 30
+PLAYER_DEFEND_MP_RECOVERY = 20
+PLAYER_SKILL_DAMAGE_MULTIPLIER = 1.8
+SKILL_LEVEL_BONUS_PER_LEVEL = 0.25
+DEFAULT_SKILL_MP_COST = 25
 BOT_HEAL_PERCENT = 0.30
 BOT_SKILL_DAMAGE_MULTIPLIER = 1.8
 BOT_DEFEND_DAMAGE_MULTIPLIER = 0.5
+
+ACTION_ERROR_MESSAGES = {
+    "NOT_ENOUGH_MP": "Không đủ MP để sử dụng kỹ năng.",
+    "OUT_OF_POTIONS": "Bạn đã hết bình máu.",
+    "HP_ALREADY_FULL": "HP đã đầy, không thể hồi máu.",
+}
 
 def create_initial_fighter(character_type: str, name: str) -> dict:
     # Khởi tạo chỉ số cơ bản theo lớp nhân vật
@@ -102,14 +113,11 @@ class BattleError(Exception):
 
 def handle_defend(player: dict, bot: dict) -> list[str]:
     """Recover up to 20 MP, then take the bot's counterattack at half damage."""
-    mp_recovered = min(20, max(0, player["max_mp"] - player["mp"]))
-    player["mp"] += mp_recovered
-
+    turn_state = {"turn": 1, "player": player, "bot": bot, "logs": [], "error": None}
+    handle_defend_action(turn_state)
     bot_result = _execute_bot_turn(bot, player, damage_multiplier=0.5)
-    return [
-        f'{player["name"]} phòng thủ, hồi {mp_recovered} MP.',
-        bot_result["message"],
-    ]
+    player["is_defending"] = False
+    return [*(entry["message"] for entry in turn_state["logs"]), bot_result["message"]]
 
 
 def _execute_bot_turn(
@@ -152,83 +160,129 @@ def _execute_bot_turn(
     return bot_result
 
 
-def process_player_action(battle_id: str, action: str) -> dict:
-    """Xử lý 1 lượt: Người chơi hành động -> kiểm tra thắng/thua -> Máy đánh trả -> kiểm tra thắng/thua."""
-    battle = BATTLE_SESSIONS.get(battle_id)
-    if battle is None:
-        raise BattleError("Không tìm thấy trận đấu.", 404)
-    if battle["status"] != "ongoing":
-        raise BattleError("Trận đấu đã kết thúc.", 400)
-    if action not in ("attack", "defend"):
-        # Skill và heal chưa được hỗ trợ.
-        raise BattleError("Hành động này chưa được hỗ trợ.", 400)
-
-    player = battle["player"]
-    bot = battle["bot"]
-
-    if action == "defend":
-        logs = handle_defend(player, bot)
-        if player["hp"] <= 0:
-            battle["status"] = "bot_win"
-            logs.append(f'{player["name"]} đã bị hạ gục. {bot["name"]} chiến thắng!')
-        return {**battle, "logs": logs}
-
-    logs = []
-
-    # 1. Lượt Người chơi: đánh thường
-    damage = calculate_damage(player["atk"], bot["def_"])
+def _apply_damage_to_bot(bot: dict, raw_damage: int) -> tuple[int, str]:
+    """Áp dụng sát thương lên bot (tính cả giảm sát thương khi bot đang phòng thủ)."""
+    damage = raw_damage
     bot_was_defending = bot.get("is_defending", False)
     if bot_was_defending:
         damage = int(damage * BOT_DEFEND_DAMAGE_MULTIPLIER)
         bot["is_defending"] = False
-    bot["hp"] = max(0, bot["hp"] - damage)
+    bot["hp"] = max(0, bot.get("hp", 0) - damage)
     defend_message = (
         " Bot đã giảm 50% sát thương nhờ phòng thủ." if bot_was_defending else ""
     )
-    logs.append(
-        f'{player["name"]} đánh thường, gây {damage} sát thương.{defend_message}'
-    )
+    return damage, defend_message
 
-    # 2. Máy bị hạ gục thì kết thúc luôn, Máy không được đánh trả
-    if bot["hp"] <= 0:
-        battle["status"] = "player_win"
-        logs.append(f'{bot["name"]} đã bị hạ gục. {player["name"]} chiến thắng!')
-        return {**battle, "logs": logs}
 
-    # 3. Lượt Máy: đánh trả
-    bot_result = _execute_bot_turn(bot, player)
-    logs.append(bot_result["message"])
+def _handle_attack_action(battle_state: dict) -> dict:
+    """Thực hiện đánh thường của người chơi và ghi log chuẩn hóa."""
+    player = battle_state["player"]
+    bot = battle_state["bot"]
 
-    # 4. Người chơi bị hạ gục thì Máy thắng
-    if player["hp"] <= 0:
-        battle["status"] = "bot_win"
-        logs.append(f'{player["name"]} đã bị hạ gục. {bot["name"]} chiến thắng!')
+    raw_damage = calculate_damage(player["atk"], bot["def_"])
+    damage, defend_message = _apply_damage_to_bot(bot, raw_damage)
 
-    return {**battle, "logs": logs}
+    new_log = {
+        "turn": battle_state.get("turn", 1),
+        "actor": "player",
+        "action": "attack",
+        "message": f'{player["name"]} đánh thường, gây {damage} sát thương.{defend_message}',
+        "effects": [
+            {"type": "damage", "target": "bot", "amount": damage},
+        ],
+    }
+
+    battle_state.setdefault("logs", []).append(new_log)
+    battle_state["error"] = None
+    return battle_state
+
 
 def handle_defend_action(battle_state: dict) -> dict:
+    """Phòng thủ: hồi tối đa 20 MP (không vượt max_mp) và bật giảm 50% sát thương lượt này."""
     player = battle_state["player"]
-    
-    # 1. Hồi +20 MP (giới hạn tối đa không quá max_mp nếu có)
+
+    current_mp = player.get("mp", 0)
     max_mp = player.get("max_mp", 50)
-    player["mp"] = min(max_mp, player.get("mp", 0) + 20)
-    
-    # 2. Đánh dấu trạng thái phòng thủ cho lượt này (giảm 50% sát thương nhận)
+    mp_recovered = min(PLAYER_DEFEND_MP_RECOVERY, max(0, max_mp - current_mp))
+    player["mp"] = current_mp + mp_recovered
+
+    # Đánh dấu trạng thái phòng thủ cho lượt này (giảm 50% sát thương nhận)
     player["is_defending"] = True
-    
-    # 3. Tạo cấu trúc log theo chuẩn BE-0
+
     new_log = {
         "turn": battle_state.get("turn", 1),
         "actor": "player",
         "action": "defend",
-        "message": f"{player['name']} thực hiện Phòng thủ, hồi 20 MP và sẵn sàng giảm 50% sát thương nhận vào!",
+        "message": f"{player['name']} thực hiện phòng thủ, hồi {mp_recovered} MP và sẵn sàng giảm 50% sát thương nhận vào!",
         "effects": [
-            {"type": "mana_recovery", "target": "player", "amount": 20},
-            {"type": "buff", "target": "player", "amount": 50}
-        ]
+            {"type": "mana_recovery", "target": "player", "amount": mp_recovered},
+            {"type": "buff", "target": "player", "amount": 50},
+        ],
     }
-    
-    battle_state["logs"].append(new_log)
+
+    battle_state.setdefault("logs", []).append(new_log)
+    battle_state["error"] = None
+    return battle_state
+
+
+def handle_skill_action(battle_state: dict, skill_name: Optional[str] = None) -> dict:
+    """Kỹ năng đặc biệt: kiểm tra đủ MP, trừ MP, gây sát thương kỹ năng lên bot và ghi log."""
+    player = battle_state["player"]
+    bot = battle_state["bot"]
+
+    skill_costs = {
+        "fireball": 25,
+        "slash": 15,
+        "heal": 20,
+    }
+    if "skill_mp_cost" in player:
+        cost = player["skill_mp_cost"]
+    else:
+        cost = skill_costs.get(skill_name, DEFAULT_SKILL_MP_COST)
+
+    current_mp = player.get("mp", 0)
+    if current_mp < cost:
+        battle_state["error"] = "NOT_ENOUGH_MP"
+        return battle_state
+
+    player["mp"] = current_mp - cost
+
+    if "atk" in player:
+        skill_level = player.get("skill_level", 1)
+        multiplier = PLAYER_SKILL_DAMAGE_MULTIPLIER + SKILL_LEVEL_BONUS_PER_LEVEL * max(
+            0, skill_level - 1
+        )
+        skill_atk = int(player["atk"] * multiplier)
+        raw_damage = calculate_damage(skill_atk, bot.get("def_", 0))
+        damage, defend_message = _apply_damage_to_bot(bot, raw_damage)
+    else:
+        skill_damages = {
+            "fireball": 35,
+            "slash": 25,
+            "heal": 0,
+        }
+        damage = skill_damages.get(skill_name, 25)
+        defend_message = ""
+        if damage > 0:
+            bot["hp"] = max(0, bot.get("hp", 0) - damage)
+
+    skill_label = f" {skill_name}" if skill_name else ""
+    new_log = {
+        "turn": battle_state.get("turn", 1),
+        "actor": "player",
+        "action": "skill",
+        "message": (
+            f"{player['name']} sử dụng kỹ năng{skill_label}, "
+            f"gây {damage} sát thương và tiêu hao {cost} MP!{defend_message}"
+        ),
+        "effects": [
+            {"type": "damage", "target": "bot", "amount": damage},
+            {"type": "mana_cost", "target": "player", "amount": cost},
+        ],
+    }
+
+    battle_state.setdefault("logs", []).append(new_log)
+    battle_state["error"] = None
     return battle_state
 
 
@@ -272,6 +326,77 @@ def handle_heal_action(battle_state: dict) -> dict:
     battle_state.setdefault("logs", []).append(new_log)
     battle_state["error"] = None
     return battle_state
+
+
+PLAYER_ACTION_HANDLERS = {
+    "attack": _handle_attack_action,
+    "defend": handle_defend_action,
+    "skill": handle_skill_action,
+    "heal": handle_heal_action,
+}
+
+
+def process_player_action(battle_id: str, action: str) -> dict:
+    """Xử lý 1 lượt: Người chơi hành động -> kiểm tra thắng/thua -> Máy đánh trả -> kiểm tra thắng/thua."""
+    battle = BATTLE_SESSIONS.get(battle_id)
+    if battle is None:
+        raise BattleError("Không tìm thấy trận đấu.", 404)
+    if battle["status"] != "ongoing":
+        raise BattleError("Trận đấu đã kết thúc.", 400)
+
+    handler = PLAYER_ACTION_HANDLERS.get(action)
+    if handler is None:
+        raise BattleError("Hành động này chưa được hỗ trợ.", 400)
+
+    player = battle["player"]
+    bot = battle["bot"]
+    turn_number = battle.get("turn_count", 0) + 1
+
+    turn_state = {
+        "battle_id": battle_id,
+        "status": battle["status"],
+        "turn": turn_number,
+        "player": player,
+        "bot": bot,
+        "logs": [],
+        "error": None,
+    }
+
+    # 1. Thực thi hành động người chơi qua handler tương ứng
+    handler(turn_state)
+    if turn_state.get("error"):
+        error_code = turn_state["error"]
+        raise BattleError(ACTION_ERROR_MESSAGES.get(error_code, error_code), 400)
+
+    logs = [entry["message"] for entry in turn_state["logs"]]
+
+    # 2. Nếu Máy bị hạ gục thì kết thúc luôn, Máy không được đánh trả
+    if bot["hp"] <= 0:
+        bot["hp"] = 0
+        battle["status"] = "player_win"
+        battle["turn"] = "player"
+        battle["turn_count"] = turn_number
+        logs.append(f'{bot["name"]} đã bị hạ gục. {player["name"]} chiến thắng!')
+        return {**battle, "logs": logs}
+
+    # 3. Lượt Máy: áp dụng giảm 50% sát thương nếu người chơi đang phòng thủ
+    damage_multiplier = (
+        BOT_DEFEND_DAMAGE_MULTIPLIER if player.get("is_defending", False) else 1.0
+    )
+    player["is_defending"] = False
+
+    bot_result = _execute_bot_turn(bot, player, damage_multiplier=damage_multiplier)
+    logs.append(bot_result["message"])
+
+    # 4. Nếu Người chơi bị hạ gục thì Máy thắng
+    if player["hp"] <= 0:
+        player["hp"] = 0
+        battle["status"] = "bot_win"
+        logs.append(f'{player["name"]} đã bị hạ gục. {bot["name"]} chiến thắng!')
+
+    battle["turn"] = "player"
+    battle["turn_count"] = turn_number
+    return {**battle, "logs": logs}
 
 
 def upgrade_battle_and_advance(

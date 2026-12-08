@@ -79,20 +79,69 @@ def test_battle_action_attack_and_defend_work_with_started_session():
     assert defend_data["player"]["mp"] == 30
 
 
-@pytest.mark.parametrize("unsupported_action", ["skill", "heal"])
-def test_battle_action_unsupported_actions_return_400(unsupported_action):
+def test_battle_action_skill_and_heal_work_with_started_session():
     started = client.post(
         "/api/battle/start",
         json={"player_name": "Kiếm Sĩ", "character_type": "warrior"},
     ).json()
+    battle_id = started["battle_id"]
+
+    skill_res = client.post(
+        "/api/battle/action",
+        json={"battle_id": battle_id, "action": "skill"},
+    )
+    assert skill_res.status_code == 200
+    skill_data = skill_res.json()
+    ActionResponse(**skill_data)
+    assert skill_data["player"]["mp"] == started["player"]["mp"] - 25
+    assert skill_data["bot"]["hp"] < started["bot"]["hp"]
+
+    # Đảm bảo player bị mất máu để kiểm tra heal
+    BATTLE_SESSIONS[battle_id]["player"]["hp"] = 80
+    heal_res = client.post(
+        "/api/battle/action",
+        json={"battle_id": battle_id, "action": "heal"},
+    )
+    assert heal_res.status_code == 200
+    heal_data = heal_res.json()
+    ActionResponse(**heal_data)
+    assert heal_data["player"]["potions"] == 0
+    assert heal_data["player"]["hp"] >= 90
+
+
+def test_battle_action_heal_out_of_potions_returns_400():
+    started = client.post(
+        "/api/battle/start",
+        json={"player_name": "Kiếm Sĩ", "character_type": "warrior"},
+    ).json()
+    battle_id = started["battle_id"]
+    BATTLE_SESSIONS[battle_id]["player"]["hp"] = 50
+    BATTLE_SESSIONS[battle_id]["player"]["potions"] = 0
 
     res = client.post(
         "/api/battle/action",
-        json={"battle_id": started["battle_id"], "action": unsupported_action},
+        json={"battle_id": battle_id, "action": "heal"},
     )
 
     assert res.status_code == 400
-    assert "chưa được hỗ trợ" in res.json()["detail"]
+    assert "hết bình máu" in res.json()["detail"]
+
+
+def test_battle_action_skill_not_enough_mp_returns_400():
+    started = client.post(
+        "/api/battle/start",
+        json={"player_name": "Kiếm Sĩ", "character_type": "warrior"},
+    ).json()
+    battle_id = started["battle_id"]
+    BATTLE_SESSIONS[battle_id]["player"]["mp"] = 5
+
+    res = client.post(
+        "/api/battle/action",
+        json={"battle_id": battle_id, "action": "skill"},
+    )
+
+    assert res.status_code == 400
+    assert "Không đủ MP" in res.json()["detail"]
 
 
 def test_battle_action_unknown_battle_id_returns_404():
