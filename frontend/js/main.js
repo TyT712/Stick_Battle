@@ -1,6 +1,6 @@
 // SB-9: Bắt sự kiện nút bấm & điều phối API chiến đấu
 import { startBattle, sendAction } from "./api.js";
-import { renderBattleLogs, clearBattleLogs, addSystemLog } from "./ui.js";
+import { renderBattleLogs, clearBattleLogs, addSystemLog, renderEnemyAndStageHUD } from "./ui.js";
 
 const DEFAULT_SKILL_MP_COST = 25;
 
@@ -101,32 +101,25 @@ function renderFighterStats(fighter, nameEl, hpFillEl, hpTextEl, mpFillEl, mpTex
 function renderBattleState(state) {
     if (!state) return;
 
-    if (typeof state.stage === "number") {
-        elements.stageNumber.textContent = String(state.stage);
+    renderEnemyAndStageHUD(state);
+
+    if (elements.playerName) {
+        renderFighterStats(
+            state.player,
+            elements.playerName,
+            elements.playerHpFill,
+            elements.playerHpText,
+            elements.playerMpFill,
+            elements.playerMpText
+        );
     }
 
-    renderFighterStats(
-        state.player,
-        elements.playerName,
-        elements.playerHpFill,
-        elements.playerHpText,
-        elements.playerMpFill,
-        elements.playerMpText
-    );
-
-    renderFighterStats(
-        state.bot,
-        elements.botName,
-        elements.botHpFill,
-        elements.botHpText,
-        elements.botMpFill,
-        elements.botMpText
-    );
-
-    if (typeof state.player?.potions === "number") {
-        elements.potionCount.textContent = String(state.player.potions);
-    } else if (typeof state.potions === "number") {
-        elements.potionCount.textContent = String(state.potions);
+    if (elements.potionCount) {
+        if (typeof state.player?.potions === "number") {
+            elements.potionCount.textContent = String(state.player.potions);
+        } else if (typeof state.potions === "number") {
+            elements.potionCount.textContent = String(state.potions);
+        }
     }
 }
 
@@ -190,6 +183,7 @@ async function handleAction(action) {
     ) {
         return;
     }
+}
 
 // 2. Xử lý click nút "VÀO TRẬN ĐẤU" gửi API Backend
 document.getElementById('btn-start-game').addEventListener('click', async () => {
@@ -220,8 +214,10 @@ document.getElementById('btn-start-game').addEventListener('click', async () => 
         // Thông báo thành công
         alert(`Bắt đầu trận đấu Màn ${battleData.stage}!\nNhân vật: ${battleData.player.name}`);
         
-        // Ẩn màn hình chọn nhân vật
+        // Ẩn màn hình chọn nhân vật và hiển thị HUD số màn + thông tin địch
         document.getElementById('character-select-screen').style.display = 'none';
+        document.getElementById('battle-screen')?.classList.remove('hidden');
+        renderEnemyAndStageHUD(battleData);
         
     } catch (error) {
         console.error("Lỗi gọi API Backend:", error);

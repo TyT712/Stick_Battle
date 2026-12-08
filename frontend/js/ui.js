@@ -53,3 +53,52 @@ export function clearBattleLogs() {
     if (!battleLogList) return;
     battleLogList.replaceChildren();
 }
+
+function calcBarPercent(current, max) {
+    if (!max || max <= 0) return 0;
+    return Math.max(0, Math.min(100, (current / max) * 100));
+}
+
+// FE-1: Cập nhật hiển thị số màn, nhãn Boss, tên và chỉ số địch theo schema đã chốt
+export function renderEnemyAndStageHUD(state) {
+    if (!state) return;
+
+    const stageEl = document.getElementById("current-stage");
+    const enemyHudEl = document.getElementById("enemy-hud");
+    const bossPentagramEl = document.getElementById("boss-pentagram");
+    const bossTagEl = document.getElementById("boss-tag");
+    const botNameEl = document.getElementById("bot-name");
+    const botHpFillEl = document.getElementById("bot-hp-fill");
+    const botHpTextEl = document.getElementById("bot-hp-text");
+    const botMpFillEl = document.getElementById("bot-mp-fill");
+    const botMpTextEl = document.getElementById("bot-mp-text");
+    const botAtkEl = document.getElementById("bot-atk");
+    const botDefEl = document.getElementById("bot-def");
+    const botSkillLevelEl = document.getElementById("bot-skill-level");
+    const botPotionsEl = document.getElementById("bot-potions");
+
+    if (stageEl) {
+        stageEl.textContent = String(state.stage ?? 1);
+    }
+
+    const bot = state.bot;
+    if (!bot) return;
+
+    const isBoss = Boolean(bot.is_boss);
+    if (enemyHudEl) enemyHudEl.classList.toggle("is-boss", isBoss);
+    if (bossPentagramEl) bossPentagramEl.classList.toggle("hidden", !isBoss);
+    if (bossTagEl) bossTagEl.classList.toggle("hidden", !isBoss);
+
+    if (botNameEl) botNameEl.textContent = bot.name;
+
+    if (botHpFillEl) botHpFillEl.style.width = `${calcBarPercent(bot.hp, bot.max_hp)}%`;
+    if (botHpTextEl) botHpTextEl.textContent = `${bot.hp} / ${bot.max_hp}`;
+
+    if (botMpFillEl) botMpFillEl.style.width = `${calcBarPercent(bot.mp, bot.max_mp)}%`;
+    if (botMpTextEl) botMpTextEl.textContent = `${bot.mp} / ${bot.max_mp}`;
+
+    if (botAtkEl) botAtkEl.textContent = String(bot.atk ?? 0);
+    if (botDefEl) botDefEl.textContent = String(bot.def_ ?? 0);
+    if (botSkillLevelEl) botSkillLevelEl.textContent = String(bot.skill_level ?? 1);
+    if (botPotionsEl) botPotionsEl.textContent = String(bot.potions ?? 0);
+}
