@@ -63,7 +63,7 @@ def test_defend_logs_player_line_then_bot_line(battle, monkeypatch):
         ((0.9, 0.0), 120, "đánh thường"),
         ((0.1,), 120, "dùng kỹ năng"),
         ((0.9, 0.9), 120, "phòng thủ"),
-        ((0.5,), 40, "dùng bình máu"),  # HP Máy sau đòn của Người chơi < 30% => hồi máu
+        ((0.5,), 35, "dùng bình máu"),  # HP Máy sau đòn của Người chơi < 30% => hồi máu
     ],
     ids=["may-danh-thuong", "may-dung-ky-nang", "may-phong-thu", "may-hoi-mau"],
 )
@@ -71,6 +71,8 @@ def test_every_bot_action_log_starts_with_bot_name(
     battle, monkeypatch, rolls, bot_hp, keyword
 ):
     battle["bot"]["hp"] = bot_hp
+    if keyword == "dùng bình máu":
+        battle["bot"]["potions"] = 1
     set_bot_rolls(monkeypatch, *rolls)
 
     result = process_player_action(battle["battle_id"], "attack")
@@ -95,7 +97,7 @@ def test_player_win_last_log_is_victory_message(battle):
 
 
 def test_bot_win_last_log_is_defeat_message(battle, monkeypatch):
-    battle["player"]["hp"] = 5  # đòn đánh trả của Máy hạ gục Người chơi
+    battle["player"]["hp"] = 4  # đòn đánh trả của Quái Màn 1 (4 dmg) hạ gục Người chơi
     set_bot_rolls(monkeypatch, 0.9, 0.0)
 
     result = process_player_action(battle["battle_id"], "attack")

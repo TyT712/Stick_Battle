@@ -4,6 +4,7 @@ from models.battle_models import ActionResponse, StartBattleRequest
 from services import battle_engine
 from services.battle_engine import (
     BattleError,
+    create_initial_fighter,
     handle_defend,
     process_player_action,
     start_new_battle,
@@ -25,7 +26,9 @@ def force_bot_attack(monkeypatch):
 @pytest.fixture
 def battle():
     # Warrior (ATK 18, DEF 8, HP 120) đấu với Máy cũng là Warrior => mỗi đòn gây 10 sát thương
-    return start_new_battle(StartBattleRequest(character_type="warrior"))
+    state = start_new_battle(StartBattleRequest(character_type="warrior"))
+    state["bot"] = create_initial_fighter("warrior", "Máy (Bot)")
+    return state
 
 
 def test_attack_reduces_both_hp_by_formula_and_returns_logs(battle, force_bot_attack):
@@ -126,9 +129,97 @@ def test_unknown_battle_id_returns_404():
 
 def test_unsupported_action_returns_400(battle):
     with pytest.raises(BattleError) as exc:
+        process_player_action(battle["battle_id"], "invalid_action")
+
+    assert exc.value.status_code == 400
+
+
+def test_skill_action_uses_handler_deals_damage_and_triggers_bot_turn(
+    battle, force_bot_attack
+):
+    result = process_player_action(battle["battle_id"], "skill")
+
+    # Warrior: int(18 * 1.8) = 32; raw = 32 - 8 = 24; cost = 25 MP
+    assert result["player"]["mp"] == 50 - 25
+    assert result["bot"]["hp"] == 120 - 24
+    assert result["player"]["hp"] == 120 - 10
+    assert result["status"] == "ongoing"
+    assert result["turn"] == "player"
+    assert len(result["logs"]) == 2
+    assert "kỹ năng" in result["logs"][0]
+    ActionResponse(**result)
+
+
+def test_skill_action_wins_immediately_without_bot_counterattack(battle):
+    battle["bot"]["hp"] = 20
+
+    result = process_player_action(battle["battle_id"], "skill")
+
+    assert result["status"] == "player_win"
+    assert result["bot"]["hp"] == 0
+    assert result["player"]["hp"] == 120
+    assert result["player"]["mp"] == 25
+    assert len(result["logs"]) == 2
+    assert "chiến thắng" in result["logs"][1]
+
+
+def test_skill_action_not_enough_mp_raises_battle_error_without_bot_turn(battle):
+    battle["player"]["mp"] = 10
+
+    with pytest.raises(BattleError) as exc:
         process_player_action(battle["battle_id"], "skill")
 
     assert exc.value.status_code == 400
+    assert battle["player"]["mp"] == 10
+    assert battle["bot"]["hp"] == 120
+
+
+def test_heal_action_uses_handler_caps_max_hp_and_triggers_bot_turn(
+    battle, force_bot_attack
+):
+    battle["player"]["hp"] = 105
+
+    result = process_player_action(battle["battle_id"], "heal")
+
+    # Hồi 105 -> 120 (không vượt max_hp=120), tiêu 1 bình, sau đó Bot đánh 10 sát thương -> 110
+    assert result["player"]["potions"] == 0
+    assert result["player"]["hp"] == 110
+    assert result["status"] == "ongoing"
+    assert len(result["logs"]) == 2
+    assert "hồi phục 15 HP" in result["logs"][0]
+    ActionResponse(**result)
+
+
+def test_heal_action_out_of_potions_raises_battle_error_without_bot_turn(battle):
+    battle["player"]["hp"] = 60
+    battle["player"]["potions"] = 0
+
+    with pytest.raises(BattleError) as exc:
+        process_player_action(battle["battle_id"], "heal")
+
+    assert exc.value.status_code == 400
+    assert battle["player"]["hp"] == 60
+    assert battle["player"]["potions"] == 0
+
+
+def test_heal_action_full_hp_raises_battle_error_without_bot_turn(battle):
+    with pytest.raises(BattleError) as exc:
+        process_player_action(battle["battle_id"], "heal")
+
+    assert exc.value.status_code == 400
+    assert battle["player"]["potions"] == 1
+
+
+def test_defend_action_clears_is_defending_after_bot_turn(battle, force_bot_attack):
+    battle["player"]["mp"] = 10
+
+    result = process_player_action(battle["battle_id"], "defend")
+
+    assert result["player"]["mp"] == 30
+    assert result["player"]["hp"] == 120 - 5
+    assert result["player"]["is_defending"] is False
+    assert "phòng thủ" in result["logs"][0]
+    ActionResponse(**result)
 
 
 def test_handle_defend_recovers_mana_and_halves_counterattack_damage(
