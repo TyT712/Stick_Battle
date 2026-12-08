@@ -1,24 +1,17 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from routers import battle
+# Lưu ý: Import router theo đúng cấu trúc import của dự án
+from backend.routers import battle  # Nếu bị lỗi ModuleNotFound thì sửa thành: từ routers import battle
+
 app = FastAPI(title="Stick Battle API")
 
-# Địa chỉ frontend (Live Server) được phép gọi API
-FRONTEND_ORIGINS = [
-    "http://localhost:5500",
-    "http://127.0.0.1:5500",
-]
-
-# Các phương thức HTTP mà API sử dụng
-ALLOWED_METHODS = ["GET", "POST"]
-
-# Cấu hình CORS
+# ✅ Cấu hình CORS mở (Khuyên dùng cho Dev)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=FRONTEND_ORIGINS,
-    allow_credentials=True,
-    allow_methods=ALLOWED_METHODS,
-    allow_headers=["*"],
+    allow_origins=["*"],        # Cho phép mọi Frontend/Live Server truy cập
+    allow_credentials=True,     
+    allow_methods=["*"],        # Cho phép tất cả các method (GET, POST, OPTIONS...)
+    allow_headers=["*"],        # Cho phép tất cả Headers
 )
 
 app.include_router(battle.router)
@@ -26,7 +19,6 @@ app.include_router(battle.router)
 @app.get("/")
 def read_root():
     return {"message": "Stick Battle API is running"}
-
 
 @app.get("/api/health", tags=["System"])
 def health_check():
