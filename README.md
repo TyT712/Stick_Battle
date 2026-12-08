@@ -237,4 +237,9 @@ Nguồn chuẩn duy nhất: `backend/models/battle_models.py`. Không tạo file
 - [ ] `stage` nằm ở battle state và `skill_mp_cost` nằm trong `Fighter`?
 - [ ] Không tạo file schema thứ hai ngoài `battle_models.py`?
 
+
+### 5.7. Quy ước đặt tên BOSS
+Các BOSS được đặt tên theo thứ tự: Malakor, Valkor, Avaron, Invidia, Gorgonath, Lilithra, Somnior.
+
+
 ---
