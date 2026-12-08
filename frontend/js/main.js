@@ -189,30 +189,13 @@ async function handleAction(action) {
 document.getElementById('btn-start-game').addEventListener('click', async () => {
     const playerNameInput = document.getElementById('player-name-input').value.trim();
     const playerName = playerNameInput || "Stickman";
-    
-    console.log(`Đang khởi tạo trận đấu cho: ${playerName} (${selectedCharacterClass})...`);
 
     try {
-        const response = await fetch('http://localhost:8000/api/battle/start', {
-            method: 'POST',
-            headers: { 
-                'Content-Type': 'application/json' 
-            },
-            body: JSON.stringify({
-                player_name: playerName,
-                character_type: selectedCharacterClass
-            })
-        });
+        console.log(`Đang khởi tạo trận đấu cho [${playerName}] với nhân vật [${selectedCharacterId}]...`);
+        const battleData = await startBattleApi(playerName, selectedCharacterId);
 
-        if (!response.ok) {
-            throw new Error(`Server trả về mã lỗi HTTP: ${response.status}`);
-        }
-        
-        const battleData = await response.json();
-        console.log("Khởi tạo trận đấu thành công (200 OK):", battleData);
-        
-        // Thông báo thành công
-        alert(`Bắt đầu trận đấu Màn ${battleData.stage}!\nNhân vật: ${battleData.player.name}`);
+        // 🔍 IN DỮ LIỆU RA CONSOLE ĐỂ SOI CHI TIẾT OBJECT PLAYER
+        console.log("👉 Dữ liệu battleData trả về từ Server:", battleData);
         
         // Ẩn màn hình chọn nhân vật và hiển thị HUD số màn + thông tin địch
         document.getElementById('character-select-screen').style.display = 'none';
