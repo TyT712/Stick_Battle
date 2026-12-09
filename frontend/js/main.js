@@ -11,6 +11,11 @@ import {
     addSystemLog,
     renderEnemyAndStageHUD,
 } from "./ui.js";
+import {
+    initializeAudioControls,
+    playSound,
+    primeAudio,
+} from "./audio.js";
 
 const DEFAULT_SKILL_MP_COST = 25;
 const STAT_GAIN_PER_POINT = {
@@ -423,6 +428,7 @@ function openUpgradeDialog(state) {
         return;
     }
 
+    playSound("win");
     upgradeState = {
         reward: buildStageReward(state),
         hp: 0,
@@ -460,6 +466,7 @@ function adjustUpgradeStat(statKey, delta) {
 async function handleConfirmUpgrade() {
     if (isRequestPending || !currentBattleId || !upgradeState.reward) return;
 
+    primeAudio();
     isRequestPending = true;
     if (elements.upgradeError) {
         elements.upgradeError.textContent = "";
@@ -484,6 +491,7 @@ async function handleConfirmUpgrade() {
 
         renderBattleState(nextStageState);
         renderBattleLogs(nextStageState.logs, nextStageState);
+        playSound("upgrade");
     } catch (error) {
         console.error("Lỗi khi nâng cấp và sang màn tiếp theo:", error);
         if (elements.upgradeError) {
@@ -525,6 +533,7 @@ function showResultPopup(status, state = currentBattleState) {
     if (!elements.resultDialog) return;
 
     const isWin = status === "player_win";
+    playSound(isWin ? "win" : "lose");
     const currentStage = state?.stage ?? 1;
     const { clearedThisRun, highest } = resolveHighestStageCleared(state);
 
@@ -615,6 +624,8 @@ async function handleAction(action) {
         return;
     }
 
+    primeAudio();
+    const previousState = currentBattleState;
     isRequestPending = true;
     setAllActionButtonsDisabled(true);
 
@@ -622,6 +633,15 @@ async function handleAction(action) {
         const nextState = await sendAction(currentBattleId, action);
         currentBattleState = nextState;
         isRequestPending = false;
+        playSound(action);
+        if ((previousState?.bot?.hp ?? 0) > (nextState.bot?.hp ?? 0)) {
+            playSound("hit");
+        }
+        const botAction = getBotAction(previousState, nextState);
+        if (botAction) playSound(botAction);
+        if ((previousState?.player?.hp ?? 0) > (nextState.player?.hp ?? 0)) {
+            playSound("hit");
+        }
         renderBattleState(nextState);
         renderBattleLogs(nextState.logs, nextState);
 
@@ -640,6 +660,32 @@ async function handleAction(action) {
             renderUpgradeDialog();
         }
     }
+}
+
+function getBotAction(previousState, nextState) {
+    const previousBot = previousState?.bot;
+    const bot = nextState?.bot;
+    if (!previousBot || !bot) return null;
+
+    if (
+        bot.potions < previousBot.potions ||
+        bot.hp > previousBot.hp
+    ) {
+        return "heal";
+    }
+    if (bot.mp < previousBot.mp) return "skill";
+    if (bot.is_defending && !previousBot.is_defending) return "defend";
+
+    const botMessage = nextState.logs?.find((message) =>
+        message.startsWith(bot.name)
+    );
+    if (botMessage?.includes("dùng kỹ năng")) return "skill";
+    if (botMessage?.includes("phòng thủ")) return "defend";
+    if (botMessage?.includes("bình máu") || botMessage?.includes("hồi máu")) {
+        return "heal";
+    }
+    if (botMessage?.includes("đánh thường")) return "attack";
+    return null;
 }
 
 function returnToCharacterSelect() {
@@ -737,6 +783,7 @@ async function loadCharactersOnInit() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+    initializeAudioControls();
     bindCharacterSelectEvents();
     bindBattleEvents();
     loadCharactersOnInit();

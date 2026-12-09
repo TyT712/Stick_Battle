@@ -10,6 +10,29 @@
 </head>
 
 <body>
+    <aside class="audio-controls" role="group" aria-label="Điều khiển âm thanh">
+        <button
+            type="button"
+            class="audio-toggle"
+            id="audio-toggle"
+            aria-label="Tắt âm thanh"
+            aria-pressed="true"
+            title="Tắt âm thanh"
+        >🔊</button>
+        <label class="audio-volume-control" for="audio-volume">
+            <span>Âm lượng</span>
+            <input
+                type="range"
+                id="audio-volume"
+                min="0"
+                max="100"
+                step="1"
+                value="45"
+                aria-label="Âm lượng hiệu ứng"
+            >
+            <output id="audio-volume-value" for="audio-volume">45%</output>
+        </label>
+    </aside>
 
     <!-- Sân khấu Màn hình Chọn Nhân Vật -->
     <div id="character-select-screen" class="screen select-stage">
