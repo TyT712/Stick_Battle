@@ -1160,20 +1160,20 @@ dialog::backdrop {
     .upgrade-points-bar {
         grid-template-columns: 1fr;
     }
+}
 
-    .audio-controls {
-        top: 10px;
-        left: 10px;
-        gap: 7px;
-        padding: 6px 8px;
-    }
+.result-record {
+    margin: 4px 0 6px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: rgba(255, 215, 0, 0.1);
+    border: 1px solid rgba(255, 215, 0, 0.35);
+    color: #ffeaa7;
+    font-size: 0.95rem;
+}
 
-    .audio-volume-control {
-        grid-template-columns: auto 70px 32px;
-        gap: 5px;
-    }
-
-    .audio-volume-control input {
-        width: 70px;
-    }
+.result-record strong {
+    color: #ffffff;
+    font-size: 1.15rem;
+    margin-left: 4px;
 }
