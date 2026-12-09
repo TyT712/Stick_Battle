@@ -621,4 +621,4 @@ def upgrade_battle_and_advance(
         logs.append(f'{player["name"]} đã nâng cấp Kỹ năng lên Lv.{player["skill_level"]}.')
     logs.append(f'Bước sang Màn {next_stage}! Đối thủ mới: {next_enemy["name"]}.')
 
-    return {**battle, "logs": logs}
+    return {**battle, "logs": logs}   
