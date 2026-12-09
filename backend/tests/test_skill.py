@@ -96,3 +96,128 @@ def test_skill_action_not_enough_mp():
     assert updated_state["player"]["mp"] == 10
     assert updated_state["bot"]["hp"] == 100
     assert updated_state["logs"] == []
+
+
+def test_warrior_skill_level_scaling_and_heal_cap(monkeypatch):
+    monkeypatch.setattr(battle_engine.random, "uniform", lambda a, b: 1.0)
+
+    # Lv.2: (180 + 25*1)% = 205% ATK; hồi min(25%, 5%*2) = 10% Max HP = 12 HP
+    state_lv2 = {
+        "turn": 1,
+        "player": {
+            "name": "Kiếm Sĩ",
+            "character_type": "warrior",
+            "hp": 80,
+            "max_hp": 120,
+            "atk": 20,
+            "mp": 50,
+            "max_mp": 50,
+            "skill_mp_cost": 25,
+            "skill_level": 2,
+        },
+        "bot": {"name": "Quái", "hp": 100, "max_hp": 100, "def_": 5},
+        "logs": [],
+    }
+    # int(20 * 2.05) = 41 -> raw = 41 - 5 = 36
+    battle_engine.handle_skill_action(state_lv2)
+    assert state_lv2["bot"]["hp"] == 100 - 36
+    assert state_lv2["player"]["hp"] == 80 + 12
+
+    # Lv.6: hồi tối đa 25% Max HP (không vượt cap 25%) = 30 HP
+    state_lv6 = {
+        "turn": 1,
+        "player": {
+            "name": "Kiếm Sĩ",
+            "character_type": "warrior",
+            "hp": 50,
+            "max_hp": 120,
+            "atk": 20,
+            "mp": 50,
+            "max_mp": 50,
+            "skill_mp_cost": 25,
+            "skill_level": 6,
+        },
+        "bot": {"name": "Quái", "hp": 200, "max_hp": 200, "def_": 5},
+        "logs": [],
+    }
+    # Lv.6: (180 + 25*5)% = 305% -> int(20 * 3.05) = 61 -> raw = 56
+    battle_engine.handle_skill_action(state_lv6)
+    assert state_lv6["bot"]["hp"] == 200 - 56
+    assert state_lv6["player"]["hp"] == 50 + 30
+
+
+def test_archer_skill_ignores_def_and_crits_from_level_2(monkeypatch):
+    monkeypatch.setattr(battle_engine.random, "uniform", lambda a, b: 1.0)
+
+    # Lv.1: 150% ATK, bỏ qua 100% DEF (def_ = 50 nhưng vẫn không bị trừ), không chí mạng
+    monkeypatch.setattr(battle_engine.random, "random", lambda: 0.0)
+    state_lv1 = {
+        "turn": 1,
+        "player": {
+            "name": "Cung Thủ",
+            "character_type": "archer",
+            "hp": 100,
+            "max_hp": 100,
+            "atk": 20,
+            "mp": 60,
+            "max_mp": 60,
+            "skill_mp_cost": 25,
+            "skill_level": 1,
+        },
+        "bot": {"name": "Quái", "hp": 100, "max_hp": 100, "def_": 50},
+        "logs": [],
+    }
+    # int(20 * 1.50) = 30 -> bỏ qua DEF -> 30 damage
+    battle_engine.handle_skill_action(state_lv1)
+    assert state_lv1["bot"]["hp"] == 70
+
+    # Lv.2: 175% ATK, bỏ qua 100% DEF, crit 20% (roll 0.1 < 0.2 => chí mạng x1.5)
+    monkeypatch.setattr(battle_engine.random, "random", lambda: 0.1)
+    state_lv2 = {
+        "turn": 1,
+        "player": {
+            "name": "Cung Thủ",
+            "character_type": "archer",
+            "hp": 100,
+            "max_hp": 100,
+            "atk": 20,
+            "mp": 60,
+            "max_mp": 60,
+            "skill_mp_cost": 25,
+            "skill_level": 2,
+        },
+        "bot": {"name": "Quái", "hp": 100, "max_hp": 100, "def_": 50},
+        "logs": [],
+    }
+    # int(20 * 1.75) = 35 -> crit round(35 * 1.5) = 52
+    battle_engine.handle_skill_action(state_lv2)
+    assert state_lv2["bot"]["hp"] == 100 - round(35 * battle_engine.ARCHER_CRIT_DAMAGE_MULTIPLIER)
+    assert any(e["type"] == "crit" for e in state_lv2["logs"][0]["effects"])
+
+
+def test_mage_skill_level_scaling_and_two_turn_burn(monkeypatch):
+    monkeypatch.setattr(battle_engine.random, "uniform", lambda a, b: 1.0)
+    rolls = iter((0.9, 0.0, 0.9, 0.0))
+    monkeypatch.setattr(battle_engine.random, "random", lambda: next(rolls))
+
+    battle = battle_engine.start_new_battle(
+        battle_engine.StartBattleRequest(player_name="Pháp Sư", character_type="mage")
+    )
+    battle["player"]["skill_level"] = 2
+    battle["bot"]["hp"] = 200
+    battle["bot"]["max_hp"] = 200
+    battle["bot"]["def_"] = 5
+    battle["bot"]["atk"] = 1
+
+    # Lượt 1: dùng Cầu Lửa Lv.2: (190 + 25*1)% = 215% * 25 = int(53.75) = 53; raw = 53 - 5 = 48
+    # + Thiêu đốt 10 * 2 = 20 HP ở lượt 1 (còn 1 lượt thiêu đốt)
+    turn1 = battle_engine.process_player_action(battle["battle_id"], "skill")
+    assert turn1["bot"]["hp"] == 200 - 48 - 20
+    assert turn1["bot"]["burn_turns"] == 1
+    assert any("thiêu đốt" in line.lower() for line in turn1["logs"])
+
+    # Lượt 2: đánh thường (25 - 5 = 20) + Thiêu đốt lượt thứ 2 (20 HP) => hết thiêu đốt
+    turn2 = battle_engine.process_player_action(battle["battle_id"], "attack")
+    assert turn2["bot"]["hp"] == (200 - 48 - 20) - 20 - 20
+    assert turn2["bot"]["burn_turns"] == 0
+    assert turn2["bot"]["burn_damage"] == 0
