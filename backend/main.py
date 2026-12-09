@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 # Lưu ý: Import router theo đúng cấu trúc import của dự án
-from backend.routers import battle  # Nếu bị lỗi ModuleNotFound thì sửa thành: từ routers import battle
+from routers import battle
 
 app = FastAPI(title="Stick Battle API")
 

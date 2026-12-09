@@ -15,6 +15,16 @@ DEFAULT_HEAL_AMOUNT = 30
 PLAYER_DEFEND_MP_RECOVERY = 20
 PLAYER_SKILL_DAMAGE_MULTIPLIER = 1.8
 SKILL_LEVEL_BONUS_PER_LEVEL = 0.25
+WARRIOR_SKILL_BASE_MULTIPLIER = 1.80
+WARRIOR_HEAL_PER_LEVEL = 0.05
+WARRIOR_MAX_HEAL_PERCENT = 0.25
+ARCHER_SKILL_BASE_MULTIPLIER = 1.50
+ARCHER_CRIT_CHANCE_PER_LEVEL = 0.20
+ARCHER_MAX_CRIT_CHANCE = 1.0
+ARCHER_CRIT_DAMAGE_MULTIPLIER = 1.5
+MAGE_SKILL_BASE_MULTIPLIER = 1.90
+MAGE_BURN_DAMAGE_PER_LEVEL = 10
+MAGE_BURN_DURATION = 2
 DEFAULT_SKILL_MP_COST = 25
 BOT_HEAL_PERCENT = 0.30
 BOT_SKILL_DAMAGE_MULTIPLIER = 1.8
@@ -31,6 +41,7 @@ def create_initial_fighter(character_type: str, name: str) -> dict:
     if character_type == "archer":
         return {
             "name": name,
+            "character_type": "archer",
             "hp": 100,
             "max_hp": 100,
             "potions": 1,
@@ -44,6 +55,7 @@ def create_initial_fighter(character_type: str, name: str) -> dict:
     elif character_type == "mage":
         return {
             "name": name,
+            "character_type": "mage",
             "hp": 85,
             "max_hp": 85,
             "potions": 1,
@@ -57,6 +69,7 @@ def create_initial_fighter(character_type: str, name: str) -> dict:
     else:  # mặc định là warrior
         return {
             "name": name,
+            "character_type": "warrior",
             "hp": 120,
             "max_hp": 120,
             "potions": 1,
@@ -225,8 +238,53 @@ def handle_defend_action(battle_state: dict) -> dict:
     return battle_state
 
 
+def _resolve_character_type(player: dict) -> str:
+    """Xác định lớp nhân vật (warrior / archer / mage) từ dữ liệu player."""
+    char_type = player.get("character_type")
+    if char_type in ("warrior", "archer", "mage"):
+        return char_type
+
+    name_lower = str(player.get("name", "")).lower()
+    if "archer" in name_lower or "cung thủ" in name_lower:
+        return "archer"
+    if "mage" in name_lower or "pháp sư" in name_lower or player.get("skill_mp_cost") == 30:
+        return "mage"
+    return "warrior"
+
+
+def calculate_skill_multiplier(character_type: str, skill_level: int = 1) -> float:
+    """Tính hệ số sát thương kỹ năng theo lớp nhân vật và cấp độ L (Lv.1, 2, 3, ...)."""
+    level = max(1, int(skill_level))
+    base_multipliers = {
+        "warrior": WARRIOR_SKILL_BASE_MULTIPLIER,
+        "archer": ARCHER_SKILL_BASE_MULTIPLIER,
+        "mage": MAGE_SKILL_BASE_MULTIPLIER,
+    }
+    base = base_multipliers.get(character_type, PLAYER_SKILL_DAMAGE_MULTIPLIER)
+    return round(base + SKILL_LEVEL_BONUS_PER_LEVEL * (level - 1), 4)
+
+
+def apply_burn_effect(target: dict) -> Optional[dict]:
+    """Áp dụng sát thương thiêu đốt theo lượt (nếu mục tiêu đang bị thiêu đốt)."""
+    burn_turns = int(target.get("burn_turns", 0))
+    if burn_turns <= 0 or target.get("hp", 0) <= 0:
+        return None
+
+    burn_damage = max(0, int(target.get("burn_damage", 0)))
+    target["hp"] = max(0, target["hp"] - burn_damage)
+    target["burn_turns"] = burn_turns - 1
+    if target["burn_turns"] <= 0:
+        target["burn_damage"] = 0
+
+    return {
+        "damage": burn_damage,
+        "remaining_turns": target["burn_turns"],
+        "message": f'{target["name"]} bị thiêu đốt, mất {burn_damage} HP.',
+    }
+
+
 def handle_skill_action(battle_state: dict, skill_name: Optional[str] = None) -> dict:
-    """Kỹ năng đặc biệt: kiểm tra đủ MP, trừ MP, gây sát thương kỹ năng lên bot và ghi log."""
+    """Kỹ năng đặc biệt: kiểm tra đủ MP, trừ MP, tính sát thương/hiệu ứng theo cấp độ L và ghi log."""
     player = battle_state["player"]
     bot = battle_state["bot"]
 
@@ -247,14 +305,66 @@ def handle_skill_action(battle_state: dict, skill_name: Optional[str] = None) ->
 
     player["mp"] = current_mp - cost
 
+    extra_messages = []
+    extra_effects = []
+
     if "atk" in player:
-        skill_level = player.get("skill_level", 1)
-        multiplier = PLAYER_SKILL_DAMAGE_MULTIPLIER + SKILL_LEVEL_BONUS_PER_LEVEL * max(
-            0, skill_level - 1
-        )
+        char_type = _resolve_character_type(player)
+        skill_level = max(1, int(player.get("skill_level", 1)))
+        multiplier = calculate_skill_multiplier(char_type, skill_level)
         skill_atk = int(player["atk"] * multiplier)
-        raw_damage = calculate_damage(skill_atk, bot.get("def_", 0))
-        damage, defend_message = _apply_damage_to_bot(bot, raw_damage)
+
+        if char_type == "archer":
+            # Tên Xuyên Phá: bỏ qua 100% DEF; từ Lv.2 có tỉ lệ chí mạng min(100%, 20%*(L-1))
+            raw_damage = calculate_damage(skill_atk, 0)
+            is_crit = False
+            if skill_level >= 2:
+                crit_chance = min(
+                    ARCHER_MAX_CRIT_CHANCE,
+                    ARCHER_CRIT_CHANCE_PER_LEVEL * (skill_level - 1),
+                )
+                if random.random() < crit_chance:
+                    raw_damage = round(raw_damage * ARCHER_CRIT_DAMAGE_MULTIPLIER)
+                    is_crit = True
+            damage, defend_message = _apply_damage_to_bot(bot, raw_damage)
+            if is_crit:
+                extra_messages.append(" Đòn đánh chí mạng!")
+                extra_effects.append({"type": "crit", "target": "bot", "amount": damage})
+        elif char_type == "mage":
+            # Cầu Lửa: gây (190 + 25*(L-1))% ATK + Thiêu đốt 10*L sát thương/lượt trong 2 lượt
+            raw_damage = calculate_damage(skill_atk, bot.get("def_", 0))
+            damage, defend_message = _apply_damage_to_bot(bot, raw_damage)
+            burn_damage = MAGE_BURN_DAMAGE_PER_LEVEL * skill_level
+            bot["burn_damage"] = burn_damage
+            bot["burn_turns"] = MAGE_BURN_DURATION
+            extra_messages.append(
+                f" Gây thiêu đốt {burn_damage} sát thương/lượt trong {MAGE_BURN_DURATION} lượt."
+            )
+            extra_effects.append(
+                {
+                    "type": "burn",
+                    "target": "bot",
+                    "amount": burn_damage,
+                    "turns": MAGE_BURN_DURATION,
+                }
+            )
+        else:
+            # Chém Xoáy (warrior): gây (180 + 25*(L-1))% ATK; từ Lv.2 hồi min(25%, 5%*L) Max HP
+            raw_damage = calculate_damage(skill_atk, bot.get("def_", 0))
+            damage, defend_message = _apply_damage_to_bot(bot, raw_damage)
+            if skill_level >= 2:
+                heal_percent = min(
+                    WARRIOR_MAX_HEAL_PERCENT,
+                    WARRIOR_HEAL_PER_LEVEL * skill_level,
+                )
+                max_hp = player.get("max_hp", player.get("hp", 0))
+                heal_amount = round(max_hp * heal_percent)
+                actual_healed = min(heal_amount, max(0, max_hp - player.get("hp", 0)))
+                player["hp"] = player.get("hp", 0) + actual_healed
+                extra_messages.append(f" Hồi phục {actual_healed} HP.")
+                extra_effects.append(
+                    {"type": "heal", "target": "player", "amount": actual_healed}
+                )
     else:
         skill_damages = {
             "fireball": 35,
@@ -274,10 +384,12 @@ def handle_skill_action(battle_state: dict, skill_name: Optional[str] = None) ->
         "message": (
             f"{player['name']} sử dụng kỹ năng{skill_label}, "
             f"gây {damage} sát thương và tiêu hao {cost} MP!{defend_message}"
+            f"{''.join(extra_messages)}"
         ),
         "effects": [
             {"type": "damage", "target": "bot", "amount": damage},
             {"type": "mana_cost", "target": "player", "amount": cost},
+            *extra_effects,
         ],
     }
 
@@ -378,6 +490,18 @@ def process_player_action(battle_id: str, action: str) -> dict:
         battle["turn_count"] = turn_number
         logs.append(f'{bot["name"]} đã bị hạ gục. {player["name"]} chiến thắng!')
         return {**battle, "logs": logs}
+
+    # 2.5. Xử lý sát thương thiêu đốt (nếu Máy đang bị dính hiệu ứng từ Pháp sư)
+    burn_result = apply_burn_effect(bot)
+    if burn_result is not None:
+        logs.append(burn_result["message"])
+        if bot["hp"] <= 0:
+            bot["hp"] = 0
+            battle["status"] = "player_win"
+            battle["turn"] = "player"
+            battle["turn_count"] = turn_number
+            logs.append(f'{bot["name"]} đã bị hạ gục. {player["name"]} chiến thắng!')
+            return {**battle, "logs": logs}
 
     # 3. Lượt Máy: áp dụng giảm 50% sát thương nếu người chơi đang phòng thủ
     damage_multiplier = (
