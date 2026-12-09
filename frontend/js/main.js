@@ -111,6 +111,8 @@ const elements = {
     resultDialog: document.getElementById("result-dialog"),
     resultTitle: document.getElementById("result-title"),
     resultMessage: document.getElementById("result-message"),
+    resultRecord: document.getElementById("result-record"),
+    highestStageCleared: document.getElementById("highest-stage-cleared"),
     btnReplay: document.getElementById("btn-replay"),
     btnBackSelect: document.getElementById("btn-back-select"),
 };
@@ -497,12 +499,34 @@ async function handleConfirmUpgrade() {
     }
 }
 
+const HIGHEST_STAGE_STORAGE_KEY = "stick_battle_highest_stage_cleared";
+
+function resolveHighestStageCleared(state) {
+    const currentStage = state?.stage ?? 1;
+    const clearedThisRun = Math.max(0, currentStage - 1);
+
+    const backendHighest =
+        typeof state?.highest_stage_cleared === "number"
+            ? state.highest_stage_cleared
+            : null;
+
+    const saved = Number.parseInt(
+        localStorage.getItem(HIGHEST_STAGE_STORAGE_KEY) || "0",
+        10
+    );
+    const previousHighest = Number.isNaN(saved) ? 0 : saved;
+
+    const highest = Math.max(previousHighest, backendHighest ?? clearedThisRun);
+    localStorage.setItem(HIGHEST_STAGE_STORAGE_KEY, String(highest));
+    return { clearedThisRun, highest };
+}
+
 function showResultPopup(status, state = currentBattleState) {
     if (!elements.resultDialog) return;
 
     const isWin = status === "player_win";
     const currentStage = state?.stage ?? 1;
-    const stagesCleared = Math.max(0, currentStage - 1);
+    const { clearedThisRun, highest } = resolveHighestStageCleared(state);
 
     elements.resultDialog.classList.toggle("is-win", isWin);
     elements.resultDialog.classList.toggle("is-lose", !isWin);
@@ -513,7 +537,13 @@ function showResultPopup(status, state = currentBattleState) {
     if (elements.resultMessage) {
         elements.resultMessage.textContent = isWin
             ? `Bạn đã hạ gục đối thủ ở Màn ${currentStage}!`
-            : `Bạn đã gục ngã tại Màn ${currentStage}. Kỷ lục: vượt qua ${stagesCleared} màn!`;
+            : `Bạn đã gục ngã tại Màn ${currentStage} (vượt qua ${clearedThisRun} màn).`;
+    }
+    if (elements.resultRecord) {
+        elements.resultRecord.classList.toggle("hidden", isWin);
+    }
+    if (elements.highestStageCleared && !isWin) {
+        elements.highestStageCleared.textContent = String(highest);
     }
 
     if (!elements.resultDialog.open) {
