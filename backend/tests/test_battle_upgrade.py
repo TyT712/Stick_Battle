@@ -219,3 +219,31 @@ def test_upgrade_rejects_when_battle_not_won_or_already_upgraded():
         json={"battle_id": battle["battle_id"], "hp_points": 1},
     )
     assert res_second.status_code == 400
+
+
+def test_action_win_returns_stage_reward_and_start_sets_character_type():
+    start_res = client.post(
+        "/api/battle/start",
+        json={"player_name": "An", "character_type": "mage"},
+    )
+    assert start_res.status_code == 200
+    started = start_res.json()
+    assert started["player"]["character_type"] == "mage"
+
+    # Đưa HP quái về 1 để 1 đòn đánh thường thắng ngay với 100% HP (> 70% => +4 điểm)
+    session = BATTLE_SESSIONS[started["battle_id"]]
+    session["bot"]["hp"] = 1
+
+    action_res = client.post(
+        "/api/battle/action",
+        json={"battle_id": started["battle_id"], "action": "attack"},
+    )
+    assert action_res.status_code == 200
+    action_data = action_res.json()
+    assert action_data["status"] == "player_win"
+    assert action_data["reward"] is not None
+    assert action_data["reward"]["stage"] == 1
+    assert action_data["reward"]["is_boss"] is False
+    assert action_data["reward"]["has_high_hp_bonus"] is True
+    assert action_data["reward"]["potential_points"] == 4
+    assert action_data["reward"]["skill_points"] == 0

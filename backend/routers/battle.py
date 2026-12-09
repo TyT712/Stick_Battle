@@ -76,6 +76,7 @@ def start_battle(payload: StartBattleRequest):
         "turn": "player",
         "player": {
             "name": f"{payload.player_name} ({selected_char.get('name', 'Chiến binh')})",
+            "character_type": payload.character_type,
             "hp": stats.get("hp", 120),
             "max_hp": stats.get("max_hp", 120),
             "potions": stats.get("potions", 1),

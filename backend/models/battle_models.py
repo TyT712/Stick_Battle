@@ -1,9 +1,10 @@
 from pydantic import BaseModel, Field
-from typing import Literal, List
+from typing import Literal, List, Optional
 
 
 class Fighter(BaseModel):
     name: str
+    character_type: Optional[str] = None
     hp: int
     max_hp: int
     potions: int = 1
@@ -32,11 +33,6 @@ class ActionRequest(BaseModel):
     action: Literal["attack", "defend", "skill", "heal"] = "attack"
 
 
-class ActionResponse(BattleStateResponse):
-    # Diễn biến của lượt vừa rồi (người chơi đánh, máy đánh trả...)
-    logs: List[str]
-
-
 class StageReward(BaseModel):
     stage: int
     is_boss: bool
@@ -45,6 +41,12 @@ class StageReward(BaseModel):
     potential_points: int
     skill_points: int
     has_high_hp_bonus: bool
+
+
+class ActionResponse(BattleStateResponse):
+    # Diễn biến của lượt vừa rồi (người chơi đánh, máy đánh trả...)
+    logs: List[str]
+    reward: Optional[StageReward] = None
 
 
 class UpgradeRequest(BaseModel):

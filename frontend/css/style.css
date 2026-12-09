@@ -460,3 +460,648 @@ body {
     color: #6b7280;
     font-size: 10px;
 }
+
+/*
+7. MÀN HÌNH SÂN ĐẤU 1V1, BATTLE LOG & NÚT ĐIỀU KHIỂN (SB-8, SB-9, SB-10)
+   */
+#battle-screen {
+    width: 100%;
+    padding-top: 92px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.game-container {
+    width: 960px;
+    max-width: 100%;
+    background: linear-gradient(160deg, rgba(22, 24, 58, 0.95) 0%, rgba(12, 13, 34, 0.98) 100%);
+    border-radius: 22px;
+    padding: 24px 30px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85), 0 0 35px rgba(0, 210, 255, 0.25);
+    border: 1px solid rgba(0, 210, 255, 0.35);
+}
+
+.battle-arena {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    position: relative;
+    overflow: hidden;
+    background:
+        radial-gradient(circle at 20% 75%, rgba(0, 210, 255, 0.28) 0%, transparent 48%),
+        radial-gradient(circle at 80% 75%, rgba(255, 0, 85, 0.28) 0%, transparent 48%),
+        linear-gradient(135deg, #0c2442 0%, #1d1642 50%, #3a0d26 100%);
+    border-radius: 18px;
+    padding: 24px 34px;
+    margin-bottom: 18px;
+    border: 1.5px solid rgba(116, 185, 255, 0.35);
+    box-shadow:
+        inset 0 0 40px rgba(0, 0, 0, 0.65),
+        0 8px 25px rgba(0, 0, 0, 0.4);
+}
+
+.battle-arena::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 22px;
+    background: linear-gradient(90deg, rgba(0, 242, 254, 0.25), rgba(155, 89, 182, 0.2), rgba(255, 0, 85, 0.25));
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+    pointer-events: none;
+}
+
+.fighter-box {
+    width: 41%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    z-index: 1;
+}
+
+.fighter-name-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.fighter-name-row .fighter-name {
+    margin-bottom: 0;
+}
+
+.fighter-name {
+    font-size: 1.2rem;
+    font-weight: 800;
+    margin-bottom: 10px;
+    letter-spacing: 0.8px;
+    text-align: center;
+}
+
+.player-box .fighter-name {
+    color: #00f2fe;
+    text-shadow: 0 0 10px rgba(0, 242, 254, 0.7);
+}
+
+.bot-box .fighter-name {
+    color: #ff477e;
+    text-shadow: 0 0 10px rgba(255, 71, 126, 0.7);
+}
+
+.arena-boss-badge {
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 900;
+    letter-spacing: 1px;
+    color: #ffffff;
+    background: linear-gradient(135deg, #c0392b, #ff0044);
+    border: 1px solid #ff99b3;
+    box-shadow: 0 0 10px rgba(255, 0, 68, 0.65);
+}
+
+.stat-group {
+    width: 100%;
+}
+
+.stat-bar {
+    width: 100%;
+    height: 20px;
+    background-color: rgba(8, 10, 24, 0.85);
+    border-radius: 10px;
+    margin-bottom: 8px;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.stat-fill {
+    height: 100%;
+    transition: width 0.35s ease-in-out;
+}
+
+.player-hp-fill {
+    background: linear-gradient(90deg, #00b894, #00f2fe);
+    box-shadow: 0 0 12px rgba(0, 242, 254, 0.6);
+}
+
+.arena-bot-hp-fill {
+    background: linear-gradient(90deg, #d63031, #ff477e);
+    box-shadow: 0 0 12px rgba(255, 71, 126, 0.6);
+}
+
+.player-mp-fill {
+    background: linear-gradient(90deg, #0984e3, #74b9ff);
+    box-shadow: 0 0 10px rgba(116, 185, 255, 0.5);
+}
+
+.stat-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.78rem;
+    font-weight: 800;
+    text-shadow: 1px 1px 3px #000000;
+}
+
+.fighter-meta-stats {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 0.8rem;
+    color: #cbd5e1;
+    margin-bottom: 4px;
+}
+
+.fighter-meta-stats strong {
+    color: #ffffff;
+}
+
+.vs-badge {
+    font-size: 2.5rem;
+    font-weight: 900;
+    font-style: italic;
+    background: linear-gradient(180deg, #ffeaa7 0%, #ff7675 50%, #fd79a8 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 14px rgba(255, 71, 126, 0.85));
+    z-index: 1;
+}
+
+.stickman-avatar {
+    margin-top: 6px;
+    filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.7));
+}
+
+.stickman-avatar.is-boss-avatar {
+    filter: drop-shadow(0 0 20px rgba(255, 0, 68, 0.85));
+    transform: scale(1.06);
+}
+
+/* NHẬT KÝ TRẬN ĐẤU (BATTLE LOG) */
+.battle-log-panel {
+    position: relative;
+    margin-bottom: 16px;
+    padding: 18px 12px 10px 14px;
+    background: rgba(8, 10, 28, 0.78);
+    border: 1px solid rgba(0, 210, 255, 0.28);
+    border-radius: 14px;
+    box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.5);
+}
+
+.battle-log-title {
+    position: absolute;
+    top: -11px;
+    left: 16px;
+    padding: 2px 12px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: #9fb4ff;
+    background: #14163a;
+    border: 1px solid rgba(0, 210, 255, 0.35);
+    border-radius: 12px;
+}
+
+.battle-log-list {
+    list-style: none;
+    height: 105px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-right: 6px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 242, 254, 0.55) rgba(255, 255, 255, 0.06);
+}
+
+.battle-log-list:focus-visible {
+    outline: 2px solid rgba(0, 242, 254, 0.7);
+    outline-offset: 2px;
+    border-radius: 6px;
+}
+
+.battle-log-list:empty::before {
+    content: "Chưa có lượt đánh nào. Hãy chọn một hành động!";
+    font-size: 0.85rem;
+    font-style: italic;
+    color: rgba(208, 216, 255, 0.5);
+}
+
+.log-entry {
+    flex: none;
+    padding: 5px 10px;
+    font-size: 0.88rem;
+    line-height: 1.35;
+    color: #e6ebff;
+    background: rgba(255, 255, 255, 0.04);
+    border-left: 4px solid transparent;
+    border-radius: 8px;
+    overflow-wrap: anywhere;
+    animation: log-slide-in 0.25s ease-out;
+}
+
+.log-entry::before {
+    display: inline-block;
+    min-width: 40px;
+    margin-right: 8px;
+    padding: 1px 7px;
+    border-radius: 10px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    text-align: center;
+    vertical-align: 1px;
+}
+
+.log-player {
+    color: #c9f7ff;
+    background: linear-gradient(90deg, rgba(0, 242, 254, 0.16), rgba(0, 242, 254, 0.03));
+    border-left-color: #00f2fe;
+}
+
+.log-player::before {
+    content: "BẠN";
+    color: #00f2fe;
+    background: rgba(0, 242, 254, 0.2);
+}
+
+.log-bot {
+    color: #ffd3df;
+    background: linear-gradient(90deg, rgba(255, 71, 126, 0.18), rgba(255, 71, 126, 0.03));
+    border-left-color: #ff477e;
+}
+
+.log-bot::before {
+    content: "MÁY";
+    color: #ff7aa2;
+    background: rgba(255, 71, 126, 0.22);
+}
+
+.log-system {
+    text-align: center;
+    font-weight: 700;
+    color: #ffeaa7;
+    background: rgba(241, 196, 15, 0.1);
+    border-left-color: #f1c40f;
+}
+
+.log-system::before {
+    content: none;
+}
+
+@keyframes log-slide-in {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .log-entry {
+        animation: none;
+    }
+}
+
+/* CỤM NÚT ĐIỀU KHIỂN */
+.action-controls {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+}
+
+.btn {
+    padding: 12px 10px;
+    border: none;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    font-weight: bold;
+    cursor: pointer;
+    color: #ffffff;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.btn:hover:not(:disabled) {
+    transform: translateY(-3px);
+    filter: brightness(1.15);
+}
+
+.btn:active:not(:disabled) {
+    transform: translateY(0);
+}
+
+.btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    filter: grayscale(40%);
+    box-shadow: none;
+}
+
+.btn-attack {
+    background: linear-gradient(135deg, #ff4757, #ff6b81);
+    box-shadow: 0 4px 12px rgba(255, 71, 87, 0.4);
+}
+
+.btn-skill {
+    background: linear-gradient(135deg, #8e44ad, #9b59b6);
+    box-shadow: 0 4px 12px rgba(155, 89, 182, 0.4);
+}
+
+.btn-defend {
+    background: linear-gradient(135deg, #d35400, #f39c12);
+    box-shadow: 0 4px 12px rgba(243, 156, 18, 0.4);
+}
+
+.btn-heal {
+    background: linear-gradient(135deg, #27ae60, #2ecc71);
+    box-shadow: 0 4px 12px rgba(46, 204, 113, 0.4);
+}
+
+/*
+8. POPUP KẾT QUẢ & POPUP NÂNG CẤP GIỮA MÀN (NATIVE <dialog>)
+   */
+dialog:modal {
+    overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+    background: rgba(4, 6, 18, 0.78);
+    backdrop-filter: blur(4px);
+    overflow: hidden;
+    overscroll-behavior: contain;
+}
+
+.result-dialog[open] {
+    margin: auto;
+    width: min(400px, 92vw);
+    padding: 28px 24px;
+    border-radius: 18px;
+    border: 1.5px solid rgba(0, 242, 254, 0.45);
+    background: linear-gradient(160deg, #16183a 0%, #0c0d22 100%);
+    color: #ffffff;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85), 0 0 30px rgba(0, 210, 255, 0.3);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+}
+
+.result-dialog.is-win {
+    border-color: rgba(46, 204, 113, 0.65);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85), 0 0 30px rgba(46, 204, 113, 0.35);
+}
+
+.result-dialog.is-lose {
+    border-color: rgba(255, 71, 87, 0.65);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85), 0 0 30px rgba(255, 71, 87, 0.35);
+}
+
+.result-title {
+    font-size: 1.8rem;
+    font-weight: 900;
+    letter-spacing: 2px;
+}
+
+.result-dialog.is-win .result-title {
+    color: #2ecc71;
+    text-shadow: 0 0 12px rgba(46, 204, 113, 0.6);
+}
+
+.result-dialog.is-lose .result-title {
+    color: #ff4757;
+    text-shadow: 0 0 12px rgba(255, 71, 87, 0.6);
+}
+
+.result-message {
+    font-size: 1rem;
+    color: #d0d8ff;
+    margin-bottom: 6px;
+}
+
+.result-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.btn-replay {
+    min-width: 140px;
+    background: linear-gradient(135deg, #0072ff, #00c6ff);
+    box-shadow: 0 4px 14px rgba(0, 198, 255, 0.4);
+}
+
+.btn-secondary {
+    min-width: 140px;
+    background: linear-gradient(135deg, #334155, #475569);
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.45);
+}
+
+/* POPUP NÂNG CẤP GIỮA MÀN (SB-13) */
+.upgrade-dialog[open] {
+    margin: auto;
+    width: min(500px, 94vw);
+    padding: 26px 26px 22px;
+    border-radius: 20px;
+    border: 1.5px solid rgba(46, 204, 113, 0.6);
+    background: linear-gradient(160deg, #16183a 0%, #0b0d24 100%);
+    color: #ffffff;
+    box-shadow: 0 24px 55px rgba(0, 0, 0, 0.88), 0 0 36px rgba(46, 204, 113, 0.28);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.upgrade-title {
+    font-size: 1.55rem;
+    font-weight: 900;
+    letter-spacing: 1.5px;
+    text-align: center;
+    color: #2ecc71;
+    text-shadow: 0 0 12px rgba(46, 204, 113, 0.55);
+}
+
+.upgrade-reward-summary {
+    font-size: 0.9rem;
+    color: #d0d8ff;
+    text-align: center;
+    line-height: 1.4;
+}
+
+.upgrade-points-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.points-pill {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: rgba(0, 242, 254, 0.1);
+    border: 1px solid rgba(0, 242, 254, 0.35);
+    font-size: 0.85rem;
+    color: #d0d8ff;
+}
+
+.points-pill strong {
+    font-size: 1.15rem;
+    color: #00f2fe;
+}
+
+.points-pill.skill-pill {
+    background: rgba(241, 196, 15, 0.1);
+    border-color: rgba(241, 196, 15, 0.4);
+}
+
+.points-pill.skill-pill strong {
+    color: #f1c40f;
+}
+
+.upgrade-stat-list {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.upgrade-stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: rgba(8, 10, 28, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.upgrade-stat-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.upgrade-stat-label {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.upgrade-stat-label small {
+    font-weight: 600;
+    color: #94a3b8;
+}
+
+.upgrade-stat-preview {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #00f2fe;
+}
+
+.upgrade-stepper {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.btn-step {
+    width: 32px;
+    height: 32px;
+    border: 1px solid rgba(0, 242, 254, 0.45);
+    border-radius: 8px;
+    background: rgba(0, 210, 255, 0.15);
+    color: #ffffff;
+    font-size: 1.1rem;
+    font-weight: 900;
+    line-height: 1;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.btn-step:hover:not(:disabled) {
+    background: rgba(0, 210, 255, 0.32);
+    transform: translateY(-1px);
+}
+
+.btn-step:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.step-value {
+    min-width: 22px;
+    text-align: center;
+    font-size: 1rem;
+    font-weight: 800;
+    color: #ffeaa7;
+}
+
+.upgrade-skill-box {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: rgba(142, 68, 173, 0.14);
+    border: 1px solid rgba(155, 89, 182, 0.4);
+}
+
+.btn-upgrade-skill {
+    width: 100%;
+    background: linear-gradient(135deg, #8e44ad, #c0392b);
+    box-shadow: 0 4px 14px rgba(155, 89, 182, 0.4);
+}
+
+.btn-upgrade-skill.is-selected {
+    background: linear-gradient(135deg, #f39c12, #e67e22);
+    box-shadow: 0 0 18px rgba(243, 156, 18, 0.65);
+    outline: 2px solid #ffeaa7;
+}
+
+.upgrade-skill-hint {
+    font-size: 0.78rem;
+    color: #cbd5e1;
+    text-align: center;
+}
+
+.upgrade-error {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #ff6b81;
+    text-align: center;
+}
+
+.btn-confirm-upgrade {
+    width: 100%;
+    padding: 13px 16px;
+    font-size: 0.96rem;
+    background: linear-gradient(135deg, #00b894, #00cec9, #0984e3);
+    box-shadow: 0 6px 18px rgba(0, 206, 201, 0.4);
+}
+
+@media (max-width: 760px) {
+    .action-controls {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .upgrade-points-bar {
+        grid-template-columns: 1fr;
+    }
+}
