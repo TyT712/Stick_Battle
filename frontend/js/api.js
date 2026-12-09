@@ -1,41 +1,98 @@
-const API_BASE_URL = 'http://localhost:8000/api';
+// Module gọi API Backend (FastAPI)
+export const API_BASE_URL = "http://localhost:8000/api";
 
-/**
- * 1. Nạp danh sách 3 lớp nhân vật từ Backend (GET /api/characters) [BE-2]
- */
-async function fetchCharacters() {
+async function parseErrorMessage(response) {
     try {
-        const response = await fetch('http://localhost:8000/api/characters');
-        if (!response.ok) throw new Error(`Lỗi HTTP: ${response.status}`);
-        return await response.json();
-    } catch (error) {
-        console.error("Lỗi nạp danh sách nhân vật:", error);
-        return null;
+        const errorData = await response.json();
+        if (typeof errorData.detail === "string") {
+            return errorData.detail;
+        }
+        if (Array.isArray(errorData.detail) && errorData.detail.length > 0) {
+            return errorData.detail[0].msg || `HTTP ${response.status}`;
+        }
+    } catch {
+        // Bỏ qua nếu response không phải JSON
     }
+    return `Server trả về lỗi HTTP ${response.status}`;
 }
 
-/**
- * 2. Gửi character_id chọn trận đấu (POST /api/battle/start) [BE-3]
- */
-async function startBattleApi(playerName, characterId) {
-    try {
-        const response = await fetch(`${API_BASE_URL}/battle/start`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                player_name: playerName || "Stickman",
-                character_type: characterId // Gửi character_id ("warrior", "archer", "mage")
-            })
-        });
+// GET /api/health - Kiểm tra backend đang hoạt động
+export async function checkHealth() {
+    const response = await fetch(`${API_BASE_URL}/health`);
 
-        if (!response.ok) {
-            throw new Error(`Lỗi HTTP Server: ${response.status}`);
-        }
-        return await response.json();
-    } catch (error) {
-        console.error("Lỗi khi gửi character_id tạo trận đấu:", error);
-        throw error;
+    if (!response.ok) {
+        throw new Error(await parseErrorMessage(response));
     }
+
+    return response.json();
+}
+
+// GET /api/characters - Nạp danh sách 3 lớp nhân vật từ Backend
+export async function fetchCharacters() {
+    const response = await fetch(`${API_BASE_URL}/characters`);
+
+    if (!response.ok) {
+        throw new Error(await parseErrorMessage(response));
+    }
+
+    return response.json();
+}
+
+// POST /api/battle/start - Khởi tạo trận đấu mới
+export async function startBattle(playerName = "Stickman", characterType = "warrior") {
+    const response = await fetch(`${API_BASE_URL}/battle/start`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+            player_name: playerName || "Stickman",
+            character_type: characterType || "warrior",
+        }),
+    });
+
+    if (!response.ok) {
+        throw new Error(await parseErrorMessage(response));
+    }
+
+    return response.json();
+}
+
+export { startBattle as startBattleApi };
+
+// POST /api/battle/action - Gửi hành động chiến đấu của người chơi
+export async function sendAction(battleId, action) {
+    const response = await fetch(`${API_BASE_URL}/battle/action`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+            battle_id: battleId,
+            action,
+        }),
+    });
+
+    if (!response.ok) {
+        throw new Error(await parseErrorMessage(response));
+    }
+
+    return response.json();
+}
+
+// POST /api/battle/upgrade - Nâng cấp chỉ số/kỹ năng và sang màn tiếp theo
+export async function upgradeBattle(payload) {
+    const response = await fetch(`${API_BASE_URL}/battle/upgrade`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+        throw new Error(await parseErrorMessage(response));
+    }
+
+    return response.json();
 }
