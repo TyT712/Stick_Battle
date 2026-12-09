@@ -488,8 +488,14 @@ def process_player_action(battle_id: str, action: str) -> dict:
         battle["status"] = "player_win"
         battle["turn"] = "player"
         battle["turn_count"] = turn_number
+        reward = calculate_stage_reward(
+            stage=battle.get("stage", 1),
+            player_hp=player["hp"],
+            player_max_hp=player["max_hp"],
+        )
+        battle["reward"] = reward
         logs.append(f'{bot["name"]} đã bị hạ gục. {player["name"]} chiến thắng!')
-        return {**battle, "logs": logs}
+        return {**battle, "logs": logs, "reward": reward}
 
     # 2.5. Xử lý sát thương thiêu đốt (nếu Máy đang bị dính hiệu ứng từ Pháp sư)
     burn_result = apply_burn_effect(bot)
@@ -500,8 +506,14 @@ def process_player_action(battle_id: str, action: str) -> dict:
             battle["status"] = "player_win"
             battle["turn"] = "player"
             battle["turn_count"] = turn_number
+            reward = calculate_stage_reward(
+                stage=battle.get("stage", 1),
+                player_hp=player["hp"],
+                player_max_hp=player["max_hp"],
+            )
+            battle["reward"] = reward
             logs.append(f'{bot["name"]} đã bị hạ gục. {player["name"]} chiến thắng!')
-            return {**battle, "logs": logs}
+            return {**battle, "logs": logs, "reward": reward}
 
     # 3. Lượt Máy: áp dụng giảm 50% sát thương nếu người chơi đang phòng thủ
     damage_multiplier = (
