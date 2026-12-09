@@ -1,38 +1,116 @@
 import random
 import uuid
+from typing import Optional
 from models.battle_models import StartBattleRequest
+from services.stage_generator import calculate_stage_reward, generate_enemy
 # Bộ nhớ tạm lưu trữ trạng thái các trận đấu trên server theo battle_id
 BATTLE_SESSIONS = {}
 
-def create_initial_fighter(char_type: str, name: str) -> dict:
-    # Khởi tạo chỉ số cơ bản theo lớp nhân vật
-    if char_type == "archer":
-        return {"name": name, "hp": 100, "max_hp": 100, "atk": 22, "def_": 4, "mp": 60, "max_mp": 60}
-    elif char_type == "mage":
-        return {"name": name, "hp": 85, "max_hp": 85, "atk": 25, "def_": 3, "mp": 100, "max_mp": 100}
-    else:  # mặc định là warrior
-        return {"name": name, "hp": 120, "max_hp": 120, "atk": 18, "def_": 8, "mp": 50, "max_mp": 50}
+HP_PER_POTENTIAL_POINT = 15
+ATK_PER_POTENTIAL_POINT = 3
+DEF_PER_POTENTIAL_POINT = 2
+MP_PER_POTENTIAL_POINT = 10
+DEFAULT_PLAYER_POTIONS = 1
+DEFAULT_HEAL_AMOUNT = 30
+PLAYER_DEFEND_MP_RECOVERY = 20
+PLAYER_SKILL_DAMAGE_MULTIPLIER = 1.8
+SKILL_LEVEL_BONUS_PER_LEVEL = 0.25
+WARRIOR_SKILL_BASE_MULTIPLIER = 1.80
+WARRIOR_HEAL_PER_LEVEL = 0.05
+WARRIOR_MAX_HEAL_PERCENT = 0.25
+ARCHER_SKILL_BASE_MULTIPLIER = 1.50
+ARCHER_CRIT_CHANCE_PER_LEVEL = 0.20
+ARCHER_MAX_CRIT_CHANCE = 1.0
+ARCHER_CRIT_DAMAGE_MULTIPLIER = 1.5
+MAGE_SKILL_BASE_MULTIPLIER = 1.90
+MAGE_BURN_DAMAGE_PER_LEVEL = 10
+MAGE_BURN_DURATION = 2
+DEFAULT_SKILL_MP_COST = 25
+BOT_HEAL_PERCENT = 0.30
+BOT_SKILL_DAMAGE_MULTIPLIER = 1.8
+BOT_DEFEND_DAMAGE_MULTIPLIER = 0.5
 
-def start_new_battle(req_data: StartBattleRequest) -> dict:
+ACTION_ERROR_MESSAGES = {
+    "NOT_ENOUGH_MP": "Không đủ MP để sử dụng kỹ năng.",
+    "OUT_OF_POTIONS": "Bạn đã hết bình máu.",
+    "HP_ALREADY_FULL": "HP đã đầy, không thể hồi máu.",
+}
+
+def create_initial_fighter(character_type: str, name: str) -> dict:
+    # Khởi tạo chỉ số cơ bản theo lớp nhân vật
+    if character_type == "archer":
+        return {
+            "name": name,
+            "character_type": "archer",
+            "hp": 100,
+            "max_hp": 100,
+            "potions": 1,
+            "atk": 22,
+            "def_": 4,
+            "mp": 60,
+            "max_mp": 60,
+            "skill_mp_cost": 25,
+            "skill_level": 1,
+        }
+    elif character_type == "mage":
+        return {
+            "name": name,
+            "character_type": "mage",
+            "hp": 85,
+            "max_hp": 85,
+            "potions": 1,
+            "atk": 25,
+            "def_": 3,
+            "mp": 100,
+            "max_mp": 100,
+            "skill_mp_cost": 30,
+            "skill_level": 1,
+        }
+    else:  # mặc định là warrior
+        return {
+            "name": name,
+            "character_type": "warrior",
+            "hp": 120,
+            "max_hp": 120,
+            "potions": 1,
+            "atk": 18,
+            "def_": 8,
+            "mp": 50,
+            "max_mp": 50,
+            "skill_mp_cost": 25,
+            "skill_level": 1,
+        }
+
+def create_enemy_for_stage(stage: int) -> dict:
+    """Sinh dữ liệu Quái/Boss từ stage_generator và gắn các trường chiến đấu mặc định."""
+    enemy = generate_enemy(stage)
+    enemy.setdefault("skill_mp_cost", 25)
+    enemy.setdefault("skill_level", 1)
+    enemy.setdefault("turn_count", 0)
+    return enemy
+
+
+def start_new_battle(request: StartBattleRequest) -> dict:
     battle_id = str(uuid.uuid4())
-    player_data = create_initial_fighter(req_data.character_type, req_data.player_name)
-    bot_data = create_initial_fighter("warrior", "Máy (Bot)")
+    player_data = create_initial_fighter(request.character_type, request.player_name)
+    bot_data = create_enemy_for_stage(1)
 
     battle_state = {
         "battle_id": battle_id,
         "status": "ongoing",
         "player": player_data,
         "bot": bot_data,
-        "turn": "player"
+        "turn": "player",
+        "stage": 1,
     }
 
     BATTLE_SESSIONS[battle_id] = battle_state
     return battle_state
 
 
-def calculate_damage(attacker_atk: int, defender_def: int) -> int:
+def calculate_damage(attacker_atk: int, defender_def_: int) -> int:
     """Tính sát thương cơ bản: max(1, atk - def) kèm biến thiên ngẫu nhiên ±10%."""
-    base_damage = max(1, attacker_atk - defender_def)
+    base_damage = max(1, attacker_atk - defender_def_)
     multiplier = random.uniform(0.9, 1.1)
     return max(1, round(base_damage * multiplier))
 
@@ -46,6 +124,330 @@ class BattleError(Exception):
         self.status_code = status_code
 
 
+def handle_defend(player: dict, bot: dict) -> list[str]:
+    """Recover up to 20 MP, then take the bot's counterattack at half damage."""
+    turn_state = {"turn": 1, "player": player, "bot": bot, "logs": [], "error": None}
+    handle_defend_action(turn_state)
+    bot_result = _execute_bot_turn(bot, player, damage_multiplier=0.5)
+    player["is_defending"] = False
+    return [*(entry["message"] for entry in turn_state["logs"]), bot_result["message"]]
+
+
+def _execute_bot_turn(
+    bot: dict, player: dict, damage_multiplier: float = 1.0
+) -> dict:
+    # Import tại đây để tránh vòng lặp import (bot_logic cũng import battle_engine)
+    from services.bot_logic import bot_take_turn
+
+    bot["turn_count"] = bot.get("turn_count", 0) + 1
+    bot_result = bot_take_turn(bot, player, damage_multiplier=damage_multiplier)
+    action = bot_result["action"]
+
+    if action == "heal":
+        heal_amount = max(1, int(bot["max_hp"] * BOT_HEAL_PERCENT))
+        hp_recovered = min(heal_amount, bot["max_hp"] - bot["hp"])
+        bot["hp"] += hp_recovered
+        bot["potions"] -= 1
+        bot_result["message"] = (
+            f'{bot["name"]} dùng bình máu, hồi {hp_recovered} HP '
+            f'({bot["potions"]} bình còn lại).'
+        )
+    elif action == "skill":
+        mp_cost = bot["skill_mp_cost"]
+        bot["mp"] -= mp_cost
+        skill_atk = int(bot["atk"] * BOT_SKILL_DAMAGE_MULTIPLIER)
+        damage = calculate_damage(skill_atk, player["def_"])
+        damage = int(damage * damage_multiplier)
+        player["hp"] = max(0, player["hp"] - damage)
+        bot_result["damage"] = damage
+        bot_result["message"] = (
+            f'{bot["name"]} dùng kỹ năng, gây {damage} sát thương '
+            f'và tiêu hao {mp_cost} MP.'
+        )
+    elif action == "defend":
+        bot["is_defending"] = True
+        bot_result["message"] = (
+            f'{bot["name"]} phòng thủ, giảm 50% sát thương từ đòn đánh kế tiếp.'
+        )
+
+    return bot_result
+
+
+def _apply_damage_to_bot(bot: dict, raw_damage: int) -> tuple[int, str]:
+    """Áp dụng sát thương lên bot (tính cả giảm sát thương khi bot đang phòng thủ)."""
+    damage = raw_damage
+    bot_was_defending = bot.get("is_defending", False)
+    if bot_was_defending:
+        damage = int(damage * BOT_DEFEND_DAMAGE_MULTIPLIER)
+        bot["is_defending"] = False
+    bot["hp"] = max(0, bot.get("hp", 0) - damage)
+    defend_message = (
+        " Bot đã giảm 50% sát thương nhờ phòng thủ." if bot_was_defending else ""
+    )
+    return damage, defend_message
+
+
+def _handle_attack_action(battle_state: dict) -> dict:
+    """Thực hiện đánh thường của người chơi và ghi log chuẩn hóa."""
+    player = battle_state["player"]
+    bot = battle_state["bot"]
+
+    raw_damage = calculate_damage(player["atk"], bot["def_"])
+    damage, defend_message = _apply_damage_to_bot(bot, raw_damage)
+
+    new_log = {
+        "turn": battle_state.get("turn", 1),
+        "actor": "player",
+        "action": "attack",
+        "message": f'{player["name"]} đánh thường, gây {damage} sát thương.{defend_message}',
+        "effects": [
+            {"type": "damage", "target": "bot", "amount": damage},
+        ],
+    }
+
+    battle_state.setdefault("logs", []).append(new_log)
+    battle_state["error"] = None
+    return battle_state
+
+
+def handle_defend_action(battle_state: dict) -> dict:
+    """Phòng thủ: hồi tối đa 20 MP (không vượt max_mp) và bật giảm 50% sát thương lượt này."""
+    player = battle_state["player"]
+
+    current_mp = player.get("mp", 0)
+    max_mp = player.get("max_mp", 50)
+    mp_recovered = min(PLAYER_DEFEND_MP_RECOVERY, max(0, max_mp - current_mp))
+    player["mp"] = current_mp + mp_recovered
+
+    # Đánh dấu trạng thái phòng thủ cho lượt này (giảm 50% sát thương nhận)
+    player["is_defending"] = True
+
+    new_log = {
+        "turn": battle_state.get("turn", 1),
+        "actor": "player",
+        "action": "defend",
+        "message": f"{player['name']} thực hiện phòng thủ, hồi {mp_recovered} MP và sẵn sàng giảm 50% sát thương nhận vào!",
+        "effects": [
+            {"type": "mana_recovery", "target": "player", "amount": mp_recovered},
+            {"type": "buff", "target": "player", "amount": 50},
+        ],
+    }
+
+    battle_state.setdefault("logs", []).append(new_log)
+    battle_state["error"] = None
+    return battle_state
+
+
+def _resolve_character_type(player: dict) -> str:
+    """Xác định lớp nhân vật (warrior / archer / mage) từ dữ liệu player."""
+    char_type = player.get("character_type")
+    if char_type in ("warrior", "archer", "mage"):
+        return char_type
+
+    name_lower = str(player.get("name", "")).lower()
+    if "archer" in name_lower or "cung thủ" in name_lower:
+        return "archer"
+    if "mage" in name_lower or "pháp sư" in name_lower or player.get("skill_mp_cost") == 30:
+        return "mage"
+    return "warrior"
+
+
+def calculate_skill_multiplier(character_type: str, skill_level: int = 1) -> float:
+    """Tính hệ số sát thương kỹ năng theo lớp nhân vật và cấp độ L (Lv.1, 2, 3, ...)."""
+    level = max(1, int(skill_level))
+    base_multipliers = {
+        "warrior": WARRIOR_SKILL_BASE_MULTIPLIER,
+        "archer": ARCHER_SKILL_BASE_MULTIPLIER,
+        "mage": MAGE_SKILL_BASE_MULTIPLIER,
+    }
+    base = base_multipliers.get(character_type, PLAYER_SKILL_DAMAGE_MULTIPLIER)
+    return round(base + SKILL_LEVEL_BONUS_PER_LEVEL * (level - 1), 4)
+
+
+def apply_burn_effect(target: dict) -> Optional[dict]:
+    """Áp dụng sát thương thiêu đốt theo lượt (nếu mục tiêu đang bị thiêu đốt)."""
+    burn_turns = int(target.get("burn_turns", 0))
+    if burn_turns <= 0 or target.get("hp", 0) <= 0:
+        return None
+
+    burn_damage = max(0, int(target.get("burn_damage", 0)))
+    target["hp"] = max(0, target["hp"] - burn_damage)
+    target["burn_turns"] = burn_turns - 1
+    if target["burn_turns"] <= 0:
+        target["burn_damage"] = 0
+
+    return {
+        "damage": burn_damage,
+        "remaining_turns": target["burn_turns"],
+        "message": f'{target["name"]} bị thiêu đốt, mất {burn_damage} HP.',
+    }
+
+
+def handle_skill_action(battle_state: dict, skill_name: Optional[str] = None) -> dict:
+    """Kỹ năng đặc biệt: kiểm tra đủ MP, trừ MP, tính sát thương/hiệu ứng theo cấp độ L và ghi log."""
+    player = battle_state["player"]
+    bot = battle_state["bot"]
+
+    skill_costs = {
+        "fireball": 25,
+        "slash": 15,
+        "heal": 20,
+    }
+    if "skill_mp_cost" in player:
+        cost = player["skill_mp_cost"]
+    else:
+        cost = skill_costs.get(skill_name, DEFAULT_SKILL_MP_COST)
+
+    current_mp = player.get("mp", 0)
+    if current_mp < cost:
+        battle_state["error"] = "NOT_ENOUGH_MP"
+        return battle_state
+
+    player["mp"] = current_mp - cost
+
+    extra_messages = []
+    extra_effects = []
+
+    if "atk" in player:
+        char_type = _resolve_character_type(player)
+        skill_level = max(1, int(player.get("skill_level", 1)))
+        multiplier = calculate_skill_multiplier(char_type, skill_level)
+        skill_atk = int(player["atk"] * multiplier)
+
+        if char_type == "archer":
+            # Tên Xuyên Phá: bỏ qua 100% DEF; từ Lv.2 có tỉ lệ chí mạng min(100%, 20%*(L-1))
+            raw_damage = calculate_damage(skill_atk, 0)
+            is_crit = False
+            if skill_level >= 2:
+                crit_chance = min(
+                    ARCHER_MAX_CRIT_CHANCE,
+                    ARCHER_CRIT_CHANCE_PER_LEVEL * (skill_level - 1),
+                )
+                if random.random() < crit_chance:
+                    raw_damage = round(raw_damage * ARCHER_CRIT_DAMAGE_MULTIPLIER)
+                    is_crit = True
+            damage, defend_message = _apply_damage_to_bot(bot, raw_damage)
+            if is_crit:
+                extra_messages.append(" Đòn đánh chí mạng!")
+                extra_effects.append({"type": "crit", "target": "bot", "amount": damage})
+        elif char_type == "mage":
+            # Cầu Lửa: gây (190 + 25*(L-1))% ATK + Thiêu đốt 10*L sát thương/lượt trong 2 lượt
+            raw_damage = calculate_damage(skill_atk, bot.get("def_", 0))
+            damage, defend_message = _apply_damage_to_bot(bot, raw_damage)
+            burn_damage = MAGE_BURN_DAMAGE_PER_LEVEL * skill_level
+            bot["burn_damage"] = burn_damage
+            bot["burn_turns"] = MAGE_BURN_DURATION
+            extra_messages.append(
+                f" Gây thiêu đốt {burn_damage} sát thương/lượt trong {MAGE_BURN_DURATION} lượt."
+            )
+            extra_effects.append(
+                {
+                    "type": "burn",
+                    "target": "bot",
+                    "amount": burn_damage,
+                    "turns": MAGE_BURN_DURATION,
+                }
+            )
+        else:
+            # Chém Xoáy (warrior): gây (180 + 25*(L-1))% ATK; từ Lv.2 hồi min(25%, 5%*L) Max HP
+            raw_damage = calculate_damage(skill_atk, bot.get("def_", 0))
+            damage, defend_message = _apply_damage_to_bot(bot, raw_damage)
+            if skill_level >= 2:
+                heal_percent = min(
+                    WARRIOR_MAX_HEAL_PERCENT,
+                    WARRIOR_HEAL_PER_LEVEL * skill_level,
+                )
+                max_hp = player.get("max_hp", player.get("hp", 0))
+                heal_amount = round(max_hp * heal_percent)
+                actual_healed = min(heal_amount, max(0, max_hp - player.get("hp", 0)))
+                player["hp"] = player.get("hp", 0) + actual_healed
+                extra_messages.append(f" Hồi phục {actual_healed} HP.")
+                extra_effects.append(
+                    {"type": "heal", "target": "player", "amount": actual_healed}
+                )
+    else:
+        skill_damages = {
+            "fireball": 35,
+            "slash": 25,
+            "heal": 0,
+        }
+        damage = skill_damages.get(skill_name, 25)
+        defend_message = ""
+        if damage > 0:
+            bot["hp"] = max(0, bot.get("hp", 0) - damage)
+
+    skill_label = f" {skill_name}" if skill_name else ""
+    new_log = {
+        "turn": battle_state.get("turn", 1),
+        "actor": "player",
+        "action": "skill",
+        "message": (
+            f"{player['name']} sử dụng kỹ năng{skill_label}, "
+            f"gây {damage} sát thương và tiêu hao {cost} MP!{defend_message}"
+            f"{''.join(extra_messages)}"
+        ),
+        "effects": [
+            {"type": "damage", "target": "bot", "amount": damage},
+            {"type": "mana_cost", "target": "player", "amount": cost},
+            *extra_effects,
+        ],
+    }
+
+    battle_state.setdefault("logs", []).append(new_log)
+    battle_state["error"] = None
+    return battle_state
+
+
+def handle_heal_action(battle_state: dict) -> dict:
+    """Hồi HP cho người chơi bằng bình máu, kiểm tra số bình và không vượt quá max_hp."""
+    player = battle_state["player"]
+
+    # 1. Kiểm tra số lượng bình máu còn lại
+    potions = player.get("potions", 1)
+    if potions <= 0:
+        battle_state["error"] = "OUT_OF_POTIONS"
+        return battle_state
+
+    max_hp = player.get("max_hp", 100)
+    current_hp = player.get("hp", 100)
+
+    # 2. Nếu HP đã đầy thì không tiêu hao bình máu
+    if current_hp >= max_hp:
+        battle_state["error"] = "HP_ALREADY_FULL"
+        return battle_state
+
+    # 3. Hồi HP cố định nhưng không vượt quá max_hp
+    new_hp = min(max_hp, current_hp + DEFAULT_HEAL_AMOUNT)
+    actual_healed = new_hp - current_hp
+
+    player["hp"] = new_hp
+    player["potions"] = potions - 1
+
+    # 4. Ghi nhận log chi tiết theo chuẩn BE-0
+    new_log = {
+        "turn": battle_state.get("turn", 1),
+        "actor": "player",
+        "action": "heal",
+        "message": f"{player['name']} sử dụng bình máu, hồi phục {actual_healed} HP!",
+        "effects": [
+            {"type": "heal", "target": "player", "amount": actual_healed},
+            {"type": "item_consume", "target": "player", "amount": 1},
+        ],
+    }
+
+    battle_state.setdefault("logs", []).append(new_log)
+    battle_state["error"] = None
+    return battle_state
+
+
+PLAYER_ACTION_HANDLERS = {
+    "attack": _handle_attack_action,
+    "defend": handle_defend_action,
+    "skill": handle_skill_action,
+    "heal": handle_heal_action,
+}
+
+
 def process_player_action(battle_id: str, action: str) -> dict:
     """Xử lý 1 lượt: Người chơi hành động -> kiểm tra thắng/thua -> Máy đánh trả -> kiểm tra thắng/thua."""
     battle = BATTLE_SESSIONS.get(battle_id)
@@ -53,35 +455,170 @@ def process_player_action(battle_id: str, action: str) -> dict:
         raise BattleError("Không tìm thấy trận đấu.", 404)
     if battle["status"] != "ongoing":
         raise BattleError("Trận đấu đã kết thúc.", 400)
-    if action != "attack":
-        # SB-6 sẽ bổ sung defend / skill / heal tại đây
-        raise BattleError("Hành động này chưa được hỗ trợ.", 400)
 
-    # Import tại đây để tránh vòng lặp import (bot_logic cũng import battle_engine)
-    from services.bot_logic import bot_take_turn
+    handler = PLAYER_ACTION_HANDLERS.get(action)
+    if handler is None:
+        raise BattleError("Hành động này chưa được hỗ trợ.", 400)
 
     player = battle["player"]
     bot = battle["bot"]
-    logs = []
+    turn_number = battle.get("turn_count", 0) + 1
 
-    # 1. Lượt Người chơi: đánh thường
-    damage = calculate_damage(player["atk"], bot["def_"])
-    bot["hp"] = max(0, bot["hp"] - damage)
-    logs.append(f'{player["name"]} đánh thường, gây {damage} sát thương.')
+    turn_state = {
+        "battle_id": battle_id,
+        "status": battle["status"],
+        "turn": turn_number,
+        "player": player,
+        "bot": bot,
+        "logs": [],
+        "error": None,
+    }
 
-    # 2. Máy bị hạ gục thì kết thúc luôn, Máy không được đánh trả
+    # 1. Thực thi hành động người chơi qua handler tương ứng
+    handler(turn_state)
+    if turn_state.get("error"):
+        error_code = turn_state["error"]
+        raise BattleError(ACTION_ERROR_MESSAGES.get(error_code, error_code), 400)
+
+    logs = [entry["message"] for entry in turn_state["logs"]]
+
+    # 2. Nếu Máy bị hạ gục thì kết thúc luôn, Máy không được đánh trả
     if bot["hp"] <= 0:
+        bot["hp"] = 0
         battle["status"] = "player_win"
+        battle["turn"] = "player"
+        battle["turn_count"] = turn_number
+        reward = calculate_stage_reward(
+            stage=battle.get("stage", 1),
+            player_hp=player["hp"],
+            player_max_hp=player["max_hp"],
+        )
+        battle["reward"] = reward
         logs.append(f'{bot["name"]} đã bị hạ gục. {player["name"]} chiến thắng!')
-        return {**battle, "logs": logs}
+        return {**battle, "logs": logs, "reward": reward}
 
-    # 3. Lượt Máy: đánh trả
-    bot_result = bot_take_turn(bot, player)
+    # 2.5. Xử lý sát thương thiêu đốt (nếu Máy đang bị dính hiệu ứng từ Pháp sư)
+    burn_result = apply_burn_effect(bot)
+    if burn_result is not None:
+        logs.append(burn_result["message"])
+        if bot["hp"] <= 0:
+            bot["hp"] = 0
+            battle["status"] = "player_win"
+            battle["turn"] = "player"
+            battle["turn_count"] = turn_number
+            reward = calculate_stage_reward(
+                stage=battle.get("stage", 1),
+                player_hp=player["hp"],
+                player_max_hp=player["max_hp"],
+            )
+            battle["reward"] = reward
+            logs.append(f'{bot["name"]} đã bị hạ gục. {player["name"]} chiến thắng!')
+            return {**battle, "logs": logs, "reward": reward}
+
+    # 3. Lượt Máy: áp dụng giảm 50% sát thương nếu người chơi đang phòng thủ
+    damage_multiplier = (
+        BOT_DEFEND_DAMAGE_MULTIPLIER if player.get("is_defending", False) else 1.0
+    )
+    player["is_defending"] = False
+
+    bot_result = _execute_bot_turn(bot, player, damage_multiplier=damage_multiplier)
     logs.append(bot_result["message"])
 
-    # 4. Người chơi bị hạ gục thì Máy thắng
+    # 4. Nếu Người chơi bị hạ gục thì Máy thắng
     if player["hp"] <= 0:
+        player["hp"] = 0
         battle["status"] = "bot_win"
         logs.append(f'{player["name"]} đã bị hạ gục. {bot["name"]} chiến thắng!')
+
+    battle["turn"] = "player"
+    battle["turn_count"] = turn_number
+    return {**battle, "logs": logs}
+
+
+def upgrade_battle_and_advance(
+    battle_id: str,
+    hp_points: int = 0,
+    atk_points: int = 0,
+    def_points: int = 0,
+    mp_points: int = 0,
+    upgrade_skill: bool = False,
+) -> dict:
+    """Validate điểm thưởng, cộng chỉ số/skill_level, hồi đầy HP/MP và sinh Quái cho màn n + 1."""
+    battle = BATTLE_SESSIONS.get(battle_id)
+    if battle is None:
+        raise BattleError("Không tìm thấy trận đấu.", 404)
+    if battle.get("status") != "player_win":
+        raise BattleError("Chỉ có thể nâng cấp sau khi chiến thắng màn hiện tại.", 400)
+
+    if any(p < 0 for p in (hp_points, atk_points, def_points, mp_points)):
+        raise BattleError("Số điểm cộng không được nhỏ hơn 0.", 400)
+
+    player = battle["player"]
+    current_stage = battle.get("stage", 1)
+    reward = battle.get("reward") or calculate_stage_reward(
+        stage=current_stage,
+        player_hp=player["hp"],
+        player_max_hp=player["max_hp"],
+    )
+
+    total_potential_used = hp_points + atk_points + def_points + mp_points
+    available_potential = reward["potential_points"]
+    if total_potential_used > available_potential:
+        raise BattleError(
+            f"Tổng số điểm tiềm năng sử dụng ({total_potential_used}) vượt quá số điểm đang có ({available_potential}).",
+            400,
+        )
+
+    available_skill = reward["skill_points"]
+    if upgrade_skill and available_skill < 1:
+        raise BattleError(
+            "Không có điểm kỹ năng. Chỉ có thể nâng cấp kỹ năng sau khi đánh bại Boss.",
+            400,
+        )
+
+    hp_gain = hp_points * HP_PER_POTENTIAL_POINT
+    atk_gain = atk_points * ATK_PER_POTENTIAL_POINT
+    def_gain = def_points * DEF_PER_POTENTIAL_POINT
+    mp_gain = mp_points * MP_PER_POTENTIAL_POINT
+
+    player["max_hp"] += hp_gain
+    player["atk"] += atk_gain
+    player["def_"] += def_gain
+    player["max_mp"] += mp_gain
+
+    if upgrade_skill:
+        player["skill_level"] = player.get("skill_level", 1) + 1
+    else:
+        player.setdefault("skill_level", 1)
+
+    # Hồi đầy HP/MP và làm mới bình máu khi bước sang màn mới
+    player["hp"] = player["max_hp"]
+    player["mp"] = player["max_mp"]
+    player["potions"] = DEFAULT_PLAYER_POTIONS
+
+    next_stage = current_stage + 1
+    next_enemy = create_enemy_for_stage(next_stage)
+
+    battle["stage"] = next_stage
+    battle["bot"] = next_enemy
+    battle["status"] = "ongoing"
+    battle["turn"] = "player"
+    battle["reward"] = None
+
+    logs = []
+    stat_changes = []
+    if hp_gain > 0:
+        stat_changes.append(f"+{hp_gain} Max HP")
+    if atk_gain > 0:
+        stat_changes.append(f"+{atk_gain} ATK")
+    if def_gain > 0:
+        stat_changes.append(f"+{def_gain} DEF")
+    if mp_gain > 0:
+        stat_changes.append(f"+{mp_gain} Max MP")
+    if stat_changes:
+        logs.append(f'{player["name"]} đã nâng cấp chỉ số: {", ".join(stat_changes)}.')
+    if upgrade_skill:
+        logs.append(f'{player["name"]} đã nâng cấp Kỹ năng lên Lv.{player["skill_level"]}.')
+    logs.append(f'Bước sang Màn {next_stage}! Đối thủ mới: {next_enemy["name"]}.')
 
     return {**battle, "logs": logs}

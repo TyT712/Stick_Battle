@@ -1,0 +1,62 @@
+[
+	{
+		"id": "warrior",
+		"name": "Warrior",
+		"class_name": "Kiếm sĩ",
+		"stats": {
+			"hp": 120,
+			"max_hp": 120,
+			"atk": 18,
+			"def_": 8,
+			"mp": 50,
+			"max_mp": 50,
+			"potions": 1
+		},
+		"skill": {
+			"name": "Chém Xoáy",
+			"mp_cost": 25,
+			"base_damage_percent": 180,
+			"description": "Xoay người tung đòn chém mạnh vào kẻ địch."
+		}
+	},
+	{
+		"id": "archer",
+		"name": "Archer",
+		"class_name": "Cung thủ",
+		"stats": {
+			"hp": 100,
+			"max_hp": 100,
+			"atk": 22,
+			"def_": 4,
+			"mp": 60,
+			"max_mp": 60,
+			"potions": 1
+		},
+		"skill": {
+			"name": "Tên Xuyên Phá",
+			"mp_cost": 25,
+			"base_damage_percent": 150,
+			"description": "Bắn một mũi tên xuyên phá gây sát thương lớn."
+		}
+	},
+	{
+		"id": "mage",
+		"name": "Mage",
+		"class_name": "Pháp sư",
+		"stats": {
+			"hp": 85,
+			"max_hp": 85,
+			"atk": 25,
+			"def_": 3,
+			"mp": 100,
+			"max_mp": 100,
+			"potions": 1
+		},
+		"skill": {
+			"name": "Cầu Lửa",
+			"mp_cost": 30,
+			"base_damage_percent": 190,
+			"description": "Phóng một quả cầu lửa gây sát thương phép mạnh."
+		}
+	}
+]

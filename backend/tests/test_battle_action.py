@@ -2,7 +2,13 @@ import pytest
 
 from models.battle_models import ActionResponse, StartBattleRequest
 from services import battle_engine
-from services.battle_engine import BattleError, process_player_action, start_new_battle
+from services.battle_engine import (
+    BattleError,
+    create_initial_fighter,
+    handle_defend,
+    process_player_action,
+    start_new_battle,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -12,20 +18,74 @@ def fixed_damage(monkeypatch):
 
 
 @pytest.fixture
+def force_bot_attack(monkeypatch):
+    rolls = iter((0.9, 0.0))
+    monkeypatch.setattr(battle_engine.random, "random", lambda: next(rolls))
+
+
+@pytest.fixture
 def battle():
     # Warrior (ATK 18, DEF 8, HP 120) đấu với Máy cũng là Warrior => mỗi đòn gây 10 sát thương
-    return start_new_battle(StartBattleRequest(character_type="warrior"))
+    state = start_new_battle(StartBattleRequest(character_type="warrior"))
+    state["bot"] = create_initial_fighter("warrior", "Máy (Bot)")
+    return state
 
 
-def test_attack_reduces_both_hp_by_formula_and_returns_logs(battle):
+def test_attack_reduces_both_hp_by_formula_and_returns_logs(battle, force_bot_attack):
     result = process_player_action(battle["battle_id"], "attack")
 
     assert result["bot"]["hp"] == 120 - 10
     assert result["player"]["hp"] == 120 - 10
     assert result["status"] == "ongoing"
+    assert result["stage"] == 1
+    assert result["player"]["skill_mp_cost"] == 25
     assert len(result["logs"]) == 2
+    assert "Máy (Bot) đánh thường, gây 10 sát thương." == result["logs"][1]
     # Dữ liệu trả về phải khớp schema response của API
     ActionResponse(**result)
+
+
+def test_bot_heal_uses_potion_restores_hp_and_logs_effect(battle, monkeypatch):
+    battle["bot"]["hp"] = 40
+    monkeypatch.setattr(battle_engine.random, "random", lambda: 0.0)
+
+    result = process_player_action(battle["battle_id"], "attack")
+
+    assert result["bot"]["hp"] == 66
+    assert result["bot"]["potions"] == 0
+    assert result["player"]["hp"] == 120
+    assert "dùng bình máu, hồi 36 HP (0 bình còn lại)" in result["logs"][1]
+
+
+def test_bot_skill_spends_mp_deals_damage_and_logs_effect(battle, monkeypatch):
+    battle["bot"]["mp"] = battle["bot"]["skill_mp_cost"]
+    monkeypatch.setattr(battle_engine.random, "random", lambda: 0.1)
+
+    result = process_player_action(battle["battle_id"], "attack")
+
+    assert result["bot"]["mp"] == 0
+    assert result["player"]["hp"] == 120 - 24
+    assert "dùng kỹ năng, gây 24 sát thương và tiêu hao 25 MP" in result["logs"][1]
+
+
+def test_bot_defend_reduces_the_next_player_hit_and_logs_effect(battle, monkeypatch):
+    rolls = iter((0.9, 0.95, 0.9, 0.0))
+    monkeypatch.setattr(battle_engine.random, "random", lambda: next(rolls))
+
+    first_turn = process_player_action(battle["battle_id"], "attack")
+
+    assert first_turn["bot"]["is_defending"] is True
+    assert first_turn["player"]["hp"] == 120
+    assert "phòng thủ, giảm 50% sát thương từ đòn đánh kế tiếp" in first_turn["logs"][1]
+
+    second_turn = process_player_action(battle["battle_id"], "attack")
+
+    assert second_turn["bot"]["hp"] == 120 - 10 - 5
+    assert second_turn["bot"]["is_defending"] is False
+    assert (
+        "gây 5 sát thương. Bot đã giảm 50% sát thương nhờ phòng thủ."
+        in second_turn["logs"][0]
+    )
 
 
 def test_player_win_when_bot_defeated_and_bot_does_not_counterattack(battle):
@@ -40,7 +100,7 @@ def test_player_win_when_bot_defeated_and_bot_does_not_counterattack(battle):
     assert all("Máy (Bot) đánh thường" not in line for line in result["logs"])
 
 
-def test_bot_win_when_player_defeated_and_hp_not_below_zero(battle):
+def test_bot_win_when_player_defeated_and_hp_not_below_zero(battle, force_bot_attack):
     battle["player"]["hp"] = 5
 
     result = process_player_action(battle["battle_id"], "attack")
@@ -69,6 +129,131 @@ def test_unknown_battle_id_returns_404():
 
 def test_unsupported_action_returns_400(battle):
     with pytest.raises(BattleError) as exc:
+        process_player_action(battle["battle_id"], "invalid_action")
+
+    assert exc.value.status_code == 400
+
+
+def test_skill_action_uses_handler_deals_damage_and_triggers_bot_turn(
+    battle, force_bot_attack
+):
+    result = process_player_action(battle["battle_id"], "skill")
+
+    # Warrior: int(18 * 1.8) = 32; raw = 32 - 8 = 24; cost = 25 MP
+    assert result["player"]["mp"] == 50 - 25
+    assert result["bot"]["hp"] == 120 - 24
+    assert result["player"]["hp"] == 120 - 10
+    assert result["status"] == "ongoing"
+    assert result["turn"] == "player"
+    assert len(result["logs"]) == 2
+    assert "kỹ năng" in result["logs"][0]
+    ActionResponse(**result)
+
+
+def test_skill_action_wins_immediately_without_bot_counterattack(battle):
+    battle["bot"]["hp"] = 20
+
+    result = process_player_action(battle["battle_id"], "skill")
+
+    assert result["status"] == "player_win"
+    assert result["bot"]["hp"] == 0
+    assert result["player"]["hp"] == 120
+    assert result["player"]["mp"] == 25
+    assert len(result["logs"]) == 2
+    assert "chiến thắng" in result["logs"][1]
+
+
+def test_skill_action_not_enough_mp_raises_battle_error_without_bot_turn(battle):
+    battle["player"]["mp"] = 10
+
+    with pytest.raises(BattleError) as exc:
         process_player_action(battle["battle_id"], "skill")
 
     assert exc.value.status_code == 400
+    assert battle["player"]["mp"] == 10
+    assert battle["bot"]["hp"] == 120
+
+
+def test_heal_action_uses_handler_caps_max_hp_and_triggers_bot_turn(
+    battle, force_bot_attack
+):
+    battle["player"]["hp"] = 105
+
+    result = process_player_action(battle["battle_id"], "heal")
+
+    # Hồi 105 -> 120 (không vượt max_hp=120), tiêu 1 bình, sau đó Bot đánh 10 sát thương -> 110
+    assert result["player"]["potions"] == 0
+    assert result["player"]["hp"] == 110
+    assert result["status"] == "ongoing"
+    assert len(result["logs"]) == 2
+    assert "hồi phục 15 HP" in result["logs"][0]
+    ActionResponse(**result)
+
+
+def test_heal_action_out_of_potions_raises_battle_error_without_bot_turn(battle):
+    battle["player"]["hp"] = 60
+    battle["player"]["potions"] = 0
+
+    with pytest.raises(BattleError) as exc:
+        process_player_action(battle["battle_id"], "heal")
+
+    assert exc.value.status_code == 400
+    assert battle["player"]["hp"] == 60
+    assert battle["player"]["potions"] == 0
+
+
+def test_heal_action_full_hp_raises_battle_error_without_bot_turn(battle):
+    with pytest.raises(BattleError) as exc:
+        process_player_action(battle["battle_id"], "heal")
+
+    assert exc.value.status_code == 400
+    assert battle["player"]["potions"] == 1
+
+
+def test_defend_action_clears_is_defending_after_bot_turn(battle, force_bot_attack):
+    battle["player"]["mp"] = 10
+
+    result = process_player_action(battle["battle_id"], "defend")
+
+    assert result["player"]["mp"] == 30
+    assert result["player"]["hp"] == 120 - 5
+    assert result["player"]["is_defending"] is False
+    assert "phòng thủ" in result["logs"][0]
+    ActionResponse(**result)
+
+
+def test_handle_defend_recovers_mana_and_halves_counterattack_damage(
+    battle, force_bot_attack
+):
+    player = battle["player"]
+    player["mp"] = 10
+
+    logs = handle_defend(player, battle["bot"])
+
+    assert player["mp"] == 30
+    assert player["hp"] == 120 - 5
+    assert battle["bot"]["hp"] == 120
+    assert len(logs) == 2
+
+
+def test_handle_defend_does_not_exceed_max_mana(battle):
+    player = battle["player"]
+    player["mp"] = 45
+
+    handle_defend(player, battle["bot"])
+
+    assert player["mp"] == player["max_mp"] == 50
+
+
+def test_defend_action_uses_handler_and_sets_bot_win_if_player_is_defeated(
+    battle, force_bot_attack
+):
+    battle["player"]["mp"] = 10
+    battle["player"]["hp"] = 5
+
+    result = process_player_action(battle["battle_id"], "defend")
+
+    assert result["player"]["mp"] == 30
+    assert result["player"]["hp"] == 0
+    assert result["bot"]["hp"] == 120
+    assert result["status"] == "bot_win"

@@ -1,5 +1,5 @@
-// SB-9: Module gọi API chiến đấu (FastAPI backend)
-const API_BASE_URL = "http://localhost:8000";
+// Module gọi API Backend (FastAPI)
+export const API_BASE_URL = "http://localhost:8000/api";
 
 async function parseErrorMessage(response) {
     try {
@@ -16,9 +16,9 @@ async function parseErrorMessage(response) {
     return `Server trả về lỗi HTTP ${response.status}`;
 }
 
-// Gọi GET /api/health để kiểm tra backend còn hoạt động
+// GET /api/health - Kiểm tra backend đang hoạt động
 export async function checkHealth() {
-    const response = await fetch(`${API_BASE_URL}/api/health`);
+    const response = await fetch(`${API_BASE_URL}/health`);
 
     if (!response.ok) {
         throw new Error(await parseErrorMessage(response));
@@ -27,16 +27,27 @@ export async function checkHealth() {
     return response.json();
 }
 
-// Gọi POST /api/battle/start để khởi tạo trận đấu mới
-export async function startBattle(playerName = "Kiếm Sĩ", characterType = "warrior") {
-    const response = await fetch(`${API_BASE_URL}/api/battle/start`, {
+// GET /api/characters - Nạp danh sách 3 lớp nhân vật từ Backend
+export async function fetchCharacters() {
+    const response = await fetch(`${API_BASE_URL}/characters`);
+
+    if (!response.ok) {
+        throw new Error(await parseErrorMessage(response));
+    }
+
+    return response.json();
+}
+
+// POST /api/battle/start - Khởi tạo trận đấu mới
+export async function startBattle(playerName = "Stickman", characterType = "warrior") {
+    const response = await fetch(`${API_BASE_URL}/battle/start`, {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
         },
         body: JSON.stringify({
-            player_name: playerName,
-            character_type: characterType,
+            player_name: playerName || "Stickman",
+            character_type: characterType || "warrior",
         }),
     });
 
@@ -47,9 +58,11 @@ export async function startBattle(playerName = "Kiếm Sĩ", characterType = "wa
     return response.json();
 }
 
-// Gọi POST /api/battle/action để gửi hành động của người chơi
+export { startBattle as startBattleApi };
+
+// POST /api/battle/action - Gửi hành động chiến đấu của người chơi
 export async function sendAction(battleId, action) {
-    const response = await fetch(`${API_BASE_URL}/api/battle/action`, {
+    const response = await fetch(`${API_BASE_URL}/battle/action`, {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
@@ -58,6 +71,23 @@ export async function sendAction(battleId, action) {
             battle_id: battleId,
             action,
         }),
+    });
+
+    if (!response.ok) {
+        throw new Error(await parseErrorMessage(response));
+    }
+
+    return response.json();
+}
+
+// POST /api/battle/upgrade - Nâng cấp chỉ số/kỹ năng và sang màn tiếp theo
+export async function upgradeBattle(payload) {
+    const response = await fetch(`${API_BASE_URL}/battle/upgrade`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
     });
 
     if (!response.ok) {

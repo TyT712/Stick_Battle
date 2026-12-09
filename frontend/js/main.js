@@ -1,33 +1,118 @@
-// SB-9: Bắt sự kiện nút bấm & điều phối API chiến đấu
-import { startBattle, sendAction } from "./api.js";
+// Điều phối màn hình chọn nhân vật, sân đấu 1v1, nâng cấp giữa màn & kết nối API
+import {
+    fetchCharacters,
+    startBattle,
+    sendAction,
+    upgradeBattle,
+} from "./api.js";
+import {
+    renderBattleLogs,
+    clearBattleLogs,
+    addSystemLog,
+    renderEnemyAndStageHUD,
+} from "./ui.js";
 
 const DEFAULT_SKILL_MP_COST = 25;
+const STAT_GAIN_PER_POINT = {
+    hp: 15,
+    atk: 3,
+    def: 2,
+    mp: 10,
+};
 
+const DEFAULT_SKILL_NAMES = {
+    warrior: "Chém Xoáy",
+    archer: "Tên Xuyên Phá",
+    mage: "Cầu Lửa",
+};
+
+let characterCatalog = {};
+let selectedCharacterId = "warrior";
 let currentBattleId = null;
 let currentBattleState = null;
 let isRequestPending = false;
 
+let upgradeState = {
+    reward: null,
+    hp: 0,
+    atk: 0,
+    def: 0,
+    mp: 0,
+    upgradeSkill: false,
+};
+
 const elements = {
-    stageNumber: document.getElementById("current-stage"),
+    // Màn hình chọn nhân vật
+    selectScreen: document.getElementById("character-select-screen"),
+    battleScreen: document.getElementById("battle-screen"),
+    playerNameInput: document.getElementById("player-name-input"),
+    btnStartGame: document.getElementById("btn-start-game"),
+
+    // Sân đấu 1v1 - Phe Người chơi
     playerName: document.getElementById("player-name"),
     playerHpFill: document.getElementById("player-hp-fill"),
     playerHpText: document.getElementById("player-hp-text"),
     playerMpFill: document.getElementById("player-mp-fill"),
     playerMpText: document.getElementById("player-mp-text"),
-    botName: document.getElementById("bot-name"),
-    botHpFill: document.getElementById("bot-hp-fill"),
-    botHpText: document.getElementById("bot-hp-text"),
-    botMpFill: document.getElementById("bot-mp-fill"),
-    botMpText: document.getElementById("bot-mp-text"),
+    playerAtk: document.getElementById("player-atk"),
+    playerDef: document.getElementById("player-def"),
+    playerSkillLevel: document.getElementById("player-skill-level"),
+    playerAvatarWrap: document.getElementById("player-avatar-wrap"),
+
+    // Sân đấu 1v1 - Phe Máy / Boss
+    arenaBossBadge: document.getElementById("arena-boss-badge"),
+    arenaBotName: document.getElementById("arena-bot-name"),
+    arenaBotHpFill: document.getElementById("arena-bot-hp-fill"),
+    arenaBotHpText: document.getElementById("arena-bot-hp-text"),
+    arenaBotMpFill: document.getElementById("arena-bot-mp-fill"),
+    arenaBotMpText: document.getElementById("arena-bot-mp-text"),
+    arenaBotAtk: document.getElementById("arena-bot-atk"),
+    arenaBotDef: document.getElementById("arena-bot-def"),
+    arenaBotPotions: document.getElementById("arena-bot-potions"),
+    botAvatarWrap: document.getElementById("bot-avatar-wrap"),
+
+    // Nút điều khiển chiến đấu
+    skillBtnLabel: document.getElementById("skill-btn-label"),
     potionCount: document.getElementById("potion-count"),
     btnAttack: document.getElementById("btn-attack"),
     btnSkill: document.getElementById("btn-skill"),
     btnDefend: document.getElementById("btn-defend"),
     btnHeal: document.getElementById("btn-heal"),
+
+    // Popup nâng cấp giữa màn (SB-13)
+    upgradeDialog: document.getElementById("upgrade-dialog"),
+    upgradeClearedStage: document.getElementById("upgrade-cleared-stage"),
+    upgradeRewardSummary: document.getElementById("upgrade-reward-summary"),
+    upgradePointsRemaining: document.getElementById("upgrade-points-remaining"),
+    upgradeSkillPointsRemaining: document.getElementById("upgrade-skill-points-remaining"),
+    upgradeHpPreview: document.getElementById("upgrade-hp-preview"),
+    upgradeAtkPreview: document.getElementById("upgrade-atk-preview"),
+    upgradeDefPreview: document.getElementById("upgrade-def-preview"),
+    upgradeMpPreview: document.getElementById("upgrade-mp-preview"),
+    upgradeHpAllocated: document.getElementById("upgrade-hp-allocated"),
+    upgradeAtkAllocated: document.getElementById("upgrade-atk-allocated"),
+    upgradeDefAllocated: document.getElementById("upgrade-def-allocated"),
+    upgradeMpAllocated: document.getElementById("upgrade-mp-allocated"),
+    upgradeHpMinus: document.getElementById("upgrade-hp-minus"),
+    upgradeHpPlus: document.getElementById("upgrade-hp-plus"),
+    upgradeAtkMinus: document.getElementById("upgrade-atk-minus"),
+    upgradeAtkPlus: document.getElementById("upgrade-atk-plus"),
+    upgradeDefMinus: document.getElementById("upgrade-def-minus"),
+    upgradeDefPlus: document.getElementById("upgrade-def-plus"),
+    upgradeMpMinus: document.getElementById("upgrade-mp-minus"),
+    upgradeMpPlus: document.getElementById("upgrade-mp-plus"),
+    btnUpgradeSkill: document.getElementById("btn-upgrade-skill"),
+    upgradeSkillLevelPreview: document.getElementById("upgrade-skill-level-preview"),
+    upgradeSkillHint: document.getElementById("upgrade-skill-hint"),
+    upgradeError: document.getElementById("upgrade-error"),
+    btnConfirmUpgrade: document.getElementById("btn-confirm-upgrade"),
+
+    // Popup kết quả Thắng / Thua
     resultDialog: document.getElementById("result-dialog"),
     resultTitle: document.getElementById("result-title"),
     resultMessage: document.getElementById("result-message"),
     btnReplay: document.getElementById("btn-replay"),
+    btnBackSelect: document.getElementById("btn-back-select"),
 };
 
 const actionButtons = [
@@ -35,7 +120,7 @@ const actionButtons = [
     elements.btnSkill,
     elements.btnDefend,
     elements.btnHeal,
-];
+].filter(Boolean);
 
 function calcPercent(current, max) {
     if (!max || max <= 0) return 0;
@@ -50,6 +135,14 @@ function getSkillMpCost(state) {
     );
 }
 
+function getSkillName(charType) {
+    return (
+        characterCatalog[charType]?.skill?.name ||
+        DEFAULT_SKILL_NAMES[charType] ||
+        "Kỹ năng"
+    );
+}
+
 function getPotionCount(state) {
     if (typeof state?.player?.potions === "number") {
         return state.player.potions;
@@ -57,6 +150,7 @@ function getPotionCount(state) {
     if (typeof state?.potions === "number") {
         return state.potions;
     }
+    if (!elements.potionCount) return 0;
     const parsed = Number.parseInt(elements.potionCount.textContent, 10);
     return Number.isNaN(parsed) ? 0 : parsed;
 }
@@ -68,6 +162,8 @@ function setAllActionButtonsDisabled(disabled) {
 }
 
 function updateActionButtons(state) {
+    if (actionButtons.length === 0) return;
+
     if (isRequestPending || !state || state.status !== "ongoing") {
         setAllActionButtonsDisabled(true);
         return;
@@ -77,93 +173,405 @@ function updateActionButtons(state) {
     const skillMpCost = getSkillMpCost(state);
     const potions = getPotionCount(state);
 
-    elements.btnAttack.disabled = false;
-    elements.btnDefend.disabled = false;
-    elements.btnSkill.disabled = playerMp < skillMpCost;
-    elements.btnHeal.disabled = potions <= 0;
+    if (elements.btnAttack) elements.btnAttack.disabled = false;
+    if (elements.btnDefend) elements.btnDefend.disabled = false;
+    if (elements.btnSkill) elements.btnSkill.disabled = playerMp < skillMpCost;
+    if (elements.btnHeal) elements.btnHeal.disabled = potions <= 0;
 }
 
-function renderFighterStats(fighter, nameEl, hpFillEl, hpTextEl, mpFillEl, mpTextEl) {
+function syncPlayerAvatar(charType) {
+    if (!elements.playerAvatarWrap) return;
+    const sourceSvg = document.querySelector(
+        `.character-card[data-class="${charType}"] .char-avatar-preview svg`
+    );
+    if (!sourceSvg) return;
+
+    const clonedSvg = sourceSvg.cloneNode(true);
+    clonedSvg.setAttribute("width", "180");
+    clonedSvg.setAttribute("height", "180");
+    elements.playerAvatarWrap.replaceChildren(clonedSvg);
+}
+
+function renderFighterBars(fighter, nameEl, hpFillEl, hpTextEl, mpFillEl, mpTextEl) {
     if (!fighter) return;
 
-    nameEl.textContent = fighter.name;
+    if (nameEl) nameEl.textContent = fighter.name;
 
     const hpPercent = calcPercent(fighter.hp, fighter.max_hp);
-    hpFillEl.style.width = `${hpPercent}%`;
-    hpTextEl.textContent = `${fighter.hp} / ${fighter.max_hp} HP`;
+    if (hpFillEl) hpFillEl.style.width = `${hpPercent}%`;
+    if (hpTextEl) hpTextEl.textContent = `${fighter.hp} / ${fighter.max_hp} HP`;
 
     const mpPercent = calcPercent(fighter.mp, fighter.max_mp);
-    mpFillEl.style.width = `${mpPercent}%`;
-    mpTextEl.textContent = `${fighter.mp} / ${fighter.max_mp} MP`;
+    if (mpFillEl) mpFillEl.style.width = `${mpPercent}%`;
+    if (mpTextEl) mpTextEl.textContent = `${fighter.mp} / ${fighter.max_mp} MP`;
 }
 
 function renderBattleState(state) {
     if (!state) return;
 
-    if (typeof state.stage === "number") {
-        elements.stageNumber.textContent = String(state.stage);
+    // 1. Cập nhật HUD số màn & HUD địch góc trên
+    renderEnemyAndStageHUD(state);
+
+    // 2. Cập nhật Phe Người chơi trên sân đấu 1v1
+    const player = state.player;
+    if (player) {
+        renderFighterBars(
+            player,
+            elements.playerName,
+            elements.playerHpFill,
+            elements.playerHpText,
+            elements.playerMpFill,
+            elements.playerMpText
+        );
+
+        if (elements.playerAtk) elements.playerAtk.textContent = String(player.atk ?? 0);
+        if (elements.playerDef) elements.playerDef.textContent = String(player.def_ ?? 0);
+
+        const skillLevel = player.skill_level ?? 1;
+        if (elements.playerSkillLevel) {
+            elements.playerSkillLevel.textContent = String(skillLevel);
+        }
+
+        const charType = player.character_type || selectedCharacterId || "warrior";
+        const skillName = getSkillName(charType);
+        const skillCost = getSkillMpCost(state);
+        if (elements.skillBtnLabel) {
+            elements.skillBtnLabel.textContent = `${skillName} Lv.${skillLevel} · ${skillCost} MP`;
+        }
     }
 
-    renderFighterStats(
-        state.player,
-        elements.playerName,
-        elements.playerHpFill,
-        elements.playerHpText,
-        elements.playerMpFill,
-        elements.playerMpText
-    );
+    if (elements.potionCount) {
+        if (typeof state.player?.potions === "number") {
+            elements.potionCount.textContent = String(state.player.potions);
+        } else if (typeof state.potions === "number") {
+            elements.potionCount.textContent = String(state.potions);
+        }
+    }
 
-    renderFighterStats(
-        state.bot,
-        elements.botName,
-        elements.botHpFill,
-        elements.botHpText,
-        elements.botMpFill,
-        elements.botMpText
-    );
+    // 3. Cập nhật Phe Máy / Boss trên sân đấu 1v1
+    const bot = state.bot;
+    if (bot) {
+        renderFighterBars(
+            bot,
+            elements.arenaBotName,
+            elements.arenaBotHpFill,
+            elements.arenaBotHpText,
+            elements.arenaBotMpFill,
+            elements.arenaBotMpText
+        );
 
-    if (typeof state.player?.potions === "number") {
-        elements.potionCount.textContent = String(state.player.potions);
-    } else if (typeof state.potions === "number") {
-        elements.potionCount.textContent = String(state.potions);
+        const isBoss = Boolean(bot.is_boss);
+        elements.arenaBossBadge?.classList.toggle("hidden", !isBoss);
+        elements.botAvatarWrap?.classList.toggle("is-boss-avatar", isBoss);
+
+        if (elements.arenaBotAtk) elements.arenaBotAtk.textContent = String(bot.atk ?? 0);
+        if (elements.arenaBotDef) elements.arenaBotDef.textContent = String(bot.def_ ?? 0);
+        if (elements.arenaBotPotions) {
+            elements.arenaBotPotions.textContent = String(bot.potions ?? 0);
+        }
     }
 }
 
-function showResultPopup(status) {
+// Tính fallback điểm thưởng khớp với stage_generator.py nếu response không kèm reward
+function buildStageReward(state) {
+    if (state?.reward) {
+        return state.reward;
+    }
+    const stage = state?.stage ?? 1;
+    const isBoss = stage % 3 === 0;
+    const hp = state?.player?.hp ?? 0;
+    const maxHp = state?.player?.max_hp ?? 1;
+    const hasHighHpBonus = hp * 10 > maxHp * 7;
+    const basePotential = isBoss ? 5 : 3;
+    const hpBonus = hasHighHpBonus ? 1 : 0;
+
+    return {
+        stage,
+        is_boss: isBoss,
+        base_potential_points: basePotential,
+        hp_bonus_potential_points: hpBonus,
+        potential_points: basePotential + hpBonus,
+        skill_points: isBoss ? 1 : 0,
+        has_high_hp_bonus: hasHighHpBonus,
+    };
+}
+
+function getSpentPotentialPoints() {
+    return upgradeState.hp + upgradeState.atk + upgradeState.def + upgradeState.mp;
+}
+
+function formatStatPreview(baseValue, points, gainPerPoint) {
+    const added = points * gainPerPoint;
+    if (added <= 0) return `${baseValue}`;
+    return `${baseValue} → ${baseValue + added} (+${added})`;
+}
+
+function renderUpgradeDialog() {
+    const player = currentBattleState?.player;
+    const reward = upgradeState.reward;
+    if (!player || !reward) return;
+
+    const spent = getSpentPotentialPoints();
+    const remainingPotential = Math.max(0, reward.potential_points - spent);
+    const hasSkillPoint = reward.skill_points >= 1;
+    const remainingSkill = hasSkillPoint ? (upgradeState.upgradeSkill ? 0 : 1) : 0;
+    const currentSkillLevel = player.skill_level ?? 1;
+
+    if (elements.upgradeClearedStage) {
+        elements.upgradeClearedStage.textContent = String(reward.stage);
+    }
+
+    if (elements.upgradeRewardSummary) {
+        const parts = [
+            reward.is_boss
+                ? `Hạ gục BOSS (+${reward.base_potential_points} Tiềm Năng, +${reward.skill_points} Kỹ Năng)`
+                : `Vượt màn thường (+${reward.base_potential_points} Tiềm Năng)`,
+        ];
+        if (reward.has_high_hp_bonus) {
+            parts.push(`Thưởng còn >70% HP (+${reward.hp_bonus_potential_points} Tiềm Năng)`);
+        }
+        elements.upgradeRewardSummary.textContent = parts.join(" · ");
+    }
+
+    if (elements.upgradePointsRemaining) {
+        elements.upgradePointsRemaining.textContent = String(remainingPotential);
+    }
+    if (elements.upgradeSkillPointsRemaining) {
+        elements.upgradeSkillPointsRemaining.textContent = String(remainingSkill);
+    }
+
+    // Hiển thị số điểm đã phân bổ & chỉ số dự kiến
+    if (elements.upgradeHpAllocated) elements.upgradeHpAllocated.textContent = String(upgradeState.hp);
+    if (elements.upgradeAtkAllocated) elements.upgradeAtkAllocated.textContent = String(upgradeState.atk);
+    if (elements.upgradeDefAllocated) elements.upgradeDefAllocated.textContent = String(upgradeState.def);
+    if (elements.upgradeMpAllocated) elements.upgradeMpAllocated.textContent = String(upgradeState.mp);
+
+    if (elements.upgradeHpPreview) {
+        elements.upgradeHpPreview.textContent = formatStatPreview(
+            player.max_hp,
+            upgradeState.hp,
+            STAT_GAIN_PER_POINT.hp
+        );
+    }
+    if (elements.upgradeAtkPreview) {
+        elements.upgradeAtkPreview.textContent = formatStatPreview(
+            player.atk,
+            upgradeState.atk,
+            STAT_GAIN_PER_POINT.atk
+        );
+    }
+    if (elements.upgradeDefPreview) {
+        elements.upgradeDefPreview.textContent = formatStatPreview(
+            player.def_,
+            upgradeState.def,
+            STAT_GAIN_PER_POINT.def
+        );
+    }
+    if (elements.upgradeMpPreview) {
+        elements.upgradeMpPreview.textContent = formatStatPreview(
+            player.max_mp,
+            upgradeState.mp,
+            STAT_GAIN_PER_POINT.mp
+        );
+    }
+
+    // Khóa/mở các nút + / -
+    const lockAll = isRequestPending;
+    if (elements.upgradeHpMinus) elements.upgradeHpMinus.disabled = lockAll || upgradeState.hp <= 0;
+    if (elements.upgradeAtkMinus) elements.upgradeAtkMinus.disabled = lockAll || upgradeState.atk <= 0;
+    if (elements.upgradeDefMinus) elements.upgradeDefMinus.disabled = lockAll || upgradeState.def <= 0;
+    if (elements.upgradeMpMinus) elements.upgradeMpMinus.disabled = lockAll || upgradeState.mp <= 0;
+
+    const noMorePoints = lockAll || remainingPotential <= 0;
+    if (elements.upgradeHpPlus) elements.upgradeHpPlus.disabled = noMorePoints;
+    if (elements.upgradeAtkPlus) elements.upgradeAtkPlus.disabled = noMorePoints;
+    if (elements.upgradeDefPlus) elements.upgradeDefPlus.disabled = noMorePoints;
+    if (elements.upgradeMpPlus) elements.upgradeMpPlus.disabled = noMorePoints;
+
+    // Nút Nâng cấp Skill (chỉ bật khi có Điểm Kỹ Năng từ Boss)
+    if (elements.upgradeSkillLevelPreview) {
+        elements.upgradeSkillLevelPreview.textContent = `Lv.${currentSkillLevel} → Lv.${currentSkillLevel + 1}`;
+    }
+    if (elements.btnUpgradeSkill) {
+        elements.btnUpgradeSkill.disabled = lockAll || !hasSkillPoint;
+        elements.btnUpgradeSkill.classList.toggle("is-selected", upgradeState.upgradeSkill);
+        elements.btnUpgradeSkill.setAttribute("aria-pressed", String(upgradeState.upgradeSkill));
+    }
+    if (elements.upgradeSkillHint) {
+        if (!hasSkillPoint) {
+            elements.upgradeSkillHint.textContent =
+                "Chỉ mở khóa khi đánh bại Boss (Màn 3, 6, 9...).";
+        } else if (upgradeState.upgradeSkill) {
+            elements.upgradeSkillHint.textContent =
+                `Đã chọn nâng cấp Kỹ năng lên Lv.${currentSkillLevel + 1}! (Bấm lại để bỏ chọn)`;
+        } else {
+            elements.upgradeSkillHint.textContent =
+                "Bạn có 1 Điểm Kỹ Năng từ Boss — bấm nút trên để nâng cấp Skill!";
+        }
+    }
+
+    if (elements.btnConfirmUpgrade) {
+        elements.btnConfirmUpgrade.disabled = lockAll;
+    }
+}
+
+function openUpgradeDialog(state) {
+    if (!elements.upgradeDialog) {
+        showResultPopup("player_win", state);
+        return;
+    }
+
+    upgradeState = {
+        reward: buildStageReward(state),
+        hp: 0,
+        atk: 0,
+        def: 0,
+        mp: 0,
+        upgradeSkill: false,
+    };
+
+    if (elements.upgradeError) {
+        elements.upgradeError.textContent = "";
+        elements.upgradeError.classList.add("hidden");
+    }
+
+    renderUpgradeDialog();
+
+    if (!elements.upgradeDialog.open) {
+        elements.upgradeDialog.showModal();
+    }
+}
+
+function adjustUpgradeStat(statKey, delta) {
+    if (isRequestPending || !upgradeState.reward) return;
+
+    const current = upgradeState[statKey];
+    const remaining = upgradeState.reward.potential_points - getSpentPotentialPoints();
+
+    if (delta > 0 && remaining <= 0) return;
+    if (delta < 0 && current <= 0) return;
+
+    upgradeState[statKey] = current + delta;
+    renderUpgradeDialog();
+}
+
+async function handleConfirmUpgrade() {
+    if (isRequestPending || !currentBattleId || !upgradeState.reward) return;
+
+    isRequestPending = true;
+    if (elements.upgradeError) {
+        elements.upgradeError.textContent = "";
+        elements.upgradeError.classList.add("hidden");
+    }
+    renderUpgradeDialog();
+
+    try {
+        const nextStageState = await upgradeBattle({
+            battle_id: currentBattleId,
+            hp_points: upgradeState.hp,
+            atk_points: upgradeState.atk,
+            def_points: upgradeState.def,
+            mp_points: upgradeState.mp,
+            upgrade_skill: upgradeState.upgradeSkill,
+        });
+
+        currentBattleState = nextStageState;
+        if (elements.upgradeDialog?.open) {
+            elements.upgradeDialog.close();
+        }
+
+        renderBattleState(nextStageState);
+        renderBattleLogs(nextStageState.logs, nextStageState);
+    } catch (error) {
+        console.error("Lỗi khi nâng cấp và sang màn tiếp theo:", error);
+        if (elements.upgradeError) {
+            elements.upgradeError.textContent = getErrorText(error);
+            elements.upgradeError.classList.remove("hidden");
+        }
+    } finally {
+        isRequestPending = false;
+        if (elements.upgradeDialog?.open) {
+            renderUpgradeDialog();
+        }
+        updateActionButtons(currentBattleState);
+    }
+}
+
+function showResultPopup(status, state = currentBattleState) {
+    if (!elements.resultDialog) return;
+
     const isWin = status === "player_win";
+    const currentStage = state?.stage ?? 1;
+    const stagesCleared = Math.max(0, currentStage - 1);
 
     elements.resultDialog.classList.toggle("is-win", isWin);
     elements.resultDialog.classList.toggle("is-lose", !isWin);
 
-    elements.resultTitle.textContent = isWin ? "CHIẾN THẮNG!" : "THẤT BẠI!";
-    elements.resultMessage.textContent = isWin
-        ? "Bạn đã hạ gục đối thủ!"
-        : "Bạn đã bị hạ gục. Thử lại nhé!";
+    if (elements.resultTitle) {
+        elements.resultTitle.textContent = isWin ? "CHIẾN THẮNG!" : "THẤT BẠI!";
+    }
+    if (elements.resultMessage) {
+        elements.resultMessage.textContent = isWin
+            ? `Bạn đã hạ gục đối thủ ở Màn ${currentStage}!`
+            : `Bạn đã gục ngã tại Màn ${currentStage}. Kỷ lục: vượt qua ${stagesCleared} màn!`;
+    }
 
     if (!elements.resultDialog.open) {
         elements.resultDialog.showModal();
     }
 }
 
-async function initBattle() {
+function getErrorText(error) {
+    if (error instanceof TypeError) {
+        return "Không kết nối được máy chủ. Hãy kiểm tra backend đã chạy chưa.";
+    }
+    return error?.message || "Đã xảy ra lỗi không xác định.";
+}
+
+async function initBattle(playerName, characterType) {
     if (isRequestPending) return;
 
     isRequestPending = true;
     setAllActionButtonsDisabled(true);
+    if (elements.btnStartGame) elements.btnStartGame.disabled = true;
 
-    if (elements.resultDialog.open) {
+    if (elements.resultDialog?.open) {
         elements.resultDialog.close();
     }
+    if (elements.upgradeDialog?.open) {
+        elements.upgradeDialog.close();
+    }
+
+    clearBattleLogs();
 
     try {
-        const battleState = await startBattle("Kiếm Sĩ", "warrior");
+        const name = playerName || elements.playerNameInput?.value.trim() || "Stickman";
+        const charType = characterType || selectedCharacterId || "warrior";
+
+        const battleState = await startBattle(name, charType);
         currentBattleId = battleState.battle_id;
         currentBattleState = battleState;
+
+        syncPlayerAvatar(charType);
+
+        if (elements.selectScreen) {
+            elements.selectScreen.style.display = "none";
+        }
+        if (elements.battleScreen) {
+            elements.battleScreen.classList.remove("hidden");
+        }
+
         renderBattleState(battleState);
+        renderBattleLogs(battleState.logs, battleState);
     } catch (error) {
         console.error("Không thể khởi tạo trận đấu:", error);
+        addSystemLog(`⚠️ ${getErrorText(error)}`);
+        alert(
+            "Không thể kết nối Server Backend! Vui lòng đảm bảo uvicorn đang chạy tại http://localhost:8000"
+        );
     } finally {
         isRequestPending = false;
+        if (elements.btnStartGame) elements.btnStartGame.disabled = false;
         updateActionButtons(currentBattleState);
     }
 }
@@ -183,36 +591,123 @@ async function handleAction(action) {
     try {
         const nextState = await sendAction(currentBattleId, action);
         currentBattleState = nextState;
+        isRequestPending = false;
         renderBattleState(nextState);
+        renderBattleLogs(nextState.logs, nextState);
 
-        if (nextState.status === "player_win" || nextState.status === "bot_win") {
-            showResultPopup(nextState.status);
+        if (nextState.status === "player_win") {
+            openUpgradeDialog(nextState);
+        } else if (nextState.status === "bot_win") {
+            showResultPopup("bot_win", nextState);
         }
     } catch (error) {
         console.error(`Lỗi khi thực hiện hành động "${action}":`, error);
+        addSystemLog(`⚠️ ${getErrorText(error)}`);
     } finally {
         isRequestPending = false;
         updateActionButtons(currentBattleState);
+        if (elements.upgradeDialog?.open) {
+            renderUpgradeDialog();
+        }
     }
 }
 
-function bindEvents() {
-    elements.btnAttack.addEventListener("click", () => handleAction("attack"));
-    elements.btnSkill.addEventListener("click", () => handleAction("skill"));
-    elements.btnDefend.addEventListener("click", () => handleAction("defend"));
-    elements.btnHeal.addEventListener("click", () => handleAction("heal"));
+function returnToCharacterSelect() {
+    if (elements.resultDialog?.open) {
+        elements.resultDialog.close();
+    }
+    if (elements.upgradeDialog?.open) {
+        elements.upgradeDialog.close();
+    }
+    currentBattleId = null;
+    currentBattleState = null;
+    elements.battleScreen?.classList.add("hidden");
+    if (elements.selectScreen) {
+        elements.selectScreen.style.display = "";
+    }
+}
 
-    elements.btnReplay.addEventListener("click", () => {
-        initBattle();
+function bindCharacterSelectEvents() {
+    const cards = document.querySelectorAll(".character-card");
+    for (const card of cards) {
+        card.addEventListener("click", () => {
+            for (const item of cards) {
+                item.classList.remove("active");
+            }
+            card.classList.add("active");
+            selectedCharacterId = card.dataset.class || "warrior";
+        });
+    }
+
+    if (elements.btnStartGame) {
+        elements.btnStartGame.addEventListener("click", () => {
+            const playerName = elements.playerNameInput?.value.trim() || "Stickman";
+            initBattle(playerName, selectedCharacterId);
+        });
+    }
+}
+
+function bindBattleEvents() {
+    elements.btnAttack?.addEventListener("click", () => handleAction("attack"));
+    elements.btnSkill?.addEventListener("click", () => handleAction("skill"));
+    elements.btnDefend?.addEventListener("click", () => handleAction("defend"));
+    elements.btnHeal?.addEventListener("click", () => handleAction("heal"));
+
+    // Sự kiện Popup Nâng cấp giữa màn (SB-13)
+    elements.upgradeHpMinus?.addEventListener("click", () => adjustUpgradeStat("hp", -1));
+    elements.upgradeHpPlus?.addEventListener("click", () => adjustUpgradeStat("hp", 1));
+    elements.upgradeAtkMinus?.addEventListener("click", () => adjustUpgradeStat("atk", -1));
+    elements.upgradeAtkPlus?.addEventListener("click", () => adjustUpgradeStat("atk", 1));
+    elements.upgradeDefMinus?.addEventListener("click", () => adjustUpgradeStat("def", -1));
+    elements.upgradeDefPlus?.addEventListener("click", () => adjustUpgradeStat("def", 1));
+    elements.upgradeMpMinus?.addEventListener("click", () => adjustUpgradeStat("mp", -1));
+    elements.upgradeMpPlus?.addEventListener("click", () => adjustUpgradeStat("mp", 1));
+
+    elements.btnUpgradeSkill?.addEventListener("click", () => {
+        if (isRequestPending || !upgradeState.reward || upgradeState.reward.skill_points < 1) {
+            return;
+        }
+        upgradeState.upgradeSkill = !upgradeState.upgradeSkill;
+        renderUpgradeDialog();
     });
 
-    // Giữ popup kết quả cho đến khi người chơi bấm "Chơi lại"
-    elements.resultDialog.addEventListener("cancel", (event) => {
+    elements.btnConfirmUpgrade?.addEventListener("click", handleConfirmUpgrade);
+
+    elements.upgradeDialog?.addEventListener("cancel", (event) => {
+        event.preventDefault();
+    });
+
+    // Sự kiện Popup Kết quả (Thua / Chơi lại)
+    elements.btnReplay?.addEventListener("click", () => {
+        initBattle(
+            elements.playerNameInput?.value.trim() || "Stickman",
+            selectedCharacterId
+        );
+    });
+
+    elements.btnBackSelect?.addEventListener("click", returnToCharacterSelect);
+
+    elements.resultDialog?.addEventListener("cancel", (event) => {
         event.preventDefault();
     });
 }
 
+async function loadCharactersOnInit() {
+    try {
+        const characters = await fetchCharacters();
+        if (Array.isArray(characters)) {
+            characterCatalog = Object.fromEntries(
+                characters.map((char) => [char.id, char])
+            );
+        }
+        console.log("Danh sách nhân vật từ Backend:", characters);
+    } catch (error) {
+        console.error("Không thể tải danh sách nhân vật từ Backend:", error);
+    }
+}
+
 document.addEventListener("DOMContentLoaded", () => {
-    bindEvents();
-    initBattle();
+    bindCharacterSelectEvents();
+    bindBattleEvents();
+    loadCharactersOnInit();
 });
