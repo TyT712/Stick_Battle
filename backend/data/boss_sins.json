@@ -1,0 +1,184 @@
+[
+	{
+		"id": "pride",
+		"name": "Valkov",
+		"title": "Đại Tội Kiêu Ngạo",
+		"stat_multipliers": {
+			"hp": 1.45,
+			"atk": 1.25,
+			"def_": 1.15,
+			"bonus_potions": 1
+		},
+		"signature_skill": {
+			"name": "Thiên Phạt Độc Tôn",
+			"mp_cost": 30,
+			"damage_percent": 195,
+			"effect": "ignore_def_30",
+			"description": "Giáng đòn trừng phạt bỏ qua 30% DEF của người chơi."
+		},
+		"passive": {
+			"name": "Ta Không Cần Ai Giúp",
+			"effect_type": "immune_debuff_and_solo_atk_bonus",
+			"value": 15,
+			"description": "Miễn nhiễm hiệu ứng bất lợi; khi chiến đấu một mình trên sân, sát thương tăng thêm 15%."
+		},
+		"theme_color": "#F59E0B",
+		"avatar_variant": "boss_pride_valkov"
+	},
+	{
+		"id": "wrath",
+		"name": "Malakor",
+		"title": "Đại Tội Phẫn Nộ",
+		"stat_multipliers": {
+			"hp": 1.35,
+			"atk": 1.45,
+			"def_": 1.05,
+			"bonus_potions": 1
+		},
+		"signature_skill": {
+			"name": "Bùng Nổ Cuồng Nộ",
+			"mp_cost": 25,
+			"damage_percent": 210,
+			"effect": "rage_burst",
+			"description": "Tiêu hao toàn bộ Nộ để tung đòn sát thương cực lớn."
+		},
+		"passive": {
+			"name": "Càng Đau Càng Điên",
+			"effect_type": "damage_to_rage_counter",
+			"value": 100,
+			"description": "Chuyển hóa sát thương nhận vào thành điểm Nộ; khi đầy Nộ tự động tung chiêu bất kể chưa tới lượt."
+		},
+		"theme_color": "#EF4444",
+		"avatar_variant": "boss_wrath_malakor"
+	},
+	{
+		"id": "greed",
+		"name": "Avalon",
+		"title": "Đại Tội Tham Lam",
+		"stat_multipliers": {
+			"hp": 1.45,
+			"atk": 1.15,
+			"def_": 1.25,
+			"bonus_potions": 2
+		},
+		"signature_skill": {
+			"name": "Của Ngươi Là Của Ta",
+			"mp_cost": 25,
+			"damage_percent": 175,
+			"effect": "steal_mp_and_shield",
+			"description": "Đánh cắp 20 MP của người chơi và chuyển hóa thành lớp khiên bảo vệ."
+		},
+		"passive": {
+			"name": "Tích Trữ Vô Tận",
+			"effect_type": "shield_from_enemy_buffs",
+			"value": 15,
+			"description": "Nhận thêm khiên/máu mỗi khi người chơi sở hữu hiệu ứng có lợi hoặc bình máu."
+		},
+		"theme_color": "#10B981",
+		"avatar_variant": "boss_greed_avalon"
+	},
+	{
+		"id": "envy",
+		"name": "Nvidia",
+		"title": "Đại Tội Đố Kỵ",
+		"stat_multipliers": {
+			"hp": 1.40,
+			"atk": 1.25,
+			"def_": 1.20,
+			"bonus_potions": 1
+		},
+		"signature_skill": {
+			"name": "Nhân Bản Ganh Tỵ",
+			"mp_cost": 25,
+			"damage_percent": 180,
+			"effect": "copy_higher_stats_2_turns",
+			"description": "Gây sát thương và sao chép các chỉ số cao hơn của mục tiêu trong 2 lượt."
+		},
+		"passive": {
+			"name": "Ngươi Có Gì, Ta Phải Có",
+			"effect_type": "mirror_higher_stat",
+			"value": 2,
+			"description": "Nếu mục tiêu có ATK hoặc DEF cao hơn bản thân, tự động nâng chỉ số đó bằng với mục tiêu trong 2 lượt."
+		},
+		"theme_color": "#14B8A6",
+		"avatar_variant": "boss_envy_nvidia"
+	},
+	{
+		"id": "gluttony",
+		"name": "Gorgonath",
+		"title": "Đại Tội Phàm Ăn",
+		"stat_multipliers": {
+			"hp": 1.65,
+			"atk": 1.10,
+			"def_": 1.10,
+			"bonus_potions": 1
+		},
+		"signature_skill": {
+			"name": "Nuốt Chửng Sinh Lực",
+			"mp_cost": 25,
+			"damage_percent": 175,
+			"effect": "lifesteal_30_and_devour",
+			"description": "Gây sát thương, hồi 30% lượng sát thương thành HP và tích lũy sức mạnh."
+		},
+		"passive": {
+			"name": "Ăn Tất Cả Để Mạnh Lên",
+			"effect_type": "devour_growth_per_turn",
+			"value": 5,
+			"description": "Hấp thụ tàn dư chiến trường để tăng vĩnh viễn +5% chỉ số cơ bản sau mỗi 2 lượt cho đến hết trận."
+		},
+		"theme_color": "#F97316",
+		"avatar_variant": "boss_gluttony_gorgonath"
+	},
+	{
+		"id": "lust",
+		"name": "Lilithra",
+		"title": "Đại Tội Dục Vọng",
+		"stat_multipliers": {
+			"hp": 1.30,
+			"atk": 1.35,
+			"def_": 1.20,
+			"bonus_potions": 1
+		},
+		"signature_skill": {
+			"name": "Ấn Ký Phản Bội",
+			"mp_cost": 25,
+			"damage_percent": 185,
+			"effect": "betrayal_mark_50",
+			"description": "Gắn ấn ký lên mục tiêu; khi mục tiêu chịu sát thương hoặc ra đòn, phải chịu thêm 50% sát thương cộng hưởng."
+		},
+		"passive": {
+			"name": "Phản Bội Đồng Đội",
+			"effect_type": "mark_resonance",
+			"value": 50,
+			"description": "Mục tiêu mang ấn ký Dục Vọng sẽ chịu 50% sát thương dội ngược khi kích hoạt hiệu ứng."
+		},
+		"theme_color": "#EC4899",
+		"avatar_variant": "boss_lust_lilithra"
+	},
+	{
+		"id": "sloth",
+		"name": "Somnior",
+		"title": "Đại Tội Lười Biếng",
+		"stat_multipliers": {
+			"hp": 1.50,
+			"atk": 1.05,
+			"def_": 1.30,
+			"bonus_potions": 1
+		},
+		"signature_skill": {
+			"name": "Áp Lực Trì Trệ",
+			"mp_cost": 30,
+			"damage_percent": 180,
+			"effect": "nullify_buffs_and_slow",
+			"description": "Gây sát thương nặng và ép nhịp chiến đấu về trạng thái trì trệ, xóa bỏ lợi thế tăng tốc."
+		},
+		"passive": {
+			"name": "Chậm Lại Đi",
+			"effect_type": "fixed_pace_nullify_speed_crit",
+			"value": 100,
+			"description": "Khóa nhịp chiến trường về tốc độ cố định, vô hiệu hóa mọi hiệu ứng tăng tốc/bạo kích của cả hai phe."
+		},
+		"theme_color": "#6366F1",
+		"avatar_variant": "boss_sloth_somnior"
+	}
+]
