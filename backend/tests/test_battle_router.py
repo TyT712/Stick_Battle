@@ -28,11 +28,47 @@ def test_start_battle_returns_ongoing_and_saves_session():
     data = response.json()
     assert data["status"] == "ongoing"
     assert data["stage"] == 1
+    assert data["difficulty"] == "normal"
     assert data["turn"] == "player"
     assert data["battle_id"] in BATTLE_SESSIONS
+    assert BATTLE_SESSIONS[data["battle_id"]]["difficulty"] == "normal"
     assert data["player"]["hp"] == 120
     assert data["player"]["def_"] == 8
     assert data["bot"]["hp"] == 75
+
+
+def test_start_battle_saves_selected_difficulty_for_later_responses():
+    response = client.post(
+        "/api/battle/start",
+        json={
+            "player_name": "P1",
+            "character_type": "warrior",
+            "difficulty": "nightmare",
+        },
+    )
+
+    assert response.status_code == 200
+    data = response.json()
+    battle_id = data["battle_id"]
+    assert data["difficulty"] == "nightmare"
+    assert BATTLE_SESSIONS[battle_id]["difficulty"] == "nightmare"
+
+    action_response = client.post(
+        "/api/battle/action",
+        json={"battle_id": battle_id, "action": "attack"},
+    )
+
+    assert action_response.status_code == 200
+    assert action_response.json()["difficulty"] == "nightmare"
+
+
+def test_start_battle_rejects_unsupported_difficulty():
+    response = client.post(
+        "/api/battle/start",
+        json={"difficulty": "impossible"},
+    )
+
+    assert response.status_code == 422
 
 
 def test_start_battle_generates_unique_battle_ids():

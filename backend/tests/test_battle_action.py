@@ -45,6 +45,15 @@ def test_attack_reduces_both_hp_by_formula_and_returns_logs(battle, force_bot_at
     ActionResponse(**result)
 
 
+def test_start_new_battle_saves_requested_difficulty():
+    state = start_new_battle(
+        StartBattleRequest(character_type="warrior", difficulty="easy")
+    )
+
+    assert state["difficulty"] == "easy"
+    assert battle_engine.BATTLE_SESSIONS[state["battle_id"]]["difficulty"] == "easy"
+
+
 def test_bot_heal_uses_potion_restores_hp_and_logs_effect(battle, monkeypatch):
     battle["bot"]["hp"] = 40
     monkeypatch.setattr(battle_engine.random, "random", lambda: 0.0)

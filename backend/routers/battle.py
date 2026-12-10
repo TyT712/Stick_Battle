@@ -72,6 +72,7 @@ def start_battle(payload: StartBattleRequest):
     battle_state = {
         "battle_id": battle_id,
         "stage": 1,
+        "difficulty": payload.difficulty,
         "status": "ongoing",
         "turn": "player",
         "player": {

@@ -102,6 +102,7 @@ def start_new_battle(request: StartBattleRequest) -> dict:
         "bot": bot_data,
         "turn": "player",
         "stage": 1,
+        "difficulty": request.difficulty,
     }
 
     BATTLE_SESSIONS[battle_id] = battle_state
