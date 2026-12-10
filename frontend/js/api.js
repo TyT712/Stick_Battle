@@ -96,3 +96,41 @@ export async function upgradeBattle(payload) {
 
     return response.json();
 }
+
+// POST /api/leaderboard - Lưu kỷ lục lượt chơi
+export async function submitLeaderboard(payload) {
+    const response = await fetch(`${API_BASE_URL}/leaderboard`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+        throw new Error(await parseErrorMessage(response));
+    }
+
+    return response.json();
+}
+
+// GET /api/leaderboard - Lấy bảng xếp hạng, có thể lọc theo độ khó/nhân vật
+export async function fetchLeaderboard(filters = {}) {
+    const query = new URLSearchParams();
+    for (const key of ["difficulty", "character_type"]) {
+        const value = filters?.[key];
+        if (value !== undefined && value !== null && String(value).trim()) {
+            query.set(key, String(value).trim());
+        }
+    }
+
+    const queryString = query.toString();
+    const url = `${API_BASE_URL}/leaderboard${queryString ? `?${queryString}` : ""}`;
+    const response = await fetch(url);
+
+    if (!response.ok) {
+        throw new Error(await parseErrorMessage(response));
+    }
+
+    return response.json();
+}
