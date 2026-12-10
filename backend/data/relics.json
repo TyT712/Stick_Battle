@@ -1,0 +1,74 @@
+[
+  {
+    "id": "vampiric_ring",
+    "name": "Nhẫn Hút Máu",
+    "description": "Hồi máu bằng 10% sát thương gây ra.",
+    "effect": {
+      "type": "lifesteal",
+      "value": 0.10
+    }
+  },
+  {
+    "id": "thorn_armor",
+    "name": "Giáp Gai",
+    "description": "Phản lại 15% sát thương nhận vào.",
+    "effect": {
+      "type": "damage_reflect",
+      "value": 0.15
+    }
+  },
+  {
+    "id": "skill_mp_gem",
+    "name": "Ngọc Giảm MP Skill",
+    "description": "Giảm 5 MP tiêu hao khi dùng kỹ năng.",
+    "effect": {
+      "type": "skill_mp_cost_reduction",
+      "value": 5
+    }
+  },
+  {
+    "id": "mp_pendant",
+    "name": "Mặt Dây Hồi MP",
+    "description": "Hồi 5 MP mỗi lượt.",
+    "effect": {
+      "type": "mp_per_turn",
+      "value": 5
+    }
+  },
+  {
+    "id": "critical_charm",
+    "name": "Bùa Chí Mạng",
+    "description": "Tăng 15% tỷ lệ chí mạng.",
+    "effect": {
+      "type": "critical_chance",
+      "value": 0.15
+    }
+  },
+  {
+    "id": "eternal_potion",
+    "name": "Bình Vĩnh Cửu",
+    "description": "Bắt đầu mỗi màn với thêm 1 bình máu.",
+    "effect": {
+      "type": "extra_potion",
+      "value": 1
+    }
+  },
+  {
+    "id": "armor_breaking_sword",
+    "name": "Kiếm Phá Giáp",
+    "description": "Bỏ qua 25% phòng thủ của kẻ địch khi tấn công.",
+    "effect": {
+      "type": "armor_penetration",
+      "value": 0.25
+    }
+  },
+  {
+    "id": "recovering_heart",
+    "name": "Trái Tim Hồi Phục",
+    "description": "Hồi 5 HP mỗi lượt.",
+    "effect": {
+      "type": "hp_per_turn",
+      "value": 5
+    }
+  }
+]
