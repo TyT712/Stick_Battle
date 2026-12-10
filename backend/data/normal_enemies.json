@@ -1,0 +1,217 @@
+[
+  {
+    "id": "shadow_slime",
+    "name": "Slime Bóng Tối",
+    "archetype": "Đỡ đòn",
+    "stat_multipliers": {
+      "hp": 1.2,
+      "atk": 0.85,
+      "def_": 1.0,
+      "mp": 0.9
+    },
+    "ai_profile": {
+      "style": "balanced",
+      "heal_hp_percent": 0.35,
+      "skill_chance": 0.3,
+      "defend_chance": 0.25
+    },
+    "passive": null,
+    "theme_color": "#7c3aed",
+    "avatar_variant": "shadow_slime"
+  },
+  {
+    "id": "goblin_rogue",
+    "name": "Goblin Đạo Tặc",
+    "archetype": "Đột kích",
+    "stat_multipliers": {
+      "hp": 0.9,
+      "atk": 1.1,
+      "def_": 0.85,
+      "mp": 1.1
+    },
+    "ai_profile": {
+      "style": "caster",
+      "heal_hp_percent": 0.3,
+      "skill_chance": 0.5,
+      "defend_chance": 0.15
+    },
+    "passive": null,
+    "theme_color": "#22c55e",
+    "avatar_variant": "goblin_rogue"
+  },
+  {
+    "id": "skeleton_swordsman",
+    "name": "Bộ Xương Kiếm Sĩ",
+    "archetype": "Cân bằng",
+    "stat_multipliers": {
+      "hp": 1.0,
+      "atk": 1.0,
+      "def_": 1.0,
+      "mp": 1.0
+    },
+    "ai_profile": {
+      "style": "balanced",
+      "heal_hp_percent": 0.3,
+      "skill_chance": 0.4,
+      "defend_chance": 0.2
+    },
+    "passive": null,
+    "theme_color": "#cbd5e1",
+    "avatar_variant": "skeleton_swordsman"
+  },
+  {
+    "id": "iron_knight",
+    "name": "Kỵ Sĩ Giáp Sắt",
+    "archetype": "Phòng thủ",
+    "stat_multipliers": {
+      "hp": 1.1,
+      "atk": 0.9,
+      "def_": 1.2,
+      "mp": 0.95
+    },
+    "ai_profile": {
+      "style": "defensive",
+      "heal_hp_percent": 0.35,
+      "skill_chance": 0.3,
+      "defend_chance": 0.45
+    },
+    "passive": null,
+    "theme_color": "#64748b",
+    "avatar_variant": "iron_knight"
+  },
+  {
+    "id": "ancient_golem",
+    "name": "Golem Đá Cổ",
+    "archetype": "Giáp nặng",
+    "stat_multipliers": {
+      "hp": 1.25,
+      "atk": 0.8,
+      "def_": 1.25,
+      "mp": 0.8
+    },
+    "ai_profile": {
+      "style": "defensive",
+      "heal_hp_percent": 0.35,
+      "skill_chance": 0.25,
+      "defend_chance": 0.5
+    },
+    "passive": null,
+    "theme_color": "#b45309",
+    "avatar_variant": "ancient_golem"
+  },
+  {
+    "id": "feral_werewolf",
+    "name": "Ma Sói Hoang",
+    "archetype": "Cuồng công",
+    "stat_multipliers": {
+      "hp": 0.85,
+      "atk": 1.2,
+      "def_": 0.85,
+      "mp": 0.95
+    },
+    "ai_profile": {
+      "style": "aggressive",
+      "heal_hp_percent": 0.25,
+      "skill_chance": 0.45,
+      "defend_chance": 0.1
+    },
+    "passive": null,
+    "theme_color": "#dc2626",
+    "avatar_variant": "feral_werewolf"
+  },
+  {
+    "id": "dark_mage",
+    "name": "Pháp Sư Hắc Ám",
+    "archetype": "Pháp sư",
+    "stat_multipliers": {
+      "hp": 0.85,
+      "atk": 1.1,
+      "def_": 0.85,
+      "mp": 1.25
+    },
+    "ai_profile": {
+      "style": "caster",
+      "heal_hp_percent": 0.3,
+      "skill_chance": 0.6,
+      "defend_chance": 0.15
+    },
+    "passive": null,
+    "theme_color": "#a855f7",
+    "avatar_variant": "dark_mage"
+  },
+  {
+    "id": "vampire_bat",
+    "name": "Dơi Hút Máu",
+    "archetype": "Hút máu",
+    "stat_multipliers": {
+      "hp": 0.9,
+      "atk": 1.05,
+      "def_": 0.9,
+      "mp": 1.05
+    },
+    "ai_profile": {
+      "style": "aggressive",
+      "heal_hp_percent": 0.25,
+      "skill_chance": 0.4,
+      "defend_chance": 0.1
+    },
+    "passive": {
+      "type": "lifesteal",
+      "value": 0.15,
+      "duration": 0,
+      "description": "Hồi 15% sát thương gây ra khi tấn công."
+    },
+    "theme_color": "#be123c",
+    "avatar_variant": "vampire_bat"
+  },
+  {
+    "id": "shadow_assassin",
+    "name": "Sát Thủ Bóng Đêm",
+    "archetype": "Sát thủ",
+    "stat_multipliers": {
+      "hp": 0.8,
+      "atk": 1.2,
+      "def_": 0.8,
+      "mp": 1.05
+    },
+    "ai_profile": {
+      "style": "aggressive",
+      "heal_hp_percent": 0.25,
+      "skill_chance": 0.45,
+      "defend_chance": 0.1
+    },
+    "passive": {
+      "type": "crit",
+      "value": 0.15,
+      "duration": 0,
+      "description": "Có 15% tỉ lệ đánh chí mạng gây sát thương lớn hơn."
+    },
+    "theme_color": "#6366f1",
+    "avatar_variant": "shadow_assassin"
+  },
+  {
+    "id": "flame_imp",
+    "name": "Quỷ Lửa Nhỏ",
+    "archetype": "Hiệu ứng",
+    "stat_multipliers": {
+      "hp": 0.9,
+      "atk": 1.05,
+      "def_": 0.9,
+      "mp": 1.15
+    },
+    "ai_profile": {
+      "style": "caster",
+      "heal_hp_percent": 0.3,
+      "skill_chance": 0.55,
+      "defend_chance": 0.15
+    },
+    "passive": {
+      "type": "burn",
+      "value": 8,
+      "duration": 1,
+      "description": "Đòn đánh gây thiêu đốt nhẹ 8 sát thương trong 1 lượt."
+    },
+    "theme_color": "#f97316",
+    "avatar_variant": "flame_imp"
+  }
+]
