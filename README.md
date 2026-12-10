@@ -239,7 +239,7 @@ Nguồn chuẩn duy nhất: `backend/models/battle_models.py`. Không tạo file
 
 
 ### 5.7. Quy ước đặt tên BOSS
-Các BOSS được đặt tên theo thứ tự: Malakor, Valkor, Avaron, Invidia, Gorgonath, Lilithra, Somnior.
+Các BOSS được đặt tên theo thứ tự: Valkov, Malakor, Avalon, Nvidia, Gorgonath, Lilithra, Somnior.
 
 
 ---
