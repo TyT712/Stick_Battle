@@ -19,6 +19,7 @@ class Fighter(BaseModel):
 class StartBattleRequest(BaseModel):
     player_name: str = "Stickman"
     character_type: Literal["warrior", "archer", "mage"] = "warrior"
+    difficulty: Literal["easy", "normal", "nightmare"] = "normal"
 
 class BattleStateResponse(BaseModel):
     battle_id: str
@@ -27,6 +28,7 @@ class BattleStateResponse(BaseModel):
     bot: Fighter
     turn: str
     stage: int = 1
+    difficulty: Literal["easy", "normal", "nightmare"] = "normal"
 
 class ActionRequest(BaseModel):
     battle_id: str
