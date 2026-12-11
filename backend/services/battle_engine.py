@@ -2,7 +2,11 @@ import random
 import uuid
 from typing import Optional
 from models.battle_models import StartBattleRequest
-from services.stage_generator import calculate_stage_reward, generate_enemy
+from services.stage_generator import (
+    Difficulty,
+    calculate_stage_reward,
+    generate_enemy,
+)
 # Bộ nhớ tạm lưu trữ trạng thái các trận đấu trên server theo battle_id
 BATTLE_SESSIONS = {}
 
@@ -81,9 +85,9 @@ def create_initial_fighter(character_type: str, name: str) -> dict:
             "skill_level": 1,
         }
 
-def create_enemy_for_stage(stage: int) -> dict:
+def create_enemy_for_stage(stage: int, difficulty: Difficulty = "normal") -> dict:
     """Sinh dữ liệu Quái/Boss từ stage_generator và gắn các trường chiến đấu mặc định."""
-    enemy = generate_enemy(stage)
+    enemy = generate_enemy(stage, difficulty)
     enemy.setdefault("skill_mp_cost", 25)
     enemy.setdefault("skill_level", 1)
     enemy.setdefault("turn_count", 0)
@@ -93,7 +97,7 @@ def create_enemy_for_stage(stage: int) -> dict:
 def start_new_battle(request: StartBattleRequest) -> dict:
     battle_id = str(uuid.uuid4())
     player_data = create_initial_fighter(request.character_type, request.player_name)
-    bot_data = create_enemy_for_stage(1)
+    bot_data = create_enemy_for_stage(1, request.difficulty)
 
     battle_state = {
         "battle_id": battle_id,
@@ -493,6 +497,7 @@ def process_player_action(battle_id: str, action: str) -> dict:
             stage=battle.get("stage", 1),
             player_hp=player["hp"],
             player_max_hp=player["max_hp"],
+            difficulty=battle.get("difficulty", "normal"),
         )
         battle["reward"] = reward
         logs.append(f'{bot["name"]} đã bị hạ gục. {player["name"]} chiến thắng!')
@@ -511,6 +516,7 @@ def process_player_action(battle_id: str, action: str) -> dict:
                 stage=battle.get("stage", 1),
                 player_hp=player["hp"],
                 player_max_hp=player["max_hp"],
+                difficulty=battle.get("difficulty", "normal"),
             )
             battle["reward"] = reward
             logs.append(f'{bot["name"]} đã bị hạ gục. {player["name"]} chiến thắng!')
@@ -560,6 +566,7 @@ def upgrade_battle_and_advance(
         stage=current_stage,
         player_hp=player["hp"],
         player_max_hp=player["max_hp"],
+        difficulty=battle.get("difficulty", "normal"),
     )
 
     total_potential_used = hp_points + atk_points + def_points + mp_points
@@ -598,7 +605,9 @@ def upgrade_battle_and_advance(
     player["potions"] = DEFAULT_PLAYER_POTIONS
 
     next_stage = current_stage + 1
-    next_enemy = create_enemy_for_stage(next_stage)
+    next_enemy = create_enemy_for_stage(
+        next_stage, battle.get("difficulty", "normal")
+    )
 
     battle["stage"] = next_stage
     battle["bot"] = next_enemy

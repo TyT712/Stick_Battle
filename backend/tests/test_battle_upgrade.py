@@ -137,6 +137,27 @@ def test_upgrade_boss_stage_allows_skill_level_up_and_5_plus_1_points():
     assert data["bot"]["hp"] == expected_enemy["hp"]
 
 
+def test_upgrade_preserves_difficulty_when_spawning_next_enemy():
+    battle = start_new_battle(
+        StartBattleRequest(
+            player_name="Kiếm Sĩ",
+            character_type="warrior",
+            difficulty="easy",
+        )
+    )
+    battle["status"] = "player_win"
+    battle["player"]["hp"] = 60
+
+    response = client.post(
+        "/api/battle/upgrade",
+        json={"battle_id": battle["battle_id"]},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["difficulty"] == "easy"
+    assert response.json()["bot"]["hp"] == generate_enemy(2, "easy")["hp"]
+
+
 def test_upgrade_rejects_exceeding_potential_points():
     # Màn 1, HP 60/120 => chỉ có 3 điểm, gửi 4 điểm phải báo 400
     battle = _create_won_battle(stage=1, player_hp=60)
