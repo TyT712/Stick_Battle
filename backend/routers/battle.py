@@ -89,7 +89,7 @@ def start_battle(payload: StartBattleRequest):
             "skill_level": 1,
             "is_boss": False,
         },
-        "bot": create_enemy_for_stage(1),
+        "bot": create_enemy_for_stage(1, payload.difficulty),
     }
 
     BATTLE_SESSIONS[battle_id] = battle_state

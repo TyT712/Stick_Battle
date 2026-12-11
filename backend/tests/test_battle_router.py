@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 from models.battle_models import ActionResponse
 from routers.battle import router as battle_router
 from services.battle_engine import BATTLE_SESSIONS
+from services.stage_generator import generate_enemy
 
 app = FastAPI()
 app.include_router(battle_router)
@@ -34,7 +35,7 @@ def test_start_battle_returns_ongoing_and_saves_session():
     assert BATTLE_SESSIONS[data["battle_id"]]["difficulty"] == "normal"
     assert data["player"]["hp"] == 120
     assert data["player"]["def_"] == 8
-    assert data["bot"]["hp"] == 75
+    assert data["bot"]["hp"] == generate_enemy(1)["hp"]
 
 
 def test_start_battle_saves_selected_difficulty_for_later_responses():
@@ -52,6 +53,7 @@ def test_start_battle_saves_selected_difficulty_for_later_responses():
     battle_id = data["battle_id"]
     assert data["difficulty"] == "nightmare"
     assert BATTLE_SESSIONS[battle_id]["difficulty"] == "nightmare"
+    assert data["bot"]["hp"] == generate_enemy(1, "nightmare")["hp"]
 
     action_response = client.post(
         "/api/battle/action",
@@ -60,6 +62,25 @@ def test_start_battle_saves_selected_difficulty_for_later_responses():
 
     assert action_response.status_code == 200
     assert action_response.json()["difficulty"] == "nightmare"
+
+
+def test_nightmare_boss_reward_includes_extra_potential_point():
+    started = client.post(
+        "/api/battle/start",
+        json={"difficulty": "nightmare"},
+    ).json()
+    battle = BATTLE_SESSIONS[started["battle_id"]]
+    battle["stage"] = 3
+    battle["player"]["hp"] = 60
+    battle["bot"]["hp"] = 1
+
+    response = client.post(
+        "/api/battle/action",
+        json={"battle_id": started["battle_id"], "action": "attack"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["reward"]["potential_points"] == 6
 
 
 def test_start_battle_rejects_unsupported_difficulty():
