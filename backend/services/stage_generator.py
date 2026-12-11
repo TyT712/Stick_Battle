@@ -1,3 +1,5 @@
+from typing import Literal
+
 BASE_ENEMY_HP = 75
 BASE_ENEMY_ATK = 12
 BASE_ENEMY_DEF = 3
@@ -17,6 +19,13 @@ BOSS_STAGE_POTENTIAL_POINTS = 5
 BOSS_STAGE_SKILL_POINTS = 1
 HIGH_HP_BONUS_POTENTIAL_POINTS = 1
 
+Difficulty = Literal["easy", "normal", "nightmare"]
+DIFFICULTY_STAT_MULTIPLIERS = {
+    "easy": 0.85,
+    "normal": 1.0,
+    "nightmare": 1.25,
+}
+
 
 def _get_enemy_potions(stage: int) -> int:
     """Số bình máu theo màn: 0 (Màn 1), 1 (Màn 2-5), 2 (từ Màn 6)."""
@@ -27,11 +36,19 @@ def _get_enemy_potions(stage: int) -> int:
     return 2
 
 
-def generate_enemy(stage: int) -> dict:
-    """Sinh chỉ số quái thường hoặc Boss cho màn n (n >= 1)."""
+def _get_difficulty_multiplier(difficulty: Difficulty) -> float:
+    try:
+        return DIFFICULTY_STAT_MULTIPLIERS[difficulty]
+    except KeyError as exc:
+        raise ValueError(f"Độ khó không hợp lệ: {difficulty}.") from exc
+
+
+def generate_enemy(stage: int, difficulty: Difficulty = "normal") -> dict:
+    """Sinh chỉ số quái thường/Boss màn n và áp hệ số theo độ khó."""
     if stage < 1:
         raise ValueError("Số màn (stage) phải lớn hơn hoặc bằng 1.")
 
+    difficulty_multiplier = _get_difficulty_multiplier(difficulty)
     exponent = stage - 1
     hp = round(BASE_ENEMY_HP * (HP_GROWTH ** exponent))
     atk = round(BASE_ENEMY_ATK * (ATK_GROWTH ** exponent))
@@ -49,6 +66,11 @@ def generate_enemy(stage: int) -> dict:
     else:
         name = f"Quái Màn {stage}"
 
+    hp = round(hp * difficulty_multiplier)
+    atk = round(atk * difficulty_multiplier)
+    def_val = round(def_val * difficulty_multiplier)
+    mp = round(mp * difficulty_multiplier)
+
     return {
         "name": name,
         "stage": stage,
@@ -63,8 +85,13 @@ def generate_enemy(stage: int) -> dict:
     }
 
 
-def calculate_stage_reward(stage: int, player_hp: int, player_max_hp: int) -> dict:
-    """Tính điểm thưởng sau khi thắng màn n: Điểm Tiềm Năng và Điểm Kỹ Năng."""
+def calculate_stage_reward(
+    stage: int,
+    player_hp: int,
+    player_max_hp: int,
+    difficulty: Difficulty = "normal",
+) -> dict:
+    """Tính thưởng màn n; Boss nightmare được cộng thêm 1 Điểm Tiềm Năng."""
     if stage < 1:
         raise ValueError("Số màn (stage) phải lớn hơn hoặc bằng 1.")
     if player_max_hp <= 0:
@@ -72,9 +99,13 @@ def calculate_stage_reward(stage: int, player_hp: int, player_max_hp: int) -> di
     if player_hp < 0:
         raise ValueError("hp của người chơi không được nhỏ hơn 0.")
 
+    _get_difficulty_multiplier(difficulty)
     is_boss = stage % BOSS_STAGE_INTERVAL == 0
     base_potential_points = (
         BOSS_STAGE_POTENTIAL_POINTS if is_boss else NORMAL_STAGE_POTENTIAL_POINTS
+    )
+    difficulty_bonus_potential_points = (
+        1 if is_boss and difficulty == "nightmare" else 0
     )
     # So sánh nguyên (hp * 10 > max_hp * 7) để tránh sai số dấu phẩy động tại mốc đúng 70%
     has_high_hp_bonus = player_hp * 10 > player_max_hp * 7
@@ -88,7 +119,11 @@ def calculate_stage_reward(stage: int, player_hp: int, player_max_hp: int) -> di
         "is_boss": is_boss,
         "base_potential_points": base_potential_points,
         "hp_bonus_potential_points": hp_bonus_potential_points,
-        "potential_points": base_potential_points + hp_bonus_potential_points,
+        "potential_points": (
+            base_potential_points
+            + hp_bonus_potential_points
+            + difficulty_bonus_potential_points
+        ),
         "skill_points": skill_points,
         "has_high_hp_bonus": has_high_hp_bonus,
     }
