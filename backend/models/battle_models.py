@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field
-from typing import Literal, List, Optional
+from typing import Dict, Literal, List, Optional, Any
 
 
 class Fighter(BaseModel):
@@ -43,6 +43,7 @@ class StageReward(BaseModel):
     potential_points: int
     skill_points: int
     has_high_hp_bonus: bool
+    relic_choices: List[Dict[str, Any]] = Field(default_factory=list)
 
 
 class ActionResponse(BattleStateResponse):
