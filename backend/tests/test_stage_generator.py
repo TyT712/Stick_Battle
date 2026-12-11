@@ -90,20 +90,28 @@ def test_generate_enemy_invalid_difficulty_raises():
 
 
 @pytest.mark.parametrize(
-    "stage, expected_hp, expected_atk, expected_def, expected_mp, expected_potions",
+    "stage, expected_sin_id, expected_name, expected_hp, expected_atk, expected_def, expected_mp, expected_potions",
     [
-        (3, 157, 19, 5, 60, 2),
-        (6, 271, 30, 7, 90, 3),
-        (9, 467, 47, 11, 120, 3),
+        (3, "pride", "Valkov - Đại Tội Kiêu Ngạo", 157, 20, 5, 60, 2),
+        (6, "wrath", "Malakor - Đại Tội Phẫn Nộ", 252, 36, 6, 90, 3),
+        (9, "greed", "Avalon - Đại Tội Tham Lam", 467, 45, 11, 120, 4),
     ],
 )
 def test_generate_enemy_boss_stages(
-    stage, expected_hp, expected_atk, expected_def, expected_mp, expected_potions
+    stage,
+    expected_sin_id,
+    expected_name,
+    expected_hp,
+    expected_atk,
+    expected_def,
+    expected_mp,
+    expected_potions,
 ):
-    """Màn chia hết cho 3 phải là Boss với hệ số HP x1.45, ATK x1.20, DEF x1.20 và +1 bình máu."""
+    """Màn chia hết cho 3 phải sinh đúng Boss Đại Tội tương ứng với hệ số chỉ số và bình máu."""
     boss = generate_enemy(stage)
     assert boss["is_boss"] is True
-    assert "Boss" in boss["name"]
+    assert boss["sin_id"] == expected_sin_id
+    assert boss["name"] == expected_name
     assert boss["hp"] == expected_hp
     assert boss["max_hp"] == expected_hp
     assert boss["atk"] == expected_atk
