@@ -63,9 +63,10 @@ def test_upgrade_to_stage_3_spawns_boss_with_reset_turn_count():
 
     assert upgraded["stage"] == 3
     assert boss["is_boss"] is True
-    assert boss["name"] == "Boss Màn 3"
+    assert boss["sin_id"] == "pride"
+    assert boss["name"] == "Valkov - Đại Tội Kiêu Ngạo"
     assert boss["hp"] == 157
-    assert boss["atk"] == 19
+    assert boss["atk"] == 20
     assert boss["def_"] == 5
     assert boss["potions"] == 2
     assert boss["turn_count"] == 0
@@ -159,4 +160,4 @@ def test_execute_bot_turn_counts_turns_and_triggers_boss_skill_on_3rd_turn(monke
     assert r2["action"] == "attack"
     assert boss["turn_count"] == 3
     assert r3["action"] == "skill"
-    assert boss["mp"] == 60 - 25
+    assert boss["mp"] == 60 - boss["skill_mp_cost"]

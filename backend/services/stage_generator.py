@@ -1,3 +1,5 @@
+from services.boss_sins import get_boss_sin_for_stage
+
 BASE_ENEMY_HP = 75
 BASE_ENEMY_ATK = 12
 BASE_ENEMY_DEF = 3
@@ -41,18 +43,42 @@ def generate_enemy(stage: int) -> dict:
 
     is_boss = stage % BOSS_STAGE_INTERVAL == 0
     if is_boss:
-        hp = round(hp * BOSS_HP_MULTIPLIER)
-        atk = round(atk * BOSS_ATK_MULTIPLIER)
-        def_val = round(def_val * BOSS_DEF_MULTIPLIER)
-        potions += 1
-        name = f"Boss Màn {stage}"
-    else:
-        name = f"Quái Màn {stage}"
+        sin = get_boss_sin_for_stage(stage)
+        multipliers = sin["stat_multipliers"]
+        hp = round(hp * multipliers["hp"])
+        atk = round(atk * multipliers["atk"])
+        def_val = round(def_val * multipliers["def_"])
+        potions += multipliers.get("bonus_potions", 1)
+
+        cycle = sin["cycle"]
+        cycle_suffix = f" (Vòng {cycle})" if cycle > 1 else ""
+        name = f'{sin["name"]} - {sin["title"]}{cycle_suffix}'
+
+        return {
+            "name": name,
+            "stage": stage,
+            "is_boss": True,
+            "sin_id": sin["id"],
+            "title": sin["title"],
+            "cycle": cycle,
+            "theme_color": sin["theme_color"],
+            "avatar_variant": sin["avatar_variant"],
+            "signature_skill": sin["signature_skill"],
+            "passive": sin["passive"],
+            "skill_mp_cost": sin["signature_skill"].get("mp_cost", 25),
+            "hp": hp,
+            "max_hp": hp,
+            "atk": atk,
+            "def_": def_val,
+            "mp": mp,
+            "max_mp": mp,
+            "potions": potions,
+        }
 
     return {
-        "name": name,
+        "name": f"Quái Màn {stage}",
         "stage": stage,
-        "is_boss": is_boss,
+        "is_boss": False,
         "hp": hp,
         "max_hp": hp,
         "atk": atk,
