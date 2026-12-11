@@ -55,3 +55,10 @@ class LeaderboardEntry(LeaderboardCreateRequest):
 
     id: str
     created_at: datetime
+
+
+class LeaderboardCreateResponse(BaseModel):
+    """Kết quả sau khi lưu kỷ lục: bản ghi đã lưu và thứ hạng vừa đạt được (1 là cao nhất)."""
+
+    rank: int = Field(ge=1)
+    entry: LeaderboardEntry

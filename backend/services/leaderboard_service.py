@@ -1,13 +1,20 @@
 import json
 import os
 import tempfile
+import threading
+import uuid
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import List
+from typing import List, Tuple
 
-from models.leaderboard_models import LeaderboardEntry
+from models.leaderboard_models import LeaderboardCreateRequest, LeaderboardEntry
 
 # File lưu bảng xếp hạng. Tính đường dẫn từ vị trí file này nên chạy server ở đâu cũng đúng.
 LEADERBOARD_FILE = Path(__file__).resolve().parent.parent / "data" / "leaderboard.json"
+
+# Khóa để 2 request ghi cùng lúc không đè mất dữ liệu của nhau
+# (việc đọc -> thêm -> ghi phải được làm trọn vẹn từng người một).
+_WRITE_LOCK = threading.Lock()
 
 
 class LeaderboardStorageError(Exception):
@@ -75,3 +82,28 @@ def sort_entries(entries: List[LeaderboardEntry]) -> List[LeaderboardEntry]:
             entry.stats.total_turns,
         ),
     )
+
+
+def add_entry(request: LeaderboardCreateRequest) -> Tuple[LeaderboardEntry, int]:
+    """Lưu một kỷ lục mới vào file, trả về (bản ghi đã lưu, thứ hạng vừa đạt được).
+
+    Thứ hạng tính trên toàn bảng theo sort_entries, người đứng đầu là hạng 1.
+    Bản ghi mới được thêm vào cuối file (theo thứ tự lưu).
+    """
+    entry = LeaderboardEntry(
+        **request.model_dump(),
+        id=uuid.uuid4().hex,
+        created_at=datetime.now(timezone.utc),
+    )
+
+    with _WRITE_LOCK:
+        entries = load_entries()
+        entries.append(entry)
+        save_entries(entries)
+
+    rank = next(
+        position
+        for position, ranked in enumerate(sort_entries(entries), start=1)
+        if ranked.id == entry.id
+    )
+    return entry, rank

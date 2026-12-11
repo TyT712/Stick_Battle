@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 # Lưu ý: Import router theo đúng cấu trúc import của dự án
 from routers import battle
+from routers import leaderboard
 
 app = FastAPI(title="Stick Battle API")
 
@@ -14,6 +15,7 @@ app.add_middleware(
     allow_headers=["*"],        # Cho phép tất cả Headers
 )
 
+app.include_router(leaderboard.router)
 app.include_router(battle.router)
 
 @app.get("/")
