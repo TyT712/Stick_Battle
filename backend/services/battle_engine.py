@@ -2,6 +2,7 @@ import random
 import uuid
 from typing import Optional
 from models.battle_models import StartBattleRequest
+from services.relic_engine import roll_boss_relics
 from services.stage_generator import calculate_stage_reward, generate_enemy
 # Bộ nhớ tạm lưu trữ trạng thái các trận đấu trên server theo battle_id
 BATTLE_SESSIONS = {}
@@ -35,6 +36,18 @@ ACTION_ERROR_MESSAGES = {
     "OUT_OF_POTIONS": "Bạn đã hết bình máu.",
     "HP_ALREADY_FULL": "HP đã đầy, không thể hồi máu.",
 }
+
+
+def _calculate_win_reward(battle: dict, player: dict) -> dict:
+    reward = calculate_stage_reward(
+        stage=battle.get("stage", 1),
+        player_hp=player["hp"],
+        player_max_hp=player["max_hp"],
+    )
+    if reward["is_boss"]:
+        reward["relic_choices"] = roll_boss_relics(player.get("relics", []))
+    return reward
+
 
 def create_initial_fighter(character_type: str, name: str) -> dict:
     # Khởi tạo chỉ số cơ bản theo lớp nhân vật
@@ -489,11 +502,7 @@ def process_player_action(battle_id: str, action: str) -> dict:
         battle["status"] = "player_win"
         battle["turn"] = "player"
         battle["turn_count"] = turn_number
-        reward = calculate_stage_reward(
-            stage=battle.get("stage", 1),
-            player_hp=player["hp"],
-            player_max_hp=player["max_hp"],
-        )
+        reward = _calculate_win_reward(battle, player)
         battle["reward"] = reward
         logs.append(f'{bot["name"]} đã bị hạ gục. {player["name"]} chiến thắng!')
         return {**battle, "logs": logs, "reward": reward}
@@ -507,11 +516,7 @@ def process_player_action(battle_id: str, action: str) -> dict:
             battle["status"] = "player_win"
             battle["turn"] = "player"
             battle["turn_count"] = turn_number
-            reward = calculate_stage_reward(
-                stage=battle.get("stage", 1),
-                player_hp=player["hp"],
-                player_max_hp=player["max_hp"],
-            )
+            reward = _calculate_win_reward(battle, player)
             battle["reward"] = reward
             logs.append(f'{bot["name"]} đã bị hạ gục. {player["name"]} chiến thắng!')
             return {**battle, "logs": logs, "reward": reward}

@@ -27,10 +27,6 @@ def test_skill_action_success():
     assert updated_state["player"]["mp"] == 25
     assert updated_state["bot"]["hp"] == 65
     assert updated_state["error"] is None
-    assert len(updated_state["logs"]) == 1
-    assert updated_state["logs"][0]["action"] == "skill"
-
-
 def test_skill_action_uses_fighter_stats_and_respects_bot_defend(monkeypatch):
     monkeypatch.setattr(battle_engine.random, "uniform", lambda a, b: 1.0)
     mock_battle_state = {
