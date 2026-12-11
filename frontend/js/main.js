@@ -11,6 +11,7 @@ import {
     addSystemLog,
     renderEnemyAndStageHUD,
 } from "./ui.js";
+import { renderRunSummary } from "./leaderboard_ui.js";
 
 const DEFAULT_SKILL_MP_COST = 25;
 const STAT_GAIN_PER_POINT = {
@@ -39,6 +40,14 @@ let upgradeState = {
     def: 0,
     mp: 0,
     upgradeSkill: false,
+};
+
+let runStats = {
+    stagesCleared: 0,
+    bossesDefeated: 0,
+    totalDamageDealt: 0,
+    totalHpHealed: 0,
+    totalTurns: 0,
 };
 
 const elements = {
@@ -528,6 +537,35 @@ function showResultPopup(status, state = currentBattleState) {
     const currentStage = state?.stage ?? 1;
     const { clearedThisRun, highest } = resolveHighestStageCleared(state);
 
+    const backendStats = state?.stats ?? state?.run_stats ?? state?.runStats ?? {};
+    const summaryStats = {
+        stagesCleared:
+            backendStats.stagesCleared ??
+            backendStats.stages_cleared ??
+            backendStats.highest_stage_cleared ??
+            state?.highest_stage_cleared ??
+            runStats.stagesCleared ??
+            clearedThisRun,
+        bossesDefeated:
+            backendStats.bossesDefeated ??
+            backendStats.bosses_defeated ??
+            runStats.bossesDefeated,
+        totalDamageDealt:
+            backendStats.totalDamageDealt ??
+            backendStats.total_damage_dealt ??
+            runStats.totalDamageDealt,
+        totalHpHealed:
+            backendStats.totalHpHealed ??
+            backendStats.total_hp_healed ??
+            runStats.totalHpHealed,
+        totalTurns:
+            backendStats.totalTurns ??
+            backendStats.total_turns ??
+            state?.turn_count ??
+            runStats.totalTurns,
+    };
+    renderRunSummary(summaryStats);
+
     elements.resultDialog.classList.toggle("is-win", isWin);
     elements.resultDialog.classList.toggle("is-lose", !isWin);
 
@@ -562,6 +600,13 @@ async function initBattle(playerName, characterType) {
     if (isRequestPending) return;
 
     isRequestPending = true;
+    runStats = {
+        stagesCleared: 0,
+        bossesDefeated: 0,
+        totalDamageDealt: 0,
+        totalHpHealed: 0,
+        totalTurns: 0,
+    };
     setAllActionButtonsDisabled(true);
     if (elements.btnStartGame) elements.btnStartGame.disabled = true;
 
@@ -617,10 +662,39 @@ async function handleAction(action) {
 
     isRequestPending = true;
     setAllActionButtonsDisabled(true);
+    const previousPlayerHp = currentBattleState.player?.hp;
+    const previousBotHp = currentBattleState.bot?.hp;
 
     try {
         const nextState = await sendAction(currentBattleId, action);
         currentBattleState = nextState;
+        runStats.totalTurns += 1;
+
+        if (typeof previousBotHp === "number" && typeof nextState.bot?.hp === "number") {
+            runStats.totalDamageDealt += Math.max(0, previousBotHp - nextState.bot.hp);
+        }
+        if (typeof previousPlayerHp === "number" && typeof nextState.player?.hp === "number") {
+            let loggedHealing = 0;
+            if (Array.isArray(nextState.logs)) {
+                for (const message of nextState.logs) {
+                    if (typeof message !== "string") continue;
+                    for (const match of message.matchAll(/hồi\s+phục\s+(\d+)\s*HP/giu)) {
+                        loggedHealing += Number.parseInt(match[1], 10);
+                    }
+                }
+            }
+            runStats.totalHpHealed += loggedHealing > 0
+                ? loggedHealing
+                : Math.max(0, nextState.player.hp - previousPlayerHp);
+        }
+
+        if (nextState.status === "player_win") {
+            const clearedStage = nextState.stage ?? currentBattleState.stage ?? 1;
+            runStats.stagesCleared = Math.max(runStats.stagesCleared, clearedStage);
+            if (nextState.bot?.is_boss) {
+                runStats.bossesDefeated += 1;
+            }
+        }
         isRequestPending = false;
         renderBattleState(nextState);
         renderBattleLogs(nextState.logs, nextState);
