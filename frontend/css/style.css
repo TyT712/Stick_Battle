@@ -848,6 +848,8 @@ dialog::backdrop {
 .result-dialog[open] {
     margin: auto;
     width: min(400px, 92vw);
+    max-height: 90vh;
+    overflow-y: auto;
     padding: 28px 24px;
     border-radius: 18px;
     border: 1.5px solid rgba(0, 242, 254, 0.45);
@@ -926,6 +928,60 @@ dialog::backdrop {
     color: #ffffff;
     font-size: 1.12rem;
     line-height: 1.2;
+}
+
+.leaderboard-save-form {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    text-align: left;
+}
+
+.leaderboard-save-form label {
+    color: #d0d8ff;
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+.leaderboard-save-form input {
+    width: 100%;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid rgba(0, 210, 255, 0.35);
+    border-radius: 9px;
+    outline: none;
+    background: rgba(5, 8, 28, 0.8);
+    color: #ffffff;
+    font: inherit;
+}
+
+.leaderboard-save-form input:focus {
+    border-color: #00f2fe;
+    box-shadow: 0 0 12px rgba(0, 242, 254, 0.3);
+}
+
+.leaderboard-save-form input:disabled {
+    opacity: 0.6;
+}
+
+.leaderboard-save-status {
+    min-height: 1.2em;
+    margin: 0;
+    color: #ffb4b4;
+    font-size: 0.88rem;
+    text-align: center;
+}
+
+.leaderboard-save-status.is-success {
+    color: #70e6a1;
+}
+
+.btn-save-record {
+    width: 100%;
+    background: linear-gradient(135deg, #00b894, #00cec9);
+    box-shadow: 0 4px 14px rgba(0, 206, 201, 0.3);
 }
 
 .result-actions {

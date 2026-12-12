@@ -4,6 +4,7 @@ import {
     startBattle,
     sendAction,
     upgradeBattle,
+    submitLeaderboard,
 } from "./api.js";
 import {
     renderBattleLogs,
@@ -46,9 +47,14 @@ let runStats = {
     stagesCleared: 0,
     bossesDefeated: 0,
     totalDamageDealt: 0,
+    totalDamageTaken: 0,
     totalHpHealed: 0,
     totalTurns: 0,
 };
+
+let isLeaderboardSubmitting = false;
+let hasSavedLeaderboardEntry = false;
+let leaderboardRunToken = 0;
 
 const elements = {
     // Màn hình chọn nhân vật
@@ -122,6 +128,10 @@ const elements = {
     resultMessage: document.getElementById("result-message"),
     resultRecord: document.getElementById("result-record"),
     highestStageCleared: document.getElementById("highest-stage-cleared"),
+    leaderboardSaveForm: document.getElementById("leaderboard-save-form"),
+    leaderboardPlayerName: document.getElementById("leaderboard-player-name"),
+    leaderboardSaveStatus: document.getElementById("leaderboard-save-status"),
+    btnSaveRecord: document.getElementById("btn-save-record"),
     btnReplay: document.getElementById("btn-replay"),
     btnBackSelect: document.getElementById("btn-back-select"),
 };
@@ -589,6 +599,138 @@ function showResultPopup(status, state = currentBattleState) {
     }
 }
 
+function resetLeaderboardSaveForm(playerName = "") {
+    leaderboardRunToken += 1;
+    isLeaderboardSubmitting = false;
+    hasSavedLeaderboardEntry = false;
+    if (elements.leaderboardPlayerName) {
+        elements.leaderboardPlayerName.value = playerName.slice(0, 20);
+        elements.leaderboardPlayerName.disabled = false;
+    }
+    if (elements.btnSaveRecord) {
+        elements.btnSaveRecord.disabled = false;
+        elements.btnSaveRecord.textContent = "Lưu Kỷ Lục";
+    }
+    if (elements.leaderboardSaveStatus) {
+        elements.leaderboardSaveStatus.textContent = "";
+        elements.leaderboardSaveStatus.classList.remove("is-success");
+    }
+}
+
+async function handleSaveLeaderboard(event) {
+    event.preventDefault();
+    if (isLeaderboardSubmitting || hasSavedLeaderboardEntry) return;
+
+    const playerName = elements.leaderboardPlayerName?.value.trim() || "";
+    if (!playerName) {
+        if (elements.leaderboardSaveStatus) {
+            elements.leaderboardSaveStatus.textContent = "Vui lòng nhập tên người chơi.";
+            elements.leaderboardSaveStatus.classList.remove("is-success");
+        }
+        elements.leaderboardPlayerName?.focus();
+        return;
+    }
+
+    if (!currentBattleState) {
+        if (elements.leaderboardSaveStatus) {
+            elements.leaderboardSaveStatus.textContent =
+                "Không tìm thấy dữ liệu lượt chơi để lưu.";
+            elements.leaderboardSaveStatus.classList.remove("is-success");
+        }
+        return;
+    }
+
+    const runToken = leaderboardRunToken;
+    isLeaderboardSubmitting = true;
+    if (elements.btnSaveRecord) {
+        elements.btnSaveRecord.disabled = true;
+        elements.btnSaveRecord.textContent = "Đang lưu...";
+    }
+    if (elements.leaderboardPlayerName) {
+        elements.leaderboardPlayerName.disabled = true;
+    }
+    if (elements.leaderboardSaveStatus) {
+        elements.leaderboardSaveStatus.textContent = "";
+        elements.leaderboardSaveStatus.classList.remove("is-success");
+    }
+
+    const state = currentBattleState;
+    const backendStats = state.stats ?? state.run_stats ?? state.runStats ?? {};
+    const stats = {
+        total_damage_dealt:
+            backendStats.total_damage_dealt ??
+            backendStats.totalDamageDealt ??
+            runStats.totalDamageDealt,
+        total_damage_taken:
+            backendStats.total_damage_taken ??
+            backendStats.totalDamageTaken ??
+            runStats.totalDamageTaken,
+        total_hp_healed:
+            backendStats.total_hp_healed ??
+            backendStats.totalHpHealed ??
+            runStats.totalHpHealed,
+        bosses_defeated:
+            backendStats.bosses_defeated ??
+            backendStats.bossesDefeated ??
+            runStats.bossesDefeated,
+        total_turns:
+            backendStats.total_turns ??
+            backendStats.totalTurns ??
+            state.turn_count ??
+            runStats.totalTurns,
+    };
+
+    try {
+        const response = await submitLeaderboard({
+            player_name: playerName,
+            character_type:
+                state.player?.character_type ?? selectedCharacterId ?? "warrior",
+            difficulty: state.difficulty ?? "normal",
+            highest_stage_cleared:
+                backendStats.highest_stage_cleared ??
+                backendStats.highestStageCleared ??
+                state.highest_stage_cleared ??
+                runStats.stagesCleared,
+            stats,
+        });
+
+        if (runToken !== leaderboardRunToken) return;
+
+        hasSavedLeaderboardEntry = true;
+        const rank = Number(response?.rank);
+        const successMessage =
+            Number.isInteger(rank) && rank > 0
+                ? `Đã lưu kỷ lục thành công! Bạn đạt hạng #${rank}.`
+                : "Đã lưu kỷ lục thành công! Chưa có thông tin thứ hạng.";
+        if (elements.leaderboardSaveStatus) {
+            elements.leaderboardSaveStatus.textContent = successMessage;
+            elements.leaderboardSaveStatus.classList.add("is-success");
+        }
+        if (elements.btnSaveRecord) {
+            elements.btnSaveRecord.textContent = "Đã lưu";
+        }
+    } catch (error) {
+        if (runToken !== leaderboardRunToken) return;
+
+        if (elements.leaderboardSaveStatus) {
+            elements.leaderboardSaveStatus.textContent =
+                `Không thể lưu kỷ lục: ${getErrorText(error)}`;
+            elements.leaderboardSaveStatus.classList.remove("is-success");
+        }
+        if (elements.btnSaveRecord) {
+            elements.btnSaveRecord.disabled = false;
+            elements.btnSaveRecord.textContent = "Lưu Kỷ Lục";
+        }
+        if (elements.leaderboardPlayerName) {
+            elements.leaderboardPlayerName.disabled = false;
+        }
+    } finally {
+        if (runToken === leaderboardRunToken) {
+            isLeaderboardSubmitting = false;
+        }
+    }
+}
+
 function getErrorText(error) {
     if (error instanceof TypeError) {
         return "Không kết nối được máy chủ. Hãy kiểm tra backend đã chạy chưa.";
@@ -604,9 +746,11 @@ async function initBattle(playerName, characterType) {
         stagesCleared: 0,
         bossesDefeated: 0,
         totalDamageDealt: 0,
+        totalDamageTaken: 0,
         totalHpHealed: 0,
         totalTurns: 0,
     };
+    resetLeaderboardSaveForm(elements.playerNameInput?.value.trim() || "");
     setAllActionButtonsDisabled(true);
     if (elements.btnStartGame) elements.btnStartGame.disabled = true;
 
@@ -683,6 +827,10 @@ async function handleAction(action) {
                     }
                 }
             }
+            runStats.totalDamageTaken += Math.max(
+                0,
+                previousPlayerHp + loggedHealing - nextState.player.hp
+            );
             runStats.totalHpHealed += loggedHealing > 0
                 ? loggedHealing
                 : Math.max(0, nextState.player.hp - previousPlayerHp);
@@ -717,6 +865,7 @@ async function handleAction(action) {
 }
 
 function returnToCharacterSelect() {
+    resetLeaderboardSaveForm(elements.playerNameInput?.value.trim() || "");
     if (elements.resultDialog?.open) {
         elements.resultDialog.close();
     }
@@ -776,6 +925,8 @@ function bindBattleEvents() {
     });
 
     elements.btnConfirmUpgrade?.addEventListener("click", handleConfirmUpgrade);
+
+    elements.leaderboardSaveForm?.addEventListener("submit", handleSaveLeaderboard);
 
     elements.upgradeDialog?.addEventListener("cancel", (event) => {
         event.preventDefault();
