@@ -108,7 +108,9 @@ def create_enemy_for_stage(stage: int, difficulty: Difficulty = "normal") -> dic
     enemy.setdefault("skill_mp_cost", 25)
     enemy.setdefault("skill_level", 1)
     enemy.setdefault("turn_count", 0)
-    return enemy
+    from services.boss_sins import init_boss_sin_combat_state
+
+    return init_boss_sin_combat_state(enemy)
 
 
 def start_new_battle(request: StartBattleRequest) -> dict:
@@ -159,10 +161,37 @@ def _execute_bot_turn(
     bot: dict, player: dict, damage_multiplier: float = 1.0
 ) -> dict:
     # Import tại đây để tránh vòng lặp import (bot_logic cũng import battle_engine)
+    from services.boss_sins import (
+        apply_boss_skill_effect,
+        apply_boss_turn_end_passive,
+        apply_boss_turn_start_passive,
+        get_boss_damage_multiplier,
+        get_boss_skill_damage_multiplier,
+        get_effective_target_def,
+        should_trigger_wrath_burst,
+    )
     from services.bot_logic import bot_take_turn
 
     bot["turn_count"] = bot.get("turn_count", 0) + 1
-    bot_result = bot_take_turn(bot, player, damage_multiplier=damage_multiplier)
+    boss_dmg_mult = get_boss_damage_multiplier(bot)
+    effective_multiplier = damage_multiplier * boss_dmg_mult
+
+    start_passive_msg = apply_boss_turn_start_passive(bot, player)
+    is_wrath_burst = (
+        bot.get("hp", 0) > 0
+        and player.get("hp", 0) > 0
+        and should_trigger_wrath_burst(bot)
+    )
+
+    if is_wrath_burst:
+        bot_result = {
+            "action": "skill",
+            "damage": 0,
+            "message": f'{bot["name"]} đầy Nộ, tự động bùng nổ kỹ năng!',
+        }
+    else:
+        bot_result = bot_take_turn(bot, player, damage_multiplier=effective_multiplier)
+
     action = bot_result["action"]
 
     if action == "heal":
@@ -175,38 +204,70 @@ def _execute_bot_turn(
             f'({bot["potions"]} bình còn lại).'
         )
     elif action == "skill":
-        mp_cost = bot["skill_mp_cost"]
-        bot["mp"] -= mp_cost
-        skill_atk = int(bot["atk"] * BOT_SKILL_DAMAGE_MULTIPLIER)
-        damage = calculate_damage(skill_atk, player["def_"])
-        damage = int(damage * damage_multiplier)
+        mp_cost = 0 if is_wrath_burst else bot["skill_mp_cost"]
+        bot["mp"] = max(0, bot["mp"] - mp_cost)
+
+        skill_mult = get_boss_skill_damage_multiplier(bot, BOT_SKILL_DAMAGE_MULTIPLIER)
+        skill_atk = int(bot["atk"] * skill_mult)
+        target_def = get_effective_target_def(bot, player["def_"], is_skill=True)
+        damage = calculate_damage(skill_atk, target_def)
+        damage = int(damage * effective_multiplier)
         player["hp"] = max(0, player["hp"] - damage)
         bot_result["damage"] = damage
-        bot_result["message"] = (
-            f'{bot["name"]} dùng kỹ năng, gây {damage} sát thương '
-            f'và tiêu hao {mp_cost} MP.'
-        )
+
+        effect_result = apply_boss_skill_effect(bot, player, damage)
+        bot_result["sin_effect"] = effect_result
+
+        if is_wrath_burst:
+            message = f'{bot["name"]} đầy Nộ tung kỹ năng, gây {damage} sát thương!'
+        else:
+            message = (
+                f'{bot["name"]} dùng kỹ năng, gây {damage} sát thương '
+                f'và tiêu hao {mp_cost} MP.'
+            )
+        if effect_result["effect_message"]:
+            message += f' {effect_result["effect_message"]}'
+        bot_result["message"] = message
     elif action == "defend":
         bot["is_defending"] = True
         bot_result["message"] = (
             f'{bot["name"]} phòng thủ, giảm 50% sát thương từ đòn đánh kế tiếp.'
         )
 
+    extra_notes = []
+    if start_passive_msg:
+        extra_notes.append(start_passive_msg)
+    if action != "none" and bot.get("hp", 0) > 0:
+        end_passive_msg = apply_boss_turn_end_passive(bot)
+        if end_passive_msg:
+            extra_notes.append(end_passive_msg)
+    if extra_notes:
+        bot_result["message"] = f'{bot_result["message"]} {" ".join(extra_notes)}'
+
     return bot_result
 
 
 def _apply_damage_to_bot(bot: dict, raw_damage: int) -> tuple[int, str]:
-    """Áp dụng sát thương lên bot (tính cả giảm sát thương khi bot đang phòng thủ)."""
+    """Áp dụng sát thương lên bot (tính phòng thủ, khiên Tham Lam và tích Nộ Phẫn Nộ)."""
+    from services.boss_sins import absorb_damage_with_boss_shield, add_wrath_rage
+
     damage = raw_damage
     bot_was_defending = bot.get("is_defending", False)
     if bot_was_defending:
         damage = int(damage * BOT_DEFEND_DAMAGE_MULTIPLIER)
         bot["is_defending"] = False
-    bot["hp"] = max(0, bot.get("hp", 0) - damage)
-    defend_message = (
-        " Bot đã giảm 50% sát thương nhờ phòng thủ." if bot_was_defending else ""
-    )
-    return damage, defend_message
+
+    hp_damage, shield_absorbed = absorb_damage_with_boss_shield(bot, damage)
+    bot["hp"] = max(0, bot.get("hp", 0) - hp_damage)
+    if hp_damage > 0:
+        add_wrath_rage(bot, hp_damage)
+
+    notes = []
+    if bot_was_defending:
+        notes.append(" Bot đã giảm 50% sát thương nhờ phòng thủ.")
+    if shield_absorbed > 0:
+        notes.append(f" Khiên của Boss đã chặn {shield_absorbed} sát thương.")
+    return damage, "".join(notes)
 
 
 def _handle_attack_action(battle_state: dict) -> dict:
@@ -354,22 +415,29 @@ def handle_skill_action(battle_state: dict, skill_name: Optional[str] = None) ->
                 extra_effects.append({"type": "crit", "target": "bot", "amount": damage})
         elif char_type == "mage":
             # Cầu Lửa: gây (190 + 25*(L-1))% ATK + Thiêu đốt 10*L sát thương/lượt trong 2 lượt
+            from services.boss_sins import is_boss_immune_to_debuff
+
             raw_damage = calculate_damage(skill_atk, bot.get("def_", 0))
             damage, defend_message = _apply_damage_to_bot(bot, raw_damage)
-            burn_damage = MAGE_BURN_DAMAGE_PER_LEVEL * skill_level
-            bot["burn_damage"] = burn_damage
-            bot["burn_turns"] = MAGE_BURN_DURATION
-            extra_messages.append(
-                f" Gây thiêu đốt {burn_damage} sát thương/lượt trong {MAGE_BURN_DURATION} lượt."
-            )
-            extra_effects.append(
-                {
-                    "type": "burn",
-                    "target": "bot",
-                    "amount": burn_damage,
-                    "turns": MAGE_BURN_DURATION,
-                }
-            )
+            if is_boss_immune_to_debuff(bot):
+                extra_messages.append(
+                    f' {bot["name"]} miễn nhiễm hiệu ứng thiêu đốt!'
+                )
+            else:
+                burn_damage = MAGE_BURN_DAMAGE_PER_LEVEL * skill_level
+                bot["burn_damage"] = burn_damage
+                bot["burn_turns"] = MAGE_BURN_DURATION
+                extra_messages.append(
+                    f" Gây thiêu đốt {burn_damage} sát thương/lượt trong {MAGE_BURN_DURATION} lượt."
+                )
+                extra_effects.append(
+                    {
+                        "type": "burn",
+                        "target": "bot",
+                        "amount": burn_damage,
+                        "turns": MAGE_BURN_DURATION,
+                    }
+                )
         else:
             # Chém Xoáy (warrior): gây (180 + 25*(L-1))% ATK; từ Lv.2 hồi min(25%, 5%*L) Max HP
             raw_damage = calculate_damage(skill_atk, bot.get("def_", 0))
