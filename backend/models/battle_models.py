@@ -5,6 +5,7 @@ from typing import Dict, Literal, List, Optional, Any
 class Fighter(BaseModel):
     name: str
     character_type: Optional[str] = None
+    relics: List[str] = Field(default_factory=list)
     hp: int
     max_hp: int
     potions: int = 1
@@ -54,6 +55,7 @@ class ActionResponse(BattleStateResponse):
 
 class UpgradeRequest(BaseModel):
     battle_id: str
+    selected_relic_id: Optional[str] = None
     hp_points: int = Field(default=0, ge=0)
     atk_points: int = Field(default=0, ge=0)
     def_points: int = Field(default=0, ge=0)
