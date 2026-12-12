@@ -69,6 +69,10 @@ def generate_enemy(stage: int, difficulty: Difficulty = "normal") -> dict:
         cycle = sin["cycle"]
         cycle_suffix = f" (Vòng {cycle})" if cycle > 1 else ""
         name = f'{sin["name"]} - {sin["title"]}{cycle_suffix}'
+        hp = round(hp * difficulty_multiplier)
+        atk = round(atk * difficulty_multiplier)
+        def_val = round(def_val * difficulty_multiplier)
+        mp = round(mp * difficulty_multiplier)
 
         return {
             "name": name,
