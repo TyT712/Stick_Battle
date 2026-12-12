@@ -78,6 +78,7 @@ def start_battle(payload: StartBattleRequest):
         "player": {
             "name": f"{payload.player_name} ({selected_char.get('name', 'Chiến binh')})",
             "character_type": payload.character_type,
+            "relics": [],
             "hp": stats.get("hp", 120),
             "max_hp": stats.get("max_hp", 120),
             "potions": stats.get("potions", 1),
@@ -123,6 +124,7 @@ def api_upgrade_battle(request: UpgradeRequest):
             def_points=request.def_points,
             mp_points=request.mp_points,
             upgrade_skill=request.upgrade_skill,
+            selected_relic_id=request.selected_relic_id,
         )
     except BattleError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)

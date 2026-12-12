@@ -60,6 +60,7 @@ def create_initial_fighter(character_type: str, name: str) -> dict:
         return {
             "name": name,
             "character_type": "archer",
+            "relics": [],
             "hp": 100,
             "max_hp": 100,
             "potions": 1,
@@ -74,6 +75,7 @@ def create_initial_fighter(character_type: str, name: str) -> dict:
         return {
             "name": name,
             "character_type": "mage",
+            "relics": [],
             "hp": 85,
             "max_hp": 85,
             "potions": 1,
@@ -88,6 +90,7 @@ def create_initial_fighter(character_type: str, name: str) -> dict:
         return {
             "name": name,
             "character_type": "warrior",
+            "relics": [],
             "hp": 120,
             "max_hp": 120,
             "potions": 1,
@@ -553,6 +556,7 @@ def upgrade_battle_and_advance(
     def_points: int = 0,
     mp_points: int = 0,
     upgrade_skill: bool = False,
+    selected_relic_id: Optional[str] = None,
 ) -> dict:
     """Validate điểm thưởng, cộng chỉ số/skill_level, hồi đầy HP/MP và sinh Quái cho màn n + 1."""
     battle = BATTLE_SESSIONS.get(battle_id)
@@ -573,6 +577,18 @@ def upgrade_battle_and_advance(
         difficulty=battle.get("difficulty", "normal"),
     )
 
+    if selected_relic_id is not None:
+        if not reward.get("is_boss"):
+            raise BattleError("Chỉ có thể chọn Cổ vật sau khi đánh bại Boss.", 400)
+        relic_choices = reward.get("relic_choices", [])
+        if selected_relic_id not in {relic.get("id") for relic in relic_choices}:
+            raise BattleError(
+                "Cổ vật đã chọn không nằm trong danh sách phần thưởng của Boss.", 400
+            )
+        owned_relics = player.get("relics", [])
+        if selected_relic_id in owned_relics:
+            raise BattleError("Bạn đã sở hữu Cổ vật này.", 400)
+
     total_potential_used = hp_points + atk_points + def_points + mp_points
     available_potential = reward["potential_points"]
     if total_potential_used > available_potential:
@@ -587,6 +603,9 @@ def upgrade_battle_and_advance(
             "Không có điểm kỹ năng. Chỉ có thể nâng cấp kỹ năng sau khi đánh bại Boss.",
             400,
         )
+
+    if selected_relic_id is not None:
+        player.setdefault("relics", []).append(selected_relic_id)
 
     hp_gain = hp_points * HP_PER_POTENTIAL_POINT
     atk_gain = atk_points * ATK_PER_POTENTIAL_POINT
