@@ -62,3 +62,10 @@ class LeaderboardCreateResponse(BaseModel):
 
     rank: int = Field(ge=1)
     entry: LeaderboardEntry
+
+
+class LeaderboardRankedEntry(BaseModel):
+    """Một dòng trong bảng xếp hạng (GET /api/leaderboard): hạng và bản ghi."""
+
+    rank: int = Field(ge=1)
+    entry: LeaderboardEntry

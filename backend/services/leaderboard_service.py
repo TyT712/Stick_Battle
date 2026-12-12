@@ -5,7 +5,7 @@ import threading
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import List, Tuple
+from typing import List, Optional, Tuple
 
 from models.leaderboard_models import LeaderboardCreateRequest, LeaderboardEntry
 
@@ -15,6 +15,9 @@ LEADERBOARD_FILE = Path(__file__).resolve().parent.parent / "data" / "leaderboar
 # Khóa để 2 request ghi cùng lúc không đè mất dữ liệu của nhau
 # (việc đọc -> thêm -> ghi phải được làm trọn vẹn từng người một).
 _WRITE_LOCK = threading.Lock()
+
+# Số người hiển thị trên bảng xếp hạng
+TOP_LIMIT = 10
 
 
 class LeaderboardStorageError(Exception):
@@ -107,3 +110,21 @@ def add_entry(request: LeaderboardCreateRequest) -> Tuple[LeaderboardEntry, int]
         if ranked.id == entry.id
     )
     return entry, rank
+
+
+def get_top_entries(
+    difficulty: Optional[str] = None,
+    character_type: Optional[str] = None,
+    limit: int = TOP_LIMIT,
+) -> List[LeaderboardEntry]:
+    """Lấy các bản ghi đứng đầu bảng xếp hạng (tối đa `limit`, mặc định Top 10).
+
+    Có thể lọc theo độ khó và/hoặc nhân vật. Không truyền thì không lọc.
+    Thứ hạng của mỗi người là vị trí trong danh sách trả về, bắt đầu từ 1.
+    """
+    entries = load_entries()
+    if difficulty is not None:
+        entries = [entry for entry in entries if entry.difficulty == difficulty]
+    if character_type is not None:
+        entries = [entry for entry in entries if entry.character_type == character_type]
+    return sort_entries(entries)[:limit]
