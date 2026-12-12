@@ -2,6 +2,66 @@ import random
 
 from services.battle_engine import calculate_damage
 
+DEFAULT_HEAL_HP_PERCENT = 0.30
+DEFAULT_SKILL_CHANCE = 0.40
+DEFAULT_DEFEND_CHANCE = 0.20
+
+AI_PROFILE_PRESETS = {
+    "balanced": {
+        "heal_hp_percent": DEFAULT_HEAL_HP_PERCENT,
+        "skill_chance": DEFAULT_SKILL_CHANCE,
+        "defend_chance": DEFAULT_DEFEND_CHANCE,
+    },
+    "defensive": {
+        "heal_hp_percent": 0.35,
+        "skill_chance": 0.30,
+        "defend_chance": 0.45,
+    },
+    "aggressive": {
+        "heal_hp_percent": 0.25,
+        "skill_chance": 0.45,
+        "defend_chance": 0.10,
+    },
+    "caster": {
+        "heal_hp_percent": 0.30,
+        "skill_chance": 0.55,
+        "defend_chance": 0.15,
+    },
+}
+
+
+def _clamp_probability(value: object, default: float) -> float:
+    """Đưa hệ số xác suất/ngưỡng tỉ lệ về khoảng hợp lệ [0.0, 1.0]."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return default
+    return max(0.0, min(1.0, float(value)))
+
+
+def resolve_ai_profile(bot: dict) -> dict[str, float]:
+    """Đọc ai_profile của quái (dict hoặc tên preset) với giá trị mặc định chuẩn."""
+    profile = bot.get("ai_profile")
+
+    if isinstance(profile, str):
+        base = AI_PROFILE_PRESETS.get(profile, AI_PROFILE_PRESETS["balanced"])
+        return dict(base)
+
+    if isinstance(profile, dict):
+        style = profile.get("style")
+        base = AI_PROFILE_PRESETS.get(style, AI_PROFILE_PRESETS["balanced"])
+        return {
+            "heal_hp_percent": _clamp_probability(
+                profile.get("heal_hp_percent"), base["heal_hp_percent"]
+            ),
+            "skill_chance": _clamp_probability(
+                profile.get("skill_chance"), base["skill_chance"]
+            ),
+            "defend_chance": _clamp_probability(
+                profile.get("defend_chance"), base["defend_chance"]
+            ),
+        }
+
+    return dict(AI_PROFILE_PRESETS["balanced"])
+
 
 def bot_take_turn(
     bot: dict,
@@ -30,11 +90,16 @@ def bot_take_turn(
             "message": f'{bot["name"]} tung kỹ năng đặc biệt ở lượt {current_turn}!',
         }
 
+    ai_profile = resolve_ai_profile(bot)
+    heal_threshold_hp = round(bot.get("max_hp", 0) * ai_profile["heal_hp_percent"], 10)
+    skill_chance = ai_profile["skill_chance"]
+    defend_threshold = round(1.0 - ai_profile["defend_chance"], 10)
+
     max_hp = bot.get("max_hp", 0)
     if (
         max_hp > 0
         and bot.get("potions", 0) > 0
-        and bot["hp"] * 100 < max_hp * 30
+        and bot["hp"] < heal_threshold_hp
     ):
         return {
             "action": "heal",
@@ -42,14 +107,14 @@ def bot_take_turn(
             "message": f'{bot["name"]} chọn hồi máu.',
         }
 
-    if bot["mp"] >= bot["skill_mp_cost"] and random.random() < 0.4:
+    if bot["mp"] >= bot["skill_mp_cost"] and random.random() < skill_chance:
         return {
             "action": "skill",
             "damage": 0,
             "message": f'{bot["name"]} chọn dùng kỹ năng.',
         }
 
-    if random.random() >= 0.8:
+    if random.random() >= defend_threshold:
         return {
             "action": "defend",
             "damage": 0,
