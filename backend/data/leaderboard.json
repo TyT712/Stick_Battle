@@ -1,1 +1,17 @@
-[]
+[
+  {
+    "player_name": "stick_battle",
+    "character_type": "warrior",
+    "difficulty": "normal",
+    "highest_stage_cleared": 2,
+    "stats": {
+      "total_damage_dealt": 336,
+      "total_damage_taken": 233,
+      "total_hp_healed": 44,
+      "bosses_defeated": 0,
+      "total_turns": 40
+    },
+    "id": "297fe6a2e40643da8c66fb1bb818bf63",
+    "created_at": "2026-12-12T09:57:26.899343Z"
+  }
+]

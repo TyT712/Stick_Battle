@@ -482,6 +482,22 @@
                 <strong id="summary-total-turns" class="run-summary-value">0</strong>
             </div>
         </div>
+        <form id="leaderboard-save-form" class="leaderboard-save-form" novalidate>
+            <label for="leaderboard-player-name">Tên người chơi</label>
+            <input
+                type="text"
+                id="leaderboard-player-name"
+                name="player_name"
+                maxlength="20"
+                autocomplete="name"
+                placeholder="Nhập tên của bạn"
+                required
+            >
+            <p id="leaderboard-save-status" class="leaderboard-save-status" aria-live="polite"></p>
+            <button type="submit" id="btn-save-record" class="btn btn-save-record">
+                Lưu Kỷ Lục
+            </button>
+        </form>
         <p id="result-record" class="result-record hidden">
             🏆 Kỷ lục màn đã vượt qua (highest_stage_cleared):
             <strong id="highest-stage-cleared">0</strong>
