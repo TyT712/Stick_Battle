@@ -204,6 +204,8 @@ def test_mage_skill_level_scaling_and_two_turn_burn(monkeypatch):
     battle["bot"]["max_hp"] = 200
     battle["bot"]["def_"] = 5
     battle["bot"]["atk"] = 1
+    battle["bot"]["ai_profile"] = None
+    battle["bot"]["passive"] = None
 
     # Lượt 1: dùng Cầu Lửa Lv.2: (190 + 25*1)% = 215% * 25 = int(53.75) = 53; raw = 53 - 5 = 48
     # + Thiêu đốt 10 * 2 = 20 HP ở lượt 1 (còn 1 lượt thiêu đốt)

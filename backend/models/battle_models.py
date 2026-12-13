@@ -16,6 +16,13 @@ class Fighter(BaseModel):
     skill_mp_cost: int = 25
     skill_level: int = 1
     is_boss: bool = False
+    enemy_id: Optional[str] = None
+    archetype: Optional[str] = None
+    ai_profile: Optional[Dict[str, Any]] = None
+    passive: Optional[Dict[str, Any]] = None
+    passive_desc: Optional[str] = None
+    theme_color: Optional[str] = None
+    avatar_variant: Optional[str] = None
 
 class StartBattleRequest(BaseModel):
     player_name: str = "Stickman"

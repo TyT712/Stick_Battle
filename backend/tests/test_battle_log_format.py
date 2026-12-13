@@ -11,6 +11,7 @@ import pytest
 from models.battle_models import ActionResponse, StartBattleRequest
 from services import battle_engine
 from services.battle_engine import process_player_action, start_new_battle
+from services.stage_generator import generate_enemy
 
 
 @pytest.fixture(autouse=True)
@@ -21,9 +22,17 @@ def fixed_damage(monkeypatch):
 
 @pytest.fixture
 def battle():
-    return start_new_battle(
+    state = start_new_battle(
         StartBattleRequest(player_name="Kiếm Sĩ", character_type="warrior")
     )
+    # Cố định Quái Màn 1 trung tính để kiểm tra định dạng log ổn định (không lệch bởi ai_profile/nội tại ngẫu nhiên)
+    state["bot"] = {
+        **generate_enemy(1),
+        "skill_mp_cost": 25,
+        "skill_level": 1,
+        "turn_count": 0,
+    }
+    return state
 
 
 def set_bot_rolls(monkeypatch, *rolls):

@@ -13,6 +13,11 @@ from services.stage_generator import (
 NORMAL_ENEMIES_FILE = (
     Path(__file__).resolve().parent.parent / "data" / "normal_enemies.json"
 )
+NORMAL_ENEMY_CRIT_DAMAGE_MULTIPLIER = 1.5
+DEFAULT_LIFESTEAL_RATIO = 0.15
+DEFAULT_CRIT_CHANCE = 0.15
+DEFAULT_BURN_DAMAGE = 8
+DEFAULT_BURN_DURATION = 1
 
 
 @lru_cache(maxsize=1)
@@ -95,3 +100,133 @@ def generate_normal_enemy_for_stage(
         rng=rng,
     )
     return apply_normal_enemy_multipliers(base_stats, enemy_template)
+
+
+def _get_normal_enemy_passive(bot: dict) -> dict | None:
+    """Lấy thông tin nội tại của quái thường (bỏ qua Boss và quái không có nội tại)."""
+    if bot.get("is_boss", False):
+        return None
+    passive = bot.get("passive")
+    if not isinstance(passive, dict):
+        return None
+    return passive
+
+
+def apply_normal_enemy_crit_passive(
+    bot: dict,
+    damage: int,
+    rng: random.Random | None = None,
+) -> tuple[int, bool, str]:
+    """Nội tại chí mạng của Sát Thủ Bóng Đêm: 15% tỉ lệ gây 1.5x sát thương."""
+    if damage <= 0:
+        return damage, False, ""
+
+    passive = _get_normal_enemy_passive(bot)
+    if passive is None or passive.get("type") != "crit":
+        return damage, False, ""
+
+    raw_chance = passive.get("value", DEFAULT_CRIT_CHANCE)
+    crit_chance = (
+        max(0.0, min(1.0, float(raw_chance)))
+        if isinstance(raw_chance, (int, float)) and not isinstance(raw_chance, bool)
+        else DEFAULT_CRIT_CHANCE
+    )
+    roller = rng if rng is not None else random
+    if roller.random() >= crit_chance:
+        return damage, False, ""
+
+    crit_damage = max(damage + 1, round(damage * NORMAL_ENEMY_CRIT_DAMAGE_MULTIPLIER))
+    return crit_damage, True, "Đòn đánh chí mạng!"
+
+
+def apply_normal_enemy_on_hit_passive(
+    bot: dict,
+    player: dict,
+    damage_dealt: int,
+) -> dict:
+    """Kích hoạt nội tại sau đòn đánh của quái thường đặc biệt (Dơi Hút Máu, Quỷ Lửa Nhỏ)."""
+    empty_result = {
+        "passive_type": None,
+        "hp_healed": 0,
+        "burn_damage": 0,
+        "burn_turns": 0,
+        "effect_message": "",
+    }
+    if damage_dealt <= 0:
+        return empty_result
+
+    passive = _get_normal_enemy_passive(bot)
+    if passive is None:
+        return empty_result
+
+    passive_type = passive.get("type")
+
+    if passive_type == "lifesteal":
+        raw_ratio = passive.get("value", DEFAULT_LIFESTEAL_RATIO)
+        ratio = (
+            max(0.0, float(raw_ratio))
+            if isinstance(raw_ratio, (int, float)) and not isinstance(raw_ratio, bool)
+            else DEFAULT_LIFESTEAL_RATIO
+        )
+        if ratio <= 0:
+            return empty_result
+
+        bot_hp = int(bot.get("hp", 0))
+        if bot_hp <= 0:
+            return empty_result
+
+        bot_max_hp = int(bot.get("max_hp", bot_hp))
+        raw_heal = max(1, round(damage_dealt * ratio))
+        hp_healed = min(raw_heal, max(0, bot_max_hp - bot_hp))
+        bot["hp"] = bot_hp + hp_healed
+
+        effect_message = (
+            f'Nội tại Hút máu: {bot["name"]} hồi {hp_healed} HP.'
+            if hp_healed > 0
+            else ""
+        )
+        return {
+            "passive_type": "lifesteal",
+            "hp_healed": hp_healed,
+            "burn_damage": 0,
+            "burn_turns": 0,
+            "effect_message": effect_message,
+        }
+
+    if passive_type == "burn":
+        if int(player.get("hp", 0)) <= 0:
+            return empty_result
+
+        raw_burn = passive.get("value", DEFAULT_BURN_DAMAGE)
+        raw_duration = passive.get("duration", DEFAULT_BURN_DURATION)
+        burn_damage = (
+            max(1, int(raw_burn))
+            if isinstance(raw_burn, (int, float)) and not isinstance(raw_burn, bool)
+            else DEFAULT_BURN_DAMAGE
+        )
+        burn_turns = (
+            max(1, int(raw_duration))
+            if isinstance(raw_duration, (int, float))
+            and not isinstance(raw_duration, bool)
+            else DEFAULT_BURN_DURATION
+        )
+
+        player["burn_damage"] = burn_damage
+        player["burn_turns"] = burn_turns
+        return {
+            "passive_type": "burn",
+            "hp_healed": 0,
+            "burn_damage": burn_damage,
+            "burn_turns": burn_turns,
+            "effect_message": (
+                f"Gây thiêu đốt nhẹ {burn_damage} sát thương trong {burn_turns} lượt."
+            ),
+        }
+
+    return empty_result
+
+
+def clear_player_normal_enemy_debuffs(player: dict) -> None:
+    """Xóa hiệu ứng thiêu đốt của quái thường trên người chơi khi bước sang màn mới."""
+    player["burn_turns"] = 0
+    player["burn_damage"] = 0

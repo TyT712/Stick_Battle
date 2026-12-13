@@ -3,9 +3,16 @@ import uuid
 from typing import Optional
 from models.battle_models import StartBattleRequest
 from services.stage_generator import (
+    BOSS_STAGE_INTERVAL,
     Difficulty,
     calculate_stage_reward,
     generate_enemy,
+)
+from services.normal_enemies import (
+    apply_normal_enemy_crit_passive,
+    apply_normal_enemy_on_hit_passive,
+    clear_player_normal_enemy_debuffs,
+    generate_normal_enemy_for_stage,
 )
 from services.relic_engine import roll_boss_relics
 # Bộ nhớ tạm lưu trữ trạng thái các trận đấu trên server theo battle_id
@@ -102,9 +109,20 @@ def create_initial_fighter(character_type: str, name: str) -> dict:
             "skill_level": 1,
         }
 
-def create_enemy_for_stage(stage: int, difficulty: Difficulty = "normal") -> dict:
-    """Sinh dữ liệu Quái/Boss từ stage_generator và gắn các trường chiến đấu mặc định."""
-    enemy = generate_enemy(stage, difficulty)
+def create_enemy_for_stage(
+    stage: int,
+    difficulty: Difficulty = "normal",
+    previous_enemy_id: Optional[str] = None,
+) -> dict:
+    """Sinh dữ liệu Quái thường ngẫu nhiên / Boss từ stage_generator và gắn trường chiến đấu mặc định."""
+    if stage >= 1 and stage % BOSS_STAGE_INTERVAL != 0:
+        enemy = generate_normal_enemy_for_stage(
+            stage,
+            previous_enemy_id=previous_enemy_id,
+            difficulty=difficulty,
+        )
+    else:
+        enemy = generate_enemy(stage, difficulty)
     enemy.setdefault("skill_mp_cost", 25)
     enemy.setdefault("skill_level", 1)
     enemy.setdefault("turn_count", 0)
@@ -126,6 +144,7 @@ def start_new_battle(request: StartBattleRequest) -> dict:
         "turn": "player",
         "stage": 1,
         "difficulty": request.difficulty,
+        "last_normal_enemy_id": bot_data.get("enemy_id"),
     }
 
     BATTLE_SESSIONS[battle_id] = battle_state
@@ -195,7 +214,27 @@ def _execute_bot_turn(
 
     action = bot_result["action"]
 
-    if action == "heal":
+    if action == "attack":
+        damage = bot_result.get("damage", 0)
+        crit_damage, is_crit, crit_msg = apply_normal_enemy_crit_passive(bot, damage)
+        if is_crit:
+            extra_damage = crit_damage - damage
+            player["hp"] = max(0, player["hp"] - extra_damage)
+            damage = crit_damage
+            bot_result["damage"] = damage
+            bot_result["is_crit"] = True
+            bot_result["message"] = (
+                f'{bot["name"]} đánh thường, gây {damage} sát thương. {crit_msg}'
+            )
+
+        normal_passive_result = apply_normal_enemy_on_hit_passive(bot, player, damage)
+        if normal_passive_result["passive_type"] is not None:
+            bot_result["normal_passive"] = normal_passive_result
+        if normal_passive_result["effect_message"]:
+            bot_result["message"] = (
+                f'{bot_result["message"]} {normal_passive_result["effect_message"]}'
+            )
+    elif action == "heal":
         heal_amount = max(1, int(bot["max_hp"] * BOT_HEAL_PERCENT))
         hp_recovered = min(heal_amount, bot["max_hp"] - bot["hp"])
         bot["hp"] += hp_recovered
@@ -213,11 +252,18 @@ def _execute_bot_turn(
         target_def = get_effective_target_def(bot, player["def_"], is_skill=True)
         damage = calculate_damage(skill_atk, target_def)
         damage = int(damage * effective_multiplier)
+        damage, is_crit, crit_msg = apply_normal_enemy_crit_passive(bot, damage)
         player["hp"] = max(0, player["hp"] - damage)
         bot_result["damage"] = damage
+        if is_crit:
+            bot_result["is_crit"] = True
 
         effect_result = apply_boss_skill_effect(bot, player, damage)
         bot_result["sin_effect"] = effect_result
+
+        normal_passive_result = apply_normal_enemy_on_hit_passive(bot, player, damage)
+        if normal_passive_result["passive_type"] is not None:
+            bot_result["normal_passive"] = normal_passive_result
 
         skill_name = get_boss_skill_name(bot)
         skill_label = f" [{skill_name}]" if skill_name else ""
@@ -229,8 +275,12 @@ def _execute_bot_turn(
                 f'{bot["name"]} dùng kỹ năng{skill_label}, gây {damage} sát thương '
                 f'và tiêu hao {mp_cost} MP.'
             )
+        if crit_msg:
+            message += f" {crit_msg}"
         if effect_result["effect_message"]:
             message += f' {effect_result["effect_message"]}'
+        if normal_passive_result["effect_message"]:
+            message += f' {normal_passive_result["effect_message"]}'
         bot_result["message"] = message
     elif action == "defend":
         bot["is_defending"] = True
@@ -637,6 +687,18 @@ def process_player_action(battle_id: str, action: str) -> dict:
             logs.append(f'{bot["name"]} đã bị hạ gục. {player["name"]} chiến thắng!')
             return {**battle, "logs": logs, "reward": reward}
 
+    # 2.6. Xử lý sát thương thiêu đốt trên Người chơi (ví dụ nội tại Quỷ Lửa Nhỏ)
+    player_burn_result = apply_burn_effect(player)
+    if player_burn_result is not None:
+        logs.append(player_burn_result["message"])
+        if player["hp"] <= 0:
+            player["hp"] = 0
+            battle["status"] = "bot_win"
+            battle["turn"] = "player"
+            battle["turn_count"] = turn_number
+            logs.append(f'{player["name"]} đã bị hạ gục. {bot["name"]} chiến thắng!')
+            return {**battle, "logs": logs}
+
     # 3. Lượt Máy: áp dụng giảm 50% sát thương nếu người chơi đang phòng thủ
     damage_multiplier = (
         BOT_DEFEND_DAMAGE_MULTIPLIER if player.get("is_defending", False) else 1.0
@@ -730,21 +792,36 @@ def upgrade_battle_and_advance(
     else:
         player.setdefault("skill_level", 1)
 
-    # Hồi đầy HP/MP, làm mới bình máu và xóa debuff Boss khi bước sang màn mới
+    # Hồi đầy HP/MP, làm mới bình máu và xóa debuff Boss/Quái khi bước sang màn mới
     from services.boss_sins import clear_player_boss_debuffs
 
     player["hp"] = player["max_hp"]
     player["mp"] = player["max_mp"]
     player["potions"] = DEFAULT_PLAYER_POTIONS
     clear_player_boss_debuffs(player)
+    clear_player_normal_enemy_debuffs(player)
+
+    current_bot = battle.get("bot", {})
+    last_normal_enemy_id = (
+        current_bot.get("enemy_id")
+        if not current_bot.get("is_boss", False) and current_bot.get("enemy_id")
+        else battle.get("last_normal_enemy_id")
+    )
 
     next_stage = current_stage + 1
     next_enemy = create_enemy_for_stage(
-        next_stage, battle.get("difficulty", "normal")
+        next_stage,
+        battle.get("difficulty", "normal"),
+        previous_enemy_id=last_normal_enemy_id,
     )
 
     battle["stage"] = next_stage
     battle["bot"] = next_enemy
+    battle["last_normal_enemy_id"] = (
+        next_enemy.get("enemy_id")
+        if not next_enemy.get("is_boss", False)
+        else last_normal_enemy_id
+    )
     battle["status"] = "ongoing"
     battle["turn"] = "player"
     battle["reward"] = None
