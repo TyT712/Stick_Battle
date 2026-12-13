@@ -12,7 +12,10 @@ import {
     addSystemLog,
     renderEnemyAndStageHUD,
 } from "./ui.js";
-import { renderRunSummary } from "./leaderboard_ui.js";
+import {
+    bindLeaderboardModalEvents,
+    renderRunSummary,
+} from "./leaderboard_ui.js";
 
 const DEFAULT_SKILL_MP_COST = 25;
 const STAT_GAIN_PER_POINT = {
@@ -977,5 +980,6 @@ async function loadCharactersOnInit() {
 document.addEventListener("DOMContentLoaded", () => {
     bindCharacterSelectEvents();
     bindBattleEvents();
+    bindLeaderboardModalEvents();
     loadCharactersOnInit();
 });

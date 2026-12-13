@@ -1,0 +1,212 @@
+.btn-open-leaderboard {
+    background: linear-gradient(135deg, #6c5ce7, #8e44ad);
+    box-shadow: 0 4px 14px rgba(142, 68, 173, 0.35);
+}
+
+.leaderboard-dialog {
+    width: min(900px, calc(100vw - 32px));
+    max-width: none;
+    max-height: min(82vh, 760px);
+    margin: auto;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid rgba(0, 210, 255, 0.4);
+    border-radius: 18px;
+    background: linear-gradient(160deg, #16183a 0%, #0c0d22 100%);
+    color: #ffffff;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.82), 0 0 32px rgba(0, 210, 255, 0.2);
+}
+
+.leaderboard-dialog[open] {
+    display: flex;
+    flex-direction: column;
+}
+
+.leaderboard-dialog::backdrop {
+    background: rgba(4, 6, 18, 0.78);
+    backdrop-filter: blur(4px);
+}
+
+.leaderboard-dialog-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 22px 24px 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.leaderboard-eyebrow {
+    margin-bottom: 4px;
+    color: #00d2ff;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+.leaderboard-dialog-title {
+    color: #ffffff;
+    font-size: clamp(1.2rem, 3vw, 1.65rem);
+    font-weight: 900;
+}
+
+.leaderboard-close-button {
+    display: grid;
+    width: 36px;
+    height: 36px;
+    flex: 0 0 auto;
+    place-items: center;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #d0d8ff;
+    font-size: 1.6rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.leaderboard-close-button:hover {
+    background: rgba(255, 71, 87, 0.2);
+    color: #ffffff;
+}
+
+.leaderboard-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 16px 24px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.leaderboard-filters label {
+    display: grid;
+    min-width: 180px;
+    flex: 1;
+    gap: 6px;
+    color: #aeb8e8;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.leaderboard-filters select {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid rgba(0, 210, 255, 0.28);
+    border-radius: 9px;
+    outline: none;
+    background: #11142e;
+    color: #ffffff;
+    font: inherit;
+}
+
+.leaderboard-filters select:focus {
+    border-color: #00d2ff;
+    box-shadow: 0 0 10px rgba(0, 210, 255, 0.24);
+}
+
+.leaderboard-content {
+    min-height: 180px;
+    overflow: auto;
+    padding: 18px 24px 24px;
+}
+
+.leaderboard-state {
+    padding: 24px 12px;
+    color: #aeb8e8;
+    text-align: center;
+}
+
+.leaderboard-state.is-error {
+    color: #ff8b9a;
+}
+
+.leaderboard-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.leaderboard-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0 7px;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.leaderboard-table th {
+    padding: 0 12px 5px;
+    color: #aeb8e8;
+    font-size: 0.76rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.leaderboard-table td {
+    padding: 11px 12px;
+    background: rgba(0, 210, 255, 0.06);
+    color: #e8ecff;
+    font-size: 0.9rem;
+}
+
+.leaderboard-table td:first-child {
+    border-radius: 9px 0 0 9px;
+    color: #00d2ff;
+    font-weight: 900;
+}
+
+.leaderboard-table td:last-child {
+    border-radius: 0 9px 9px 0;
+}
+
+.leaderboard-table tr:nth-child(-n + 3) td {
+    background: rgba(255, 215, 0, 0.09);
+}
+
+.leaderboard-table tr:nth-child(1) td:first-child {
+    color: #ffd700;
+}
+
+.leaderboard-table tr:nth-child(2) td:first-child {
+    color: #d6e2f0;
+}
+
+.leaderboard-table tr:nth-child(3) td:first-child {
+    color: #e6a56b;
+}
+
+@media (max-width: 600px) {
+    .leaderboard-dialog {
+        width: calc(100vw - 20px);
+        max-height: 88vh;
+        border-radius: 14px;
+    }
+
+    .leaderboard-dialog-header {
+        padding: 18px 16px 14px;
+    }
+
+    .leaderboard-filters {
+        padding: 14px 16px;
+    }
+
+    .leaderboard-filters label {
+        min-width: 100%;
+    }
+
+    .leaderboard-content {
+        padding: 14px 16px 18px;
+    }
+
+    .leaderboard-table th,
+    .leaderboard-table td {
+        padding-right: 9px;
+        padding-left: 9px;
+    }
+
+    .start-action-wrap {
+        flex-direction: column;
+    }
+}
