@@ -7,10 +7,14 @@ from services.boss_sins import (
     apply_boss_skill_effect,
     apply_boss_turn_end_passive,
     apply_boss_turn_start_passive,
+    apply_lust_betrayal_recoil,
+    apply_sloth_slow_to_player_damage,
     get_boss_damage_multiplier,
     get_boss_sin_for_stage,
+    get_boss_skill_name,
     get_effective_target_def,
     is_boss_immune_to_debuff,
+    is_crit_nullified_by_boss,
     load_boss_sins,
     should_trigger_wrath_burst,
 )
@@ -246,3 +250,145 @@ def test_gluttony_lifesteals_30_percent_and_grows_5_percent_every_2_turns():
     assert gluttony_boss["atk"] == 42
     assert gluttony_boss["def_"] == 21
     assert "Ăn Tất Cả Để Mạnh Lên" in growth_msg
+
+
+# --- [BE-4] Nhóm cơ chế phòng thủ / suy yếu (Đố Kỵ, Sắc Dục, Lười Biếng) & Tên chiêu trong Battle Log ---
+
+
+def test_envy_mirrors_higher_player_stats_for_2_turns_and_restores():
+    """Đố Kỵ (envy): Sao chép ATK/DEF cao hơn của người chơi trong 2 lượt rồi trả về chỉ số gốc."""
+    envy_boss = {
+        "name": "Nvidia - Đại Tội Đố Kỵ",
+        "sin_id": "envy",
+        "atk": 20,
+        "def_": 10,
+        "envy_mirror_turns": 0,
+    }
+    player = {"name": "Hero", "atk": 35, "def_": 8}
+
+    # Đầu lượt 1: player ATK (35) > boss ATK (20) -> sao chép ATK=35, giữ nguyên DEF=10
+    msg = apply_boss_turn_start_passive(envy_boss, player)
+    assert envy_boss["atk"] == 35
+    assert envy_boss["def_"] == 10
+    assert envy_boss["envy_mirror_turns"] == 2
+    assert "ATK=35" in msg
+
+    # Cuối lượt 1 -> còn 1 lượt, vẫn giữ ATK=35
+    assert apply_boss_turn_end_passive(envy_boss) == ""
+    assert envy_boss["envy_mirror_turns"] == 1
+    assert envy_boss["atk"] == 35
+
+    # Cuối lượt 2 -> hết hiệu ứng, khôi phục ATK gốc = 20
+    end_msg = apply_boss_turn_end_passive(envy_boss)
+    assert envy_boss["envy_mirror_turns"] == 0
+    assert envy_boss["atk"] == 20
+    assert "trở về chỉ số gốc" in end_msg
+
+
+def test_lust_applies_betrayal_mark_and_deals_50_percent_recoil_on_attack(monkeypatch):
+    """Sắc Dục (lust): Skill gắn Ấn Ký Phản Bội (2 lượt); người chơi đánh trúng chịu 50% sát thương dội ngược."""
+    monkeypatch.setattr(battle_engine, "calculate_damage", lambda *_: 40)
+
+    lust_boss = {
+        "name": "Lilithra - Đại Tội Dục Vọng",
+        "sin_id": "lust",
+        "hp": 300,
+        "max_hp": 300,
+        "def_": 10,
+    }
+    player = {"name": "Kiếm Sĩ", "hp": 120, "max_hp": 120, "atk": 50}
+
+    skill_res = apply_boss_skill_effect(lust_boss, player, damage_dealt=30)
+    assert player["betrayal_mark_turns"] == 2
+    assert "Ấn Ký Phản Bội" in skill_res["effect_message"]
+
+    # Người chơi đánh thường gây 40 sát thương -> tự chịu dội ngược 50% = 20 sát thương
+    turn_state = {"turn": 2, "player": player, "bot": lust_boss, "logs": [], "error": None}
+    battle_engine._handle_attack_action(turn_state)
+    assert lust_boss["hp"] == 260
+    assert player["hp"] == 100
+    assert player["betrayal_mark_turns"] == 1
+    assert "Ấn Ký Phản Bội" in turn_state["logs"][-1]["message"]
+
+    # Test trực tiếp hàm recoil thêm 1 lượt -> hết ấn ký (0)
+    recoil, msg = apply_lust_betrayal_recoil(player, 20)
+    assert recoil == 10
+    assert player["hp"] == 90
+    assert player["betrayal_mark_turns"] == 0
+    assert "dội ngược" in msg
+
+
+def test_sloth_nullifies_archer_crit_and_reduces_player_damage_by_15_percent(monkeypatch):
+    """Lười Biếng (sloth): Xóa buff + giảm 15% sát thương trong 2 lượt và vô hiệu hóa chí mạng của Cung thủ."""
+    monkeypatch.setattr(battle_engine, "calculate_damage", lambda *_: 100)
+    monkeypatch.setattr(battle_engine.random, "random", lambda: 0.0)  # Luôn crit nếu không bị chặn
+
+    sloth_boss = {
+        "name": "Somnior - Đại Tội Lười Biếng",
+        "sin_id": "sloth",
+        "is_boss": True,
+        "hp": 500,
+        "max_hp": 500,
+        "def_": 20,
+    }
+    player = {
+        "name": "Cung Thủ",
+        "character_type": "archer",
+        "hp": 100,
+        "max_hp": 100,
+        "atk": 40,
+        "def_": 4,
+        "mp": 60,
+        "max_mp": 60,
+        "skill_mp_cost": 25,
+        "skill_level": 3,
+        "is_defending": True,
+    }
+
+    assert is_crit_nullified_by_boss(sloth_boss) is True
+
+    # Skill Áp Lực Trì Trệ xóa is_defending và gắn sloth_slow_turns = 2
+    skill_res = apply_boss_skill_effect(sloth_boss, player, damage_dealt=30)
+    assert player["is_defending"] is False
+    assert player["sloth_slow_turns"] == 2
+    assert "Áp Lực Trì Trệ" in skill_res["effect_message"]
+
+    # Cung thủ Lv.3 tung Skill -> bị giảm 15% (100 -> 85) và KHÔNG được chí mạng
+    turn_state = {"turn": 3, "player": player, "bot": sloth_boss, "logs": [], "error": None}
+    battle_engine.handle_skill_action(turn_state)
+    assert sloth_boss["hp"] == 415  # Mất đúng 85 HP (không nhân crit 1.5x)
+    assert player["sloth_slow_turns"] == 1
+    assert "vô hiệu hóa chí mạng" in turn_state["logs"][-1]["message"]
+    assert "Áp Lực Trì Trệ" in turn_state["logs"][-1]["message"]
+
+    # Kiểm tra trực tiếp helper apply_sloth_slow_to_player_damage cho lượt cuối
+    reduced, slow_msg = apply_sloth_slow_to_player_damage(player, 100)
+    assert reduced == 85
+    assert player["sloth_slow_turns"] == 0
+    assert "15%" in slow_msg
+
+
+@pytest.mark.parametrize(
+    ("stage", "expected_skill_name"),
+    [
+        (3, "Thiên Phạt Độc Tôn"),
+        (6, "Bùng Nổ Cuồng Nộ"),
+        (9, "Của Ngươi Là Của Ta"),
+        (12, "Nhân Bản Ganh Tỵ"),
+        (15, "Nuốt Chửng Sinh Lực"),
+        (18, "Ấn Ký Phản Bội"),
+        (21, "Áp Lực Trì Trệ"),
+    ],
+)
+def test_boss_skill_name_is_logged_in_battle_log(monkeypatch, stage, expected_skill_name):
+    """Mọi Boss Đại Tội khi tung Skill phải ghi rõ tên chiêu đặc trưng vào Battle Log."""
+    monkeypatch.setattr(battle_engine, "calculate_damage", lambda *_: 20)
+
+    boss = generate_enemy(stage)
+    boss["turn_count"] = 2  # Lượt tiếp theo là lượt 3 -> chắc chắn tung Skill
+    player = {"name": "Hero", "hp": 300, "max_hp": 300, "atk": 15, "def_": 5, "mp": 50}
+
+    assert get_boss_skill_name(boss) == expected_skill_name
+    result = battle_engine._execute_bot_turn(boss, player)
+    assert result["action"] == "skill"
+    assert f"[{expected_skill_name}]" in result["message"]
