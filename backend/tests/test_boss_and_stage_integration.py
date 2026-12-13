@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 import pytest
 
-from models.battle_models import StartBattleRequest
+from models.battle_models import Fighter, StartBattleRequest
 from routers.battle import router as battle_router
 from services import bot_logic
 from services.battle_engine import (
@@ -11,6 +11,8 @@ from services.battle_engine import (
     start_new_battle,
     upgrade_battle_and_advance,
 )
+from services.normal_enemies import apply_normal_enemy_multipliers, load_normal_enemies
+from services.stage_generator import generate_enemy
 
 app = FastAPI()
 app.include_router(battle_router)
@@ -18,23 +20,27 @@ client = TestClient(app)
 
 
 def test_start_new_battle_uses_stage_generator_stage_1():
-    """start_new_battle phải sinh Quái Màn 1 từ stage_generator với turn_count=0."""
+    """start_new_battle phải sinh Quái thường Màn 1 áp stat_multipliers từ stage_generator với turn_count=0."""
     battle = start_new_battle(
         StartBattleRequest(player_name="Linh", character_type="warrior")
     )
     bot = battle["bot"]
+    templates = {enemy["id"]: enemy for enemy in load_normal_enemies()}
+    assert bot["enemy_id"] in templates
+    expected = apply_normal_enemy_multipliers(generate_enemy(1), templates[bot["enemy_id"]])
 
     assert battle["stage"] == 1
-    assert bot["name"] == "Quái Màn 1"
+    assert bot["name"] == expected["name"]
     assert bot["is_boss"] is False
-    assert bot["hp"] == 75
-    assert bot["atk"] == 12
-    assert bot["def_"] == 3
+    assert bot["hp"] == expected["hp"]
+    assert bot["atk"] == expected["atk"]
+    assert bot["def_"] == expected["def_"]
     assert bot["turn_count"] == 0
+    assert Fighter(**bot).enemy_id == bot["enemy_id"]
 
 
 def test_api_battle_start_uses_stage_generator_stage_1():
-    """POST /api/battle/start phải sinh Quái Màn 1 từ stage_generator."""
+    """POST /api/battle/start phải sinh Quái thường Màn 1 kèm metadata từ normal_enemies."""
     response = client.post(
         "/api/battle/start",
         json={"player_name": "Linh", "character_type": "warrior"},
@@ -42,12 +48,18 @@ def test_api_battle_start_uses_stage_generator_stage_1():
     assert response.status_code == 200
     data = response.json()
     bot = data["bot"]
+    templates = {enemy["id"]: enemy for enemy in load_normal_enemies()}
+    assert bot["enemy_id"] in templates
+    expected = apply_normal_enemy_multipliers(generate_enemy(1), templates[bot["enemy_id"]])
 
     assert data["stage"] == 1
-    assert bot["name"] == "Quái Màn 1"
-    assert bot["hp"] == 75
-    assert bot["atk"] == 12
-    assert bot["def_"] == 3
+    assert bot["name"] == expected["name"]
+    assert bot["hp"] == expected["hp"]
+    assert bot["atk"] == expected["atk"]
+    assert bot["def_"] == expected["def_"]
+    assert bot["archetype"] == expected["archetype"]
+    assert bot["theme_color"] == expected["theme_color"]
+    assert bot["avatar_variant"] == expected["avatar_variant"]
 
 
 def test_upgrade_to_stage_3_spawns_boss_with_reset_turn_count():

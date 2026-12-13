@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 from models.battle_models import ActionResponse
 from routers.battle import router as battle_router
 from services.battle_engine import BATTLE_SESSIONS
+from services.normal_enemies import apply_normal_enemy_multipliers, load_normal_enemies
 from services.stage_generator import generate_enemy
 
 app = FastAPI()
@@ -35,7 +36,11 @@ def test_start_battle_returns_ongoing_and_saves_session():
     assert BATTLE_SESSIONS[data["battle_id"]]["difficulty"] == "normal"
     assert data["player"]["hp"] == 120
     assert data["player"]["def_"] == 8
-    assert data["bot"]["hp"] == generate_enemy(1)["hp"]
+    templates = {enemy["id"]: enemy for enemy in load_normal_enemies()}
+    expected_bot = apply_normal_enemy_multipliers(
+        generate_enemy(1), templates[data["bot"]["enemy_id"]]
+    )
+    assert data["bot"]["hp"] == expected_bot["hp"]
 
 
 def test_start_battle_saves_selected_difficulty_for_later_responses():
@@ -53,7 +58,11 @@ def test_start_battle_saves_selected_difficulty_for_later_responses():
     battle_id = data["battle_id"]
     assert data["difficulty"] == "nightmare"
     assert BATTLE_SESSIONS[battle_id]["difficulty"] == "nightmare"
-    assert data["bot"]["hp"] == generate_enemy(1, "nightmare")["hp"]
+    templates = {enemy["id"]: enemy for enemy in load_normal_enemies()}
+    expected_bot = apply_normal_enemy_multipliers(
+        generate_enemy(1, "nightmare"), templates[data["bot"]["enemy_id"]]
+    )
+    assert data["bot"]["hp"] == expected_bot["hp"]
 
     action_response = client.post(
         "/api/battle/action",
@@ -153,8 +162,10 @@ def test_battle_action_skill_and_heal_work_with_started_session():
     assert skill_data["player"]["mp"] == started["player"]["mp"] - 25
     assert skill_data["bot"]["hp"] < started["bot"]["hp"]
 
-    # Đảm bảo player bị mất máu để kiểm tra heal
+    # Đảm bảo player bị mất máu để kiểm tra heal (cố định sát thương bot tránh chí mạng ngẫu nhiên)
     BATTLE_SESSIONS[battle_id]["player"]["hp"] = 80
+    BATTLE_SESSIONS[battle_id]["bot"]["atk"] = 12
+    BATTLE_SESSIONS[battle_id]["bot"]["passive"] = None
     heal_res = client.post(
         "/api/battle/action",
         json={"battle_id": battle_id, "action": "heal"},
