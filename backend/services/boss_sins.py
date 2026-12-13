@@ -14,9 +14,17 @@ WRATH_RAGE_MAX = 100
 GREED_STEAL_MP_AMOUNT = 20
 GREED_PASSIVE_SHIELD_GAIN = 15
 
+ENVY_MIRROR_DURATION = 2
+
 GLUTTONY_LIFESTEAL_RATIO = 0.30
 GLUTTONY_GROWTH_INTERVAL = 2
 GLUTTONY_GROWTH_RATIO = 0.05
+
+LUST_BETRAYAL_MARK_DURATION = 2
+LUST_BETRAYAL_RECOIL_RATIO = 0.50
+
+SLOTH_SLOW_DURATION = 2
+SLOTH_SLOW_DAMAGE_MULTIPLIER = 0.85
 
 
 @lru_cache(maxsize=1)
@@ -49,19 +57,40 @@ def get_boss_sin_for_stage(stage: int) -> dict:
 
 
 def init_boss_sin_combat_state(enemy: dict) -> dict:
-    """Khởi tạo các trường trạng thái riêng cho Boss Đại Tội (rage, shield)."""
+    """Khởi tạo các trường trạng thái riêng cho Boss Đại Tội (rage, shield, mirror)."""
     sin_id = enemy.get("sin_id")
     if sin_id == "wrath":
         enemy.setdefault("rage", 0)
         enemy.setdefault("max_rage", WRATH_RAGE_MAX)
     elif sin_id == "greed":
         enemy.setdefault("shield", 0)
+    elif sin_id == "envy":
+        enemy.setdefault("envy_mirror_turns", 0)
     return enemy
+
+
+def clear_player_boss_debuffs(player: dict) -> None:
+    """Xóa các hiệu ứng suy yếu do Boss gắn lên người chơi khi bước sang màn mới."""
+    player["betrayal_mark_turns"] = 0
+    player["sloth_slow_turns"] = 0
+
+
+def get_boss_skill_name(bot: dict) -> str:
+    """Lấy tên chiêu đặc trưng của Boss (trả về chuỗi rỗng nếu là quái thường)."""
+    skill = bot.get("signature_skill")
+    if isinstance(skill, dict) and skill.get("name"):
+        return str(skill["name"])
+    return ""
 
 
 def is_boss_immune_to_debuff(bot: dict) -> bool:
     """Kiêu Ngạo (pride): Miễn nhiễm mọi hiệu ứng bất lợi (thiêu đốt, khống chế, giảm chỉ số)."""
     return bot.get("sin_id") == "pride"
+
+
+def is_crit_nullified_by_boss(bot: dict) -> bool:
+    """Lười Biếng (sloth): Nội tại 'Chậm Lại Đi' vô hiệu hóa chí mạng của cả hai phe."""
+    return bot.get("sin_id") == "sloth"
 
 
 def get_boss_damage_multiplier(bot: dict) -> float:
@@ -119,19 +148,87 @@ def should_trigger_wrath_burst(bot: dict) -> bool:
     return int(bot.get("rage", 0)) >= max_rage
 
 
-def apply_boss_turn_start_passive(bot: dict, player: dict) -> str:
-    """Kích hoạt nội tại đầu lượt của Boss (Tham Lam nhận khiên nếu đối thủ có bình máu/buff)."""
-    if bot.get("sin_id") != "greed":
-        return ""
+def _mirror_higher_stats_for_envy(bot: dict, player: dict) -> tuple[list[str], int]:
+    """Đố Kỵ (envy): Nếu người chơi có ATK hoặc DEF cao hơn, nâng ngang bằng trong 2 lượt."""
+    base_atk = int(bot.get("envy_base_atk", bot.get("atk", 0)))
+    base_def = int(bot.get("envy_base_def_", bot.get("def_", 0)))
+    player_atk = int(player.get("atk", 0))
+    player_def = int(player.get("def_", 0))
 
-    has_player_resource_or_buff = (
-        player.get("potions", 0) > 0 or bool(player.get("is_defending", False))
+    copied: list[str] = []
+    if player_atk > int(bot.get("atk", 0)):
+        bot.setdefault("envy_base_atk", base_atk)
+        bot.setdefault("envy_base_def_", base_def)
+        bot["atk"] = player_atk
+        copied.append(f"ATK={player_atk}")
+
+    if player_def > int(bot.get("def_", 0)):
+        bot.setdefault("envy_base_atk", base_atk)
+        bot.setdefault("envy_base_def_", base_def)
+        bot["def_"] = player_def
+        copied.append(f"DEF={player_def}")
+
+    if copied:
+        bot["envy_mirror_turns"] = ENVY_MIRROR_DURATION
+        return copied, ENVY_MIRROR_DURATION
+    return [], int(bot.get("envy_mirror_turns", 0))
+
+
+def apply_sloth_slow_to_player_damage(player: dict, raw_damage: int) -> tuple[int, str]:
+    """Lười Biếng (sloth): Khi người chơi đang bị trì trệ, giảm 15% sát thương gây ra."""
+    slow_turns = int(player.get("sloth_slow_turns", 0))
+    if slow_turns <= 0 or raw_damage <= 0:
+        return raw_damage, ""
+
+    reduced_damage = max(1, round(raw_damage * SLOTH_SLOW_DAMAGE_MULTIPLIER))
+    player["sloth_slow_turns"] = slow_turns - 1
+    return (
+        reduced_damage,
+        f' Bị Áp Lực Trì Trệ làm giảm 15% sát thương (còn {player["sloth_slow_turns"]} lượt).',
     )
-    if not has_player_resource_or_buff:
-        return ""
 
-    bot["shield"] = int(bot.get("shield", 0)) + GREED_PASSIVE_SHIELD_GAIN
-    return f'Tham Lam tích trữ +{GREED_PASSIVE_SHIELD_GAIN} khiên (Khiên hiện tại: {bot["shield"]}).'
+
+def apply_lust_betrayal_recoil(player: dict, damage_dealt: int) -> tuple[int, str]:
+    """Sắc Dục (lust): Người chơi mang Ấn Ký Phản Bội chịu 50% sát thương dội ngược khi tấn công."""
+    mark_turns = int(player.get("betrayal_mark_turns", 0))
+    if mark_turns <= 0 or damage_dealt <= 0:
+        return 0, ""
+
+    recoil = max(1, round(damage_dealt * LUST_BETRAYAL_RECOIL_RATIO))
+    player["hp"] = max(0, int(player.get("hp", 0)) - recoil)
+    player["betrayal_mark_turns"] = mark_turns - 1
+    return (
+        recoil,
+        f' Ấn Ký Phản Bội kích hoạt: {player["name"]} chịu {recoil} sát thương dội ngược!',
+    )
+
+
+def apply_boss_turn_start_passive(bot: dict, player: dict) -> str:
+    """Kích hoạt nội tại đầu lượt của Boss (Tham Lam nhận khiên; Đố Kỵ sao chép chỉ số cao hơn)."""
+    sin_id = bot.get("sin_id")
+
+    if sin_id == "greed":
+        has_player_resource_or_buff = (
+            player.get("potions", 0) > 0 or bool(player.get("is_defending", False))
+        )
+        if not has_player_resource_or_buff:
+            return ""
+        bot["shield"] = int(bot.get("shield", 0)) + GREED_PASSIVE_SHIELD_GAIN
+        return (
+            f'Tham Lam tích trữ +{GREED_PASSIVE_SHIELD_GAIN} khiên '
+            f'(Khiên hiện tại: {bot["shield"]}).'
+        )
+
+    if sin_id == "envy":
+        copied, turns = _mirror_higher_stats_for_envy(bot, player)
+        if not copied:
+            return ""
+        return (
+            f'Ngươi Có Gì, Ta Phải Có: sao chép {", ".join(copied)} '
+            f"trong {turns} lượt."
+        )
+
+    return ""
 
 
 def _apply_pride_skill(_bot: dict, _player: dict, _damage_dealt: int) -> dict:
@@ -174,6 +271,25 @@ def _apply_greed_skill(bot: dict, player: dict, _damage_dealt: int) -> dict:
     }
 
 
+def _apply_envy_skill(bot: dict, player: dict, _damage_dealt: int) -> dict:
+    """Đố Kỵ: Skill 'Nhân Bản Ganh Tỵ' sao chép các chỉ số cao hơn của mục tiêu trong 2 lượt."""
+    copied, turns = _mirror_higher_stats_for_envy(bot, player)
+    if copied:
+        msg = f'Nhân Bản Ganh Tỵ: sao chép {", ".join(copied)} trong {turns} lượt!'
+    elif int(bot.get("envy_mirror_turns", 0)) > 0:
+        bot["envy_mirror_turns"] = ENVY_MIRROR_DURATION
+        msg = f"Nhân Bản Ganh Tỵ: gia hạn sao chép chỉ số thêm {ENVY_MIRROR_DURATION} lượt!"
+    else:
+        msg = "Nhân Bản Ganh Tỵ: không có chỉ số nào cao hơn để sao chép."
+    return {
+        "mp_stolen": 0,
+        "shield_gained": 0,
+        "hp_healed": 0,
+        "copied_stats": copied,
+        "effect_message": msg,
+    }
+
+
 def _apply_gluttony_skill(bot: dict, _player: dict, damage_dealt: int) -> dict:
     """Phàm Ăn: Hút 30% lượng sát thương gây ra thành HP (không vượt quá max_hp)."""
     raw_heal = round(damage_dealt * GLUTTONY_LIFESTEAL_RATIO) if damage_dealt > 0 else 0
@@ -190,11 +306,45 @@ def _apply_gluttony_skill(bot: dict, _player: dict, damage_dealt: int) -> dict:
     }
 
 
+def _apply_lust_skill(_bot: dict, player: dict, _damage_dealt: int) -> dict:
+    """Sắc Dục: Skill 'Ấn Ký Phản Bội' gắn ấn ký dội ngược 50% sát thương trong 2 lượt."""
+    player["betrayal_mark_turns"] = LUST_BETRAYAL_MARK_DURATION
+    return {
+        "mp_stolen": 0,
+        "shield_gained": 0,
+        "hp_healed": 0,
+        "betrayal_mark_turns": LUST_BETRAYAL_MARK_DURATION,
+        "effect_message": (
+            f"Ấn Ký Phản Bội được gắn ({LUST_BETRAYAL_MARK_DURATION} lượt): "
+            "khi tấn công sẽ chịu 50% sát thương dội ngược!"
+        ),
+    }
+
+
+def _apply_sloth_skill(_bot: dict, player: dict, _damage_dealt: int) -> dict:
+    """Lười Biếng: Skill 'Áp Lực Trì Trệ' xóa buff phòng thủ và làm suy yếu sát thương 2 lượt."""
+    player["is_defending"] = False
+    player["sloth_slow_turns"] = SLOTH_SLOW_DURATION
+    return {
+        "mp_stolen": 0,
+        "shield_gained": 0,
+        "hp_healed": 0,
+        "sloth_slow_turns": SLOTH_SLOW_DURATION,
+        "effect_message": (
+            f"Áp Lực Trì Trệ: xóa buff và làm giảm 15% sát thương của người chơi "
+            f"trong {SLOTH_SLOW_DURATION} lượt!"
+        ),
+    }
+
+
 _BOSS_SKILL_EFFECT_HANDLERS = {
     "pride": _apply_pride_skill,
     "wrath": _apply_wrath_skill,
     "greed": _apply_greed_skill,
+    "envy": _apply_envy_skill,
     "gluttony": _apply_gluttony_skill,
+    "lust": _apply_lust_skill,
+    "sloth": _apply_sloth_skill,
 }
 
 
@@ -207,19 +357,33 @@ def apply_boss_skill_effect(bot: dict, player: dict, damage_dealt: int) -> dict:
 
 
 def apply_boss_turn_end_passive(bot: dict) -> str:
-    """Phàm Ăn (gluttony): Tăng vĩnh viễn +5% ATK và DEF sau mỗi 2 lượt cho đến hết trận."""
-    if bot.get("sin_id") != "gluttony":
-        return ""
+    """Xử lý nội tại cuối lượt của Boss (Phàm Ăn tăng chỉ số mỗi 2 lượt; Đố Kỵ đếm ngược sao chép)."""
+    sin_id = bot.get("sin_id")
 
-    turn_count = int(bot.get("turn_count", 0))
-    if turn_count <= 0 or turn_count % GLUTTONY_GROWTH_INTERVAL != 0:
-        return ""
+    if sin_id == "gluttony":
+        turn_count = int(bot.get("turn_count", 0))
+        if turn_count <= 0 or turn_count % GLUTTONY_GROWTH_INTERVAL != 0:
+            return ""
+        atk_gain = max(1, round(int(bot.get("atk", 0)) * GLUTTONY_GROWTH_RATIO))
+        def_gain = max(1, round(int(bot.get("def_", 0)) * GLUTTONY_GROWTH_RATIO))
+        bot["atk"] = int(bot.get("atk", 0)) + atk_gain
+        bot["def_"] = int(bot.get("def_", 0)) + def_gain
+        return (
+            f'Ăn Tất Cả Để Mạnh Lên: tăng vĩnh viễn +{atk_gain} ATK, +{def_gain} DEF '
+            f'(ATK: {bot["atk"]}, DEF: {bot["def_"]}).'
+        )
 
-    atk_gain = max(1, round(int(bot.get("atk", 0)) * GLUTTONY_GROWTH_RATIO))
-    def_gain = max(1, round(int(bot.get("def_", 0)) * GLUTTONY_GROWTH_RATIO))
-    bot["atk"] = int(bot.get("atk", 0)) + atk_gain
-    bot["def_"] = int(bot.get("def_", 0)) + def_gain
-    return (
-        f'Ăn Tất Cả Để Mạnh Lên: tăng vĩnh viễn +{atk_gain} ATK, +{def_gain} DEF '
-        f'(ATK: {bot["atk"]}, DEF: {bot["def_"]}).'
-    )
+    if sin_id == "envy":
+        mirror_turns = int(bot.get("envy_mirror_turns", 0))
+        if mirror_turns <= 0:
+            return ""
+        remaining = mirror_turns - 1
+        bot["envy_mirror_turns"] = remaining
+        if remaining == 0:
+            if "envy_base_atk" in bot:
+                bot["atk"] = bot.pop("envy_base_atk")
+            if "envy_base_def_" in bot:
+                bot["def_"] = bot.pop("envy_base_def_")
+            return "Hiệu ứng sao chép chỉ số của Đố Kỵ đã hết, trở về chỉ số gốc."
+
+    return ""
