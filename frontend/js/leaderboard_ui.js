@@ -8,6 +8,49 @@ function formatCount(value) {
     return new Intl.NumberFormat("vi-VN").format(normalizeCount(value));
 }
 
+export function bindLeaderboardModalEvents() {
+    const dialog = document.getElementById("leaderboard-dialog");
+    const closeButton = document.getElementById("btn-close-leaderboard");
+    const openButtons = [
+        document.getElementById("btn-open-leaderboard-select"),
+        document.getElementById("btn-open-leaderboard-result"),
+    ].filter(Boolean);
+
+    if (!dialog) return;
+
+    for (const button of openButtons) {
+        button.addEventListener("click", () => {
+            if (!dialog.open) {
+                dialog.showModal();
+            }
+        });
+    }
+
+    closeButton?.addEventListener("click", () => {
+        if (dialog.open) {
+            dialog.close();
+        }
+    });
+
+    dialog.addEventListener("click", (event) => {
+        if (event.target === dialog) {
+            dialog.close();
+        }
+    });
+
+    dialog.addEventListener("cancel", (event) => {
+        event.preventDefault();
+        dialog.close();
+    });
+
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && dialog.open) {
+            event.preventDefault();
+            dialog.close();
+        }
+    });
+}
+
 export function renderRunSummary(stats = {}) {
     const values = {
         "summary-stages-cleared":

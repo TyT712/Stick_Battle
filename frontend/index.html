@@ -7,6 +7,7 @@
     <title>Stick-Battle - Chọn Nhân Vật</title>
     <!-- Đường dẫn tới CSS -->
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/leaderboard.css">
 </head>
 
 <body>
@@ -158,6 +159,9 @@
             <!-- Nút VÀO TRẬN ĐẤU -->
             <div class="start-action-wrap">
                 <button id="btn-start-game" class="btn-primary">VÀO TRẬN ĐẤU</button>
+                <button type="button" id="btn-open-leaderboard-select" class="btn btn-open-leaderboard">
+                    🏆 Top 10 Bảng xếp hạng
+                </button>
             </div>
         </main>
     </div>
@@ -498,6 +502,9 @@
                 Lưu Kỷ Lục
             </button>
         </form>
+        <button type="button" id="btn-open-leaderboard-result" class="btn btn-open-leaderboard">
+            🏆 Xem Top 10 Bảng xếp hạng
+        </button>
         <p id="result-record" class="result-record hidden">
             🏆 Kỷ lục màn đã vượt qua (highest_stage_cleared):
             <strong id="highest-stage-cleared">0</strong>
@@ -505,6 +512,74 @@
         <div class="result-actions">
             <button type="button" id="btn-replay" class="btn btn-replay" autofocus>🔄 Chơi lại</button>
             <button type="button" id="btn-back-select" class="btn btn-secondary">🛡️ Đổi nhân vật</button>
+        </div>
+    </dialog>
+
+    <dialog
+        id="leaderboard-dialog"
+        class="leaderboard-dialog"
+        aria-labelledby="leaderboard-dialog-title"
+        aria-describedby="leaderboard-dialog-description"
+    >
+        <header class="leaderboard-dialog-header">
+            <div>
+                <p id="leaderboard-dialog-description" class="leaderboard-eyebrow">Stick Battle</p>
+                <h2 id="leaderboard-dialog-title" class="leaderboard-dialog-title">
+                    Top 10 Bảng xếp hạng
+                </h2>
+            </div>
+            <button type="button" id="btn-close-leaderboard" class="leaderboard-close-button" aria-label="Đóng bảng xếp hạng">
+                &times;
+            </button>
+        </header>
+
+        <section class="leaderboard-filters" aria-label="Bộ lọc bảng xếp hạng">
+            <label>
+                <span>Độ khó</span>
+                <select id="leaderboard-filter-difficulty">
+                    <option value="">Tất cả độ khó</option>
+                    <option value="easy">Dễ</option>
+                    <option value="normal">Thường</option>
+                    <option value="nightmare">Ác mộng</option>
+                </select>
+            </label>
+            <label>
+                <span>Nhân vật</span>
+                <select id="leaderboard-filter-character">
+                    <option value="">Tất cả nhân vật</option>
+                    <option value="warrior">Kiếm Sĩ</option>
+                    <option value="archer">Cung Thủ</option>
+                    <option value="mage">Pháp Sư</option>
+                </select>
+            </label>
+        </section>
+
+        <div class="leaderboard-content">
+            <p id="leaderboard-loading" class="leaderboard-state" role="status" hidden>
+                Đang tải bảng xếp hạng...
+            </p>
+            <p id="leaderboard-empty" class="leaderboard-state" role="status">
+                Chưa có dữ liệu bảng xếp hạng.
+            </p>
+            <p id="leaderboard-error" class="leaderboard-state is-error" role="alert" hidden>
+                Không thể tải bảng xếp hạng. Vui lòng thử lại.
+            </p>
+
+            <div id="leaderboard-table-wrap" class="leaderboard-table-wrap" hidden>
+                <table class="leaderboard-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Hạng</th>
+                            <th scope="col">Người chơi</th>
+                            <th scope="col">Màn vượt qua</th>
+                            <th scope="col">Sát thương</th>
+                            <th scope="col">Boss</th>
+                            <th scope="col">Lượt</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leaderboard-table-body"></tbody>
+                </table>
+            </div>
         </div>
     </dialog>
 
