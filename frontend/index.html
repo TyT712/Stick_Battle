@@ -155,6 +155,30 @@
                 </div>
             </div>
 
+            <section class="difficulty-select" aria-labelledby="difficulty-select-title">
+                <div class="difficulty-heading">
+                    <h3 id="difficulty-select-title">CHỌN ĐỘ KHÓ</h3>
+                    <p>Điều chỉnh chỉ số Quái và Boss trong trận đấu</p>
+                </div>
+                <div class="difficulty-options" role="group" aria-labelledby="difficulty-select-title">
+                    <button class="difficulty-option difficulty-easy" type="button" data-difficulty="easy"
+                        aria-pressed="false">
+                        <span class="difficulty-name">DỄ</span>
+                        <span class="difficulty-details">Quái/Boss ×0.85 chỉ số</span>
+                    </button>
+                    <button class="difficulty-option difficulty-normal active" type="button" data-difficulty="normal"
+                        aria-pressed="true">
+                        <span class="difficulty-name">THƯỜNG</span>
+                        <span class="difficulty-details">Quái/Boss ×1.0 chỉ số</span>
+                    </button>
+                    <button class="difficulty-option difficulty-nightmare" type="button" data-difficulty="nightmare"
+                        aria-pressed="false">
+                        <span class="difficulty-name">ÁC MỘNG</span>
+                        <span class="difficulty-details">×1.25 chỉ số · Boss +1 Điểm Tiềm Năng</span>
+                    </button>
+                </div>
+            </section>
+
             <!-- Nút VÀO TRẬN ĐẤU -->
             <div class="start-action-wrap">
                 <button id="btn-start-game" class="btn-primary">VÀO TRẬN ĐẤU</button>

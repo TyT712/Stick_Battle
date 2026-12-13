@@ -30,6 +30,7 @@ const DEFAULT_SKILL_NAMES = {
 
 let characterCatalog = {};
 let selectedCharacterId = "warrior";
+let selectedDifficulty = "normal";
 let currentBattleId = null;
 let currentBattleState = null;
 let isRequestPending = false;
@@ -889,6 +890,18 @@ function bindCharacterSelectEvents() {
             }
             card.classList.add("active");
             selectedCharacterId = card.dataset.class || "warrior";
+        });
+    }
+
+    const difficultyOptions = document.querySelectorAll(".difficulty-option");
+    for (const option of difficultyOptions) {
+        option.addEventListener("click", () => {
+            selectedDifficulty = option.dataset.difficulty || "normal";
+            for (const item of difficultyOptions) {
+                const isSelected = item === option;
+                item.classList.toggle("active", isSelected);
+                item.setAttribute("aria-pressed", String(isSelected));
+            }
         });
     }
 
