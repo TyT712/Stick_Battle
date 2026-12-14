@@ -39,7 +39,11 @@ export async function fetchCharacters() {
 }
 
 // POST /api/battle/start - Khởi tạo trận đấu mới
-export async function startBattle(playerName = "Stickman", characterType = "warrior") {
+export async function startBattle(
+    playerName = "Stickman",
+    characterType = "warrior",
+    difficulty = "normal"
+) {
     const response = await fetch(`${API_BASE_URL}/battle/start`, {
         method: "POST",
         headers: {
@@ -48,6 +52,7 @@ export async function startBattle(playerName = "Stickman", characterType = "warr
         body: JSON.stringify({
             player_name: playerName || "Stickman",
             character_type: characterType || "warrior",
+            difficulty,
         }),
     });
 
