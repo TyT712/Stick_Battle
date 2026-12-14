@@ -392,3 +392,122 @@ def test_boss_skill_name_is_logged_in_battle_log(monkeypatch, stage, expected_sk
     result = battle_engine._execute_bot_turn(boss, player)
     assert result["action"] == "skill"
     assert f"[{expected_skill_name}]" in result["message"]
+
+
+def test_full_stage_sequence_from_stage_1_to_24():
+    """Kiểm tra liên tục Màn 1 -> 24: màn thường không có Boss, màn 3 -> 24 xoay đủ 7 Đại Tội rồi sang Vòng 2."""
+    boss_stages_seen = []
+
+    for stage in range(1, 25):
+        enemy = generate_enemy(stage)
+        if stage % 3 == 0:
+            assert enemy["is_boss"] is True
+            assert enemy["theme_color"].startswith("#")
+            assert enemy["avatar_variant"].startswith("boss_")
+            assert enemy["signature_skill"]["name"]
+            assert enemy["passive"]["name"]
+            boss_stages_seen.append((stage, enemy["sin_id"], enemy["cycle"]))
+        else:
+            assert enemy["is_boss"] is False
+            assert "sin_id" not in enemy
+
+    assert boss_stages_seen == [
+        (3, "pride", 1),
+        (6, "wrath", 1),
+        (9, "greed", 1),
+        (12, "envy", 1),
+        (15, "gluttony", 1),
+        (18, "lust", 1),
+        (21, "sloth", 1),
+        (24, "pride", 2),
+    ]  
+
+
+
+def test_pride_skill_in_execute_bot_turn_uses_reduced_def_and_solo_bonus(monkeypatch):
+    """Kiêu Ngạo trong _execute_bot_turn: truyền DEF đã giảm 30% và nhân 1.15 sát thương."""
+    captured = {}
+
+    def fake_calc_damage(atk, target_def):
+        captured["target_def"] = target_def
+        return 40
+
+    monkeypatch.setattr(battle_engine, "calculate_damage", fake_calc_damage)
+
+    pride_boss = generate_enemy(3)
+    pride_boss["turn_count"] = 2  # Lượt tiếp theo là lượt 3 -> chắc chắn tung Skill
+    player = {"name": "Hero", "hp": 200, "max_hp": 200, "def_": 20, "mp": 50}
+
+    res = battle_engine._execute_bot_turn(pride_boss, player)
+    assert res["action"] == "skill"
+    assert captured["target_def"] == 14  # 20 * 0.70 = 14
+    assert res["damage"] == int(40 * 1.15)  # 46 sát thương
+
+
+def test_greed_edge_cases_low_player_mp_and_no_passive_trigger():
+    """Tham Lam: người chơi < 20 MP thì chỉ cướp phần hiện có (không âm), và không buff khiên khi không có bình máu/defend."""
+    greed_boss = {"sin_id": "greed", "shield": 0}
+    player = {"mp": 7, "potions": 0, "is_defending": False}
+
+    assert apply_boss_turn_start_passive(greed_boss, player) == ""
+    assert greed_boss["shield"] == 0
+
+    res = apply_boss_skill_effect(greed_boss, player, damage_dealt=20)
+    assert res["mp_stolen"] == 7
+    assert player["mp"] == 0
+    assert greed_boss["shield"] == 7
+
+
+def test_gluttony_lifesteal_does_not_exceed_max_hp():
+    """Phàm Ăn: hút máu 30% không được vượt quá max_hp."""
+    gluttony_boss = {"sin_id": "gluttony", "hp": 195, "max_hp": 200}
+    res = apply_boss_skill_effect(gluttony_boss, {"mp": 50}, damage_dealt=100)
+    assert res["hp_healed"] == 5
+    assert gluttony_boss["hp"] == 200
+
+
+def test_envy_skill_does_not_copy_when_player_stats_are_lower():
+    """Đố Kỵ: không sao chép khi ATK và DEF của người chơi đều thấp hơn Boss."""
+    envy_boss = {"sin_id": "envy", "atk": 40, "def_": 20, "envy_mirror_turns": 0}
+    player = {"atk": 15, "def_": 5}
+
+    assert apply_boss_turn_start_passive(envy_boss, player) == ""
+    res = apply_boss_skill_effect(envy_boss, player, damage_dealt=20)
+    assert res["copied_stats"] == []
+    assert envy_boss["atk"] == 40
+    assert envy_boss["def_"] == 20
+
+
+def test_lust_betrayal_recoil_can_defeat_player_in_process_player_action(monkeypatch):
+    """Sắc Dục: nếu sát thương dội ngược từ Ấn Ký Phản Bội kéo HP người chơi về 0 -> bot_win ngay."""
+    from models.battle_models import StartBattleRequest
+
+    monkeypatch.setattr(battle_engine, "calculate_damage", lambda *_: 40)
+
+    battle = battle_engine.start_new_battle(
+        StartBattleRequest(player_name="Hero", character_type="warrior")
+    )
+    battle["bot"] = battle_engine.create_enemy_for_stage(18)  # Lilithra (lust)
+    battle["player"]["hp"] = 15
+    battle["player"]["betrayal_mark_turns"] = 1
+
+    result = battle_engine.process_player_action(battle["battle_id"], "attack")
+    assert result["player"]["hp"] == 0
+    assert result["status"] == "bot_win"
+
+
+def test_upgrade_clears_boss_debuffs_when_advancing_stage():
+    """Qua màn mới phải xóa sạch Ấn Ký Phản Bội (lust) và Áp Lực Trì Trệ (sloth) trên người chơi."""
+    from models.battle_models import StartBattleRequest
+
+    battle = battle_engine.start_new_battle(
+        StartBattleRequest(player_name="Hero", character_type="warrior")
+    )
+    battle["stage"] = 18
+    battle["status"] = "player_win"
+    battle["player"]["betrayal_mark_turns"] = 2
+    battle["player"]["sloth_slow_turns"] = 2
+
+    upgraded = battle_engine.upgrade_battle_and_advance(battle["battle_id"])
+    assert upgraded["player"]["betrayal_mark_turns"] == 0
+    assert upgraded["player"]["sloth_slow_turns"] == 0
