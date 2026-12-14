@@ -771,7 +771,7 @@ async function initBattle(playerName, characterType) {
         const name = playerName || elements.playerNameInput?.value.trim() || "Stickman";
         const charType = characterType || selectedCharacterId || "warrior";
 
-        const battleState = await startBattle(name, charType);
+        const battleState = await startBattle(name, charType, selectedDifficulty);
         currentBattleId = battleState.battle_id;
         currentBattleState = battleState;
 

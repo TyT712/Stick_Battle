@@ -64,6 +64,7 @@ export function renderEnemyAndStageHUD(state) {
     if (!state) return;
 
     const stageEl = document.getElementById("current-stage");
+    const difficultyBadgeEl = document.getElementById("difficulty-badge");
     const enemyHudEl = document.getElementById("enemy-hud");
     const bossPentagramEl = document.getElementById("boss-pentagram");
     const bossTagEl = document.getElementById("boss-tag");
@@ -79,6 +80,24 @@ export function renderEnemyAndStageHUD(state) {
 
     if (stageEl) {
         stageEl.textContent = String(state.stage ?? 1);
+    }
+
+    const difficulty = ["easy", "normal", "nightmare"].includes(state.difficulty)
+        ? state.difficulty
+        : "normal";
+    const difficultyLabels = {
+        easy: "DỄ",
+        normal: "THƯỜNG",
+        nightmare: "ÁC MỘNG",
+    };
+    if (difficultyBadgeEl) {
+        difficultyBadgeEl.textContent = `ĐỘ KHÓ · ${difficultyLabels[difficulty]}`;
+        difficultyBadgeEl.classList.remove(
+            "difficulty-easy",
+            "difficulty-normal",
+            "difficulty-nightmare"
+        );
+        difficultyBadgeEl.classList.add(`difficulty-${difficulty}`);
     }
 
     const bot = state.bot;
