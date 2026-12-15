@@ -13,5 +13,20 @@
     },
     "id": "297fe6a2e40643da8c66fb1bb818bf63",
     "created_at": "2026-12-12T09:57:26.899343Z"
+  },
+  {
+    "player_name": "Stickman",
+    "character_type": "mage",
+    "difficulty": "normal",
+    "highest_stage_cleared": 2,
+    "stats": {
+      "total_damage_dealt": 252,
+      "total_damage_taken": 166,
+      "total_hp_healed": 30,
+      "bosses_defeated": 0,
+      "total_turns": 11
+    },
+    "id": "a2ec0eb587024c7982b1c1867d30e4d3",
+    "created_at": "2026-12-14T14:26:46.446404Z"
   }
 ]

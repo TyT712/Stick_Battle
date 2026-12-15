@@ -273,6 +273,14 @@
                         <span>⚡ Skill Lv.<strong id="player-skill-level">1</strong></span>
                     </div>
 
+                    <!-- Thanh Cổ vật đang sở hữu -->
+                    <section id="owned-relic-bar" class="owned-relic-bar" aria-label="Cổ vật đang sở hữu">
+                        <span class="owned-relic-title">CỔ VẬT</span>
+                        <div id="owned-relic-list" class="owned-relic-list" role="list">
+                            <!-- Các icon Cổ vật đã sở hữu được render tại đây -->
+                        </div>
+                    </section>
+
                     <!-- SVG Người chơi (được cập nhật theo class đã chọn) -->
                     <div class="stickman-avatar player-avatar" id="player-avatar-wrap">
                         <svg width="180" height="180" viewBox="0 0 180 180">
@@ -472,6 +480,25 @@
                 </div>
             </div>
         </div>
+
+        <section id="relic-choice-section" class="relic-choice-section" aria-labelledby="relic-choice-title" hidden>
+            <div class="relic-choice-heading">
+                <h2 id="relic-choice-title">CHỌN 1 CỔ VẬT</h2>
+                <p>Chọn một Cổ vật để mang theo xuyên suốt lượt chơi</p>
+            </div>
+            <div id="relic-choice-list" class="relic-choice-list" role="radiogroup"
+                aria-label="Ba Cổ vật Boss để chọn">
+                <article class="relic-card" data-relic-slot="1" role="radio" aria-checked="false" tabindex="0">
+                    <span class="relic-card-placeholder">Cổ vật 1</span>
+                </article>
+                <article class="relic-card" data-relic-slot="2" role="radio" aria-checked="false" tabindex="0">
+                    <span class="relic-card-placeholder">Cổ vật 2</span>
+                </article>
+                <article class="relic-card" data-relic-slot="3" role="radio" aria-checked="false" tabindex="0">
+                    <span class="relic-card-placeholder">Cổ vật 3</span>
+                </article>
+            </div>
+        </section>
 
         <div class="upgrade-skill-box">
             <button type="button" id="btn-upgrade-skill" class="btn btn-upgrade-skill" disabled>
