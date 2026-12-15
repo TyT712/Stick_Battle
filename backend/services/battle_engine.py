@@ -49,6 +49,99 @@ ACTION_ERROR_MESSAGES = {
 }
 
 
+STATUS_EFFECT_DEFINITIONS = {
+    "burn": ("burn", "Thiêu đốt", "debuff"),
+    "thiêu đốt": ("burn", "Thiêu đốt", "debuff"),
+    "defend": ("defend", "Phòng thủ", "buff"),
+    "phòng thủ": ("defend", "Phòng thủ", "buff"),
+    "weaken": ("weaken", "Suy yếu", "debuff"),
+    "suy yếu": ("weaken", "Suy yếu", "debuff"),
+    "sloth_slow": ("weaken", "Suy yếu", "debuff"),
+    "rage": ("rage", "Cuồng nộ", "buff"),
+    "cuồng nộ": ("rage", "Cuồng nộ", "buff"),
+    "wrath": ("rage", "Cuồng nộ", "buff"),
+}
+
+
+def normalize_status_effects(fighter: dict) -> list[dict]:
+    """Đồng bộ status_effects chuẩn với các trường trạng thái runtime legacy."""
+    normalized = {}
+
+    for raw_effect in fighter.get("status_effects", []) or []:
+        if not isinstance(raw_effect, dict):
+            continue
+
+        raw_id = str(raw_effect.get("id", "")).strip().lower()
+        definition = STATUS_EFFECT_DEFINITIONS.get(raw_id)
+        if definition is not None:
+            effect_id, label, kind = definition
+        else:
+            effect_id = raw_id or "unknown"
+            label = str(raw_effect.get("label", effect_id)).strip() or effect_id
+            kind = raw_effect.get("kind")
+            kind = kind if kind in ("buff", "debuff") else "debuff"
+
+        # Các trạng thái chuẩn được tái tạo hoàn toàn từ trường runtime bên dưới.
+        if effect_id in {"burn", "defend", "weaken", "rage"}:
+            continue
+
+        try:
+            remaining_turns = max(0, int(raw_effect.get("remaining_turns", 0)))
+        except (TypeError, ValueError):
+            remaining_turns = 0
+
+        normalized[effect_id] = {
+            "id": effect_id,
+            "label": label,
+            "kind": kind,
+            "remaining_turns": remaining_turns,
+        }
+
+    burn_turns = max(0, int(fighter.get("burn_turns", 0) or 0))
+    if burn_turns > 0:
+        normalized["burn"] = {
+            "id": "burn",
+            "label": "Thiêu đốt",
+            "kind": "debuff",
+            "remaining_turns": burn_turns,
+        }
+
+    if bool(fighter.get("is_defending", False)):
+        normalized["defend"] = {
+            "id": "defend",
+            "label": "Phòng thủ",
+            "kind": "buff",
+            "remaining_turns": 1,
+        }
+
+    weaken_turns = max(0, int(fighter.get("sloth_slow_turns", 0) or 0))
+    if weaken_turns > 0:
+        normalized["weaken"] = {
+            "id": "weaken",
+            "label": "Suy yếu",
+            "kind": "debuff",
+            "remaining_turns": weaken_turns,
+        }
+
+    rage = max(0, int(fighter.get("rage", 0) or 0))
+    if rage > 0:
+        normalized["rage"] = {
+            "id": "rage",
+            "label": "Cuồng nộ",
+            "kind": "buff",
+            "remaining_turns": 1,
+        }
+
+    normalized_effects = list(normalized.values())
+    fighter["status_effects"] = normalized_effects
+    return normalized_effects
+
+
+def sync_battle_status_effects(battle: dict) -> None:
+    normalize_status_effects(battle["player"])
+    normalize_status_effects(battle["bot"])
+
+
 def _calculate_win_reward(battle: dict, player: dict) -> dict:
     reward = calculate_stage_reward(
         stage=battle.get("stage", 1),
@@ -68,6 +161,13 @@ def create_initial_fighter(character_type: str, name: str) -> dict:
             "name": name,
             "character_type": "archer",
             "relics": [],
+            "status_effects": [],
+            "is_defending": False,
+            "burn_damage": 0,
+            "burn_turns": 0,
+            "sloth_slow_turns": 0,
+            "rage": 0,
+            "max_rage": 100,
             "hp": 100,
             "max_hp": 100,
             "potions": 1,
@@ -83,6 +183,13 @@ def create_initial_fighter(character_type: str, name: str) -> dict:
             "name": name,
             "character_type": "mage",
             "relics": [],
+            "status_effects": [],
+            "is_defending": False,
+            "burn_damage": 0,
+            "burn_turns": 0,
+            "sloth_slow_turns": 0,
+            "rage": 0,
+            "max_rage": 100,
             "hp": 85,
             "max_hp": 85,
             "potions": 1,
@@ -98,6 +205,13 @@ def create_initial_fighter(character_type: str, name: str) -> dict:
             "name": name,
             "character_type": "warrior",
             "relics": [],
+            "status_effects": [],
+            "is_defending": False,
+            "burn_damage": 0,
+            "burn_turns": 0,
+            "sloth_slow_turns": 0,
+            "rage": 0,
+            "max_rage": 100,
             "hp": 120,
             "max_hp": 120,
             "potions": 1,
@@ -128,7 +242,14 @@ def create_enemy_for_stage(
     enemy.setdefault("turn_count", 0)
     from services.boss_sins import init_boss_sin_combat_state
 
-    return init_boss_sin_combat_state(enemy)
+    init_boss_sin_combat_state(enemy)
+    enemy.setdefault("status_effects", [])
+    enemy.setdefault("is_defending", False)
+    enemy.setdefault("burn_damage", 0)
+    enemy.setdefault("burn_turns", 0)
+    enemy.setdefault("sloth_slow_turns", 0)
+    normalize_status_effects(enemy)
+    return enemy
 
 
 def start_new_battle(request: StartBattleRequest) -> dict:
@@ -173,6 +294,7 @@ def handle_defend(player: dict, bot: dict) -> list[str]:
     handle_defend_action(turn_state)
     bot_result = _execute_bot_turn(bot, player, damage_multiplier=0.5)
     player["is_defending"] = False
+    normalize_status_effects(player)
     return [*(entry["message"] for entry in turn_state["logs"]), bot_result["message"]]
 
 
@@ -284,6 +406,7 @@ def _execute_bot_turn(
         bot_result["message"] = message
     elif action == "defend":
         bot["is_defending"] = True
+        normalize_status_effects(bot)
         bot_result["message"] = (
             f'{bot["name"]} phòng thủ, giảm 50% sát thương từ đòn đánh kế tiếp.'
         )
@@ -310,11 +433,13 @@ def _apply_damage_to_bot(bot: dict, raw_damage: int) -> tuple[int, str]:
     if bot_was_defending:
         damage = int(damage * BOT_DEFEND_DAMAGE_MULTIPLIER)
         bot["is_defending"] = False
+        normalize_status_effects(bot)
 
     hp_damage, shield_absorbed = absorb_damage_with_boss_shield(bot, damage)
     bot["hp"] = max(0, bot.get("hp", 0) - hp_damage)
     if hp_damage > 0:
         add_wrath_rage(bot, hp_damage)
+    normalize_status_effects(bot)
 
     notes = []
     if bot_was_defending:
@@ -370,6 +495,7 @@ def handle_defend_action(battle_state: dict) -> dict:
 
     # Đánh dấu trạng thái phòng thủ cho lượt này (giảm 50% sát thương nhận)
     player["is_defending"] = True
+    normalize_status_effects(player)
 
     new_log = {
         "turn": battle_state.get("turn", 1),
@@ -424,6 +550,7 @@ def apply_burn_effect(target: dict) -> Optional[dict]:
     target["burn_turns"] = burn_turns - 1
     if target["burn_turns"] <= 0:
         target["burn_damage"] = 0
+    normalize_status_effects(target)
 
     return {
         "damage": burn_damage,
@@ -505,6 +632,7 @@ def handle_skill_action(battle_state: dict, skill_name: Optional[str] = None) ->
                 burn_damage = MAGE_BURN_DAMAGE_PER_LEVEL * skill_level
                 bot["burn_damage"] = burn_damage
                 bot["burn_turns"] = MAGE_BURN_DURATION
+                normalize_status_effects(bot)
                 extra_messages.append(
                     f" Gây thiêu đốt {burn_damage} sát thương/lượt trong {MAGE_BURN_DURATION} lượt."
                 )
@@ -633,6 +761,7 @@ def process_player_action(battle_id: str, action: str) -> dict:
 
     player = battle["player"]
     bot = battle["bot"]
+    sync_battle_status_effects(battle)
     turn_number = battle.get("turn_count", 0) + 1
 
     turn_state = {
@@ -662,6 +791,7 @@ def process_player_action(battle_id: str, action: str) -> dict:
         reward = _calculate_win_reward(battle, player)
         battle["reward"] = reward
         logs.append(f'{bot["name"]} đã bị hạ gục. {player["name"]} chiến thắng!')
+        sync_battle_status_effects(battle)
         return {**battle, "logs": logs, "reward": reward}
 
     # 2.2. Nếu Người chơi gục ngã do sát thương dội ngược (ví dụ Ấn Ký Phản Bội)
@@ -671,6 +801,7 @@ def process_player_action(battle_id: str, action: str) -> dict:
         battle["turn"] = "player"
         battle["turn_count"] = turn_number
         logs.append(f'{player["name"]} đã bị hạ gục. {bot["name"]} chiến thắng!')
+        sync_battle_status_effects(battle)
         return {**battle, "logs": logs}
 
     # 2.5. Xử lý sát thương thiêu đốt (nếu Máy đang bị dính hiệu ứng từ Pháp sư)
@@ -685,6 +816,7 @@ def process_player_action(battle_id: str, action: str) -> dict:
             reward = _calculate_win_reward(battle, player)
             battle["reward"] = reward
             logs.append(f'{bot["name"]} đã bị hạ gục. {player["name"]} chiến thắng!')
+            sync_battle_status_effects(battle)
             return {**battle, "logs": logs, "reward": reward}
 
     # 2.6. Xử lý sát thương thiêu đốt trên Người chơi (ví dụ nội tại Quỷ Lửa Nhỏ)
@@ -697,6 +829,7 @@ def process_player_action(battle_id: str, action: str) -> dict:
             battle["turn"] = "player"
             battle["turn_count"] = turn_number
             logs.append(f'{player["name"]} đã bị hạ gục. {bot["name"]} chiến thắng!')
+            sync_battle_status_effects(battle)
             return {**battle, "logs": logs}
 
     # 3. Lượt Máy: áp dụng giảm 50% sát thương nếu người chơi đang phòng thủ
@@ -716,6 +849,7 @@ def process_player_action(battle_id: str, action: str) -> dict:
 
     battle["turn"] = "player"
     battle["turn_count"] = turn_number
+    sync_battle_status_effects(battle)
     return {**battle, "logs": logs}
 
 
@@ -800,6 +934,8 @@ def upgrade_battle_and_advance(
     player["potions"] = DEFAULT_PLAYER_POTIONS
     clear_player_boss_debuffs(player)
     clear_player_normal_enemy_debuffs(player)
+    player["is_defending"] = False
+    normalize_status_effects(player)
 
     current_bot = battle.get("bot", {})
     last_normal_enemy_id = (

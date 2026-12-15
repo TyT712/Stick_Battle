@@ -137,6 +137,8 @@ def add_wrath_rage(bot: dict, damage_taken: int) -> int:
     max_rage = int(bot.get("max_rage", WRATH_RAGE_MAX))
     new_rage = min(max_rage, int(bot.get("rage", 0)) + damage_taken)
     bot["rage"] = new_rage
+    from services.battle_engine import normalize_status_effects
+    normalize_status_effects(bot)
     return new_rage
 
 
@@ -182,6 +184,8 @@ def apply_sloth_slow_to_player_damage(player: dict, raw_damage: int) -> tuple[in
 
     reduced_damage = max(1, round(raw_damage * SLOTH_SLOW_DAMAGE_MULTIPLIER))
     player["sloth_slow_turns"] = slow_turns - 1
+    from services.battle_engine import normalize_status_effects
+    normalize_status_effects(player)
     return (
         reduced_damage,
         f' Bị Áp Lực Trì Trệ làm giảm 15% sát thương (còn {player["sloth_slow_turns"]} lượt).',
@@ -244,6 +248,8 @@ def _apply_wrath_skill(bot: dict, _player: dict, _damage_dealt: int) -> dict:
     rage_used = int(bot.get("rage", 0))
     if rage_used > 0:
         bot["rage"] = 0
+        from services.battle_engine import normalize_status_effects
+        normalize_status_effects(bot)
         return {
             "mp_stolen": 0,
             "shield_gained": 0,
@@ -325,6 +331,8 @@ def _apply_sloth_skill(_bot: dict, player: dict, _damage_dealt: int) -> dict:
     """Lười Biếng: Skill 'Áp Lực Trì Trệ' xóa buff phòng thủ và làm suy yếu sát thương 2 lượt."""
     player["is_defending"] = False
     player["sloth_slow_turns"] = SLOTH_SLOW_DURATION
+    from services.battle_engine import normalize_status_effects
+    normalize_status_effects(player)
     return {
         "mp_stolen": 0,
         "shield_gained": 0,

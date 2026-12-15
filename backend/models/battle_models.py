@@ -2,10 +2,24 @@ from pydantic import BaseModel, Field
 from typing import Dict, Literal, List, Optional, Any
 
 
+class StatusEffect(BaseModel):
+    id: str
+    label: str
+    kind: Literal["buff", "debuff"]
+    remaining_turns: int = Field(default=0, ge=0)
+
+
 class Fighter(BaseModel):
     name: str
     character_type: Optional[str] = None
     relics: List[str] = Field(default_factory=list)
+    status_effects: List[StatusEffect] = Field(default_factory=list)
+    is_defending: bool = False
+    burn_damage: int = 0
+    burn_turns: int = Field(default=0, ge=0)
+    sloth_slow_turns: int = Field(default=0, ge=0)
+    rage: int = Field(default=0, ge=0)
+    max_rage: int = Field(default=100, ge=0)
     hp: int
     max_hp: int
     potions: int = 1
