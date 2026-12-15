@@ -213,6 +213,8 @@ def apply_normal_enemy_on_hit_passive(
 
         player["burn_damage"] = burn_damage
         player["burn_turns"] = burn_turns
+        from services.battle_engine import normalize_status_effects
+        normalize_status_effects(player)
         return {
             "passive_type": "burn",
             "hp_healed": 0,
