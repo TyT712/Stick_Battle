@@ -13,6 +13,7 @@ from models.battle_models import (
 from services.battle_engine import (
     BATTLE_SESSIONS,
     BattleError,
+    build_battle_response,
     create_enemy_for_stage,
     process_player_action,
     upgrade_battle_and_advance,
@@ -102,13 +103,13 @@ def start_battle(payload: StartBattleRequest):
 
     BATTLE_SESSIONS[battle_id] = battle_state
 
-    return {
-        **battle_state,
-        "logs": [
+    return build_battle_response(
+        battle_state,
+        logs=[
             f"Trận đấu bắt đầu! Bạn đã chọn {selected_char.get('name', 'Chiến binh')} ({selected_char.get('class_name', 'Kiếm sĩ')}).",
             "Đối thủ của bạn ở Màn 1 là Quái Thường.",
         ],
-    }
+    )
 
 
 @router.post("/battle/action", response_model=ActionResponse)
