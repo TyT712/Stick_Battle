@@ -49,6 +49,7 @@ class BattleStateResponse(BaseModel):
     player: Fighter
     bot: Fighter
     turn: str
+    boss_turns_until_skill: Optional[int] = None
     stage: int = 1
     difficulty: Literal["easy", "normal", "nightmare"] = "normal"
 

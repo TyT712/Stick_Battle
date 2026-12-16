@@ -142,6 +142,36 @@ def sync_battle_status_effects(battle: dict) -> None:
     normalize_status_effects(battle["bot"])
 
 
+def calculate_boss_turns_until_skill(bot: dict) -> Optional[int]:
+    """Return turns until the next third bot turn, if this boss can use its skill.
+
+    ``turn_count`` tracks completed bot turns, so an exact multiple of three
+    means the skill turn just passed and the next one is three turns away.
+    """
+    if not bot.get("is_boss", False):
+        return None
+
+    try:
+        current_mp = int(bot.get("mp", 0))
+        skill_mp_cost = int(bot.get("skill_mp_cost", DEFAULT_SKILL_MP_COST))
+        turn_count = max(0, int(bot.get("turn_count", 0)))
+    except (TypeError, ValueError):
+        return None
+
+    if current_mp < skill_mp_cost:
+        return None
+
+    return 3 - (turn_count % 3)
+
+
+def build_battle_response(battle: dict, **extra_fields) -> dict:
+    return {
+        **battle,
+        **extra_fields,
+        "boss_turns_until_skill": calculate_boss_turns_until_skill(battle["bot"]),
+    }
+
+
 def _calculate_win_reward(battle: dict, player: dict) -> dict:
     reward = calculate_stage_reward(
         stage=battle.get("stage", 1),
@@ -269,7 +299,7 @@ def start_new_battle(request: StartBattleRequest) -> dict:
     }
 
     BATTLE_SESSIONS[battle_id] = battle_state
-    return battle_state
+    return build_battle_response(battle_state)
 
 
 def calculate_damage(attacker_atk: int, defender_def_: int) -> int:
@@ -792,7 +822,7 @@ def process_player_action(battle_id: str, action: str) -> dict:
         battle["reward"] = reward
         logs.append(f'{bot["name"]} đã bị hạ gục. {player["name"]} chiến thắng!')
         sync_battle_status_effects(battle)
-        return {**battle, "logs": logs, "reward": reward}
+        return build_battle_response(battle, logs=logs, reward=reward)
 
     # 2.2. Nếu Người chơi gục ngã do sát thương dội ngược (ví dụ Ấn Ký Phản Bội)
     if player["hp"] <= 0:
@@ -802,7 +832,7 @@ def process_player_action(battle_id: str, action: str) -> dict:
         battle["turn_count"] = turn_number
         logs.append(f'{player["name"]} đã bị hạ gục. {bot["name"]} chiến thắng!')
         sync_battle_status_effects(battle)
-        return {**battle, "logs": logs}
+        return build_battle_response(battle, logs=logs)
 
     # 2.5. Xử lý sát thương thiêu đốt (nếu Máy đang bị dính hiệu ứng từ Pháp sư)
     burn_result = apply_burn_effect(bot)
@@ -817,7 +847,7 @@ def process_player_action(battle_id: str, action: str) -> dict:
             battle["reward"] = reward
             logs.append(f'{bot["name"]} đã bị hạ gục. {player["name"]} chiến thắng!')
             sync_battle_status_effects(battle)
-            return {**battle, "logs": logs, "reward": reward}
+            return build_battle_response(battle, logs=logs, reward=reward)
 
     # 2.6. Xử lý sát thương thiêu đốt trên Người chơi (ví dụ nội tại Quỷ Lửa Nhỏ)
     player_burn_result = apply_burn_effect(player)
@@ -830,7 +860,7 @@ def process_player_action(battle_id: str, action: str) -> dict:
             battle["turn_count"] = turn_number
             logs.append(f'{player["name"]} đã bị hạ gục. {bot["name"]} chiến thắng!')
             sync_battle_status_effects(battle)
-            return {**battle, "logs": logs}
+            return build_battle_response(battle, logs=logs)
 
     # 3. Lượt Máy: áp dụng giảm 50% sát thương nếu người chơi đang phòng thủ
     damage_multiplier = (
@@ -850,7 +880,7 @@ def process_player_action(battle_id: str, action: str) -> dict:
     battle["turn"] = "player"
     battle["turn_count"] = turn_number
     sync_battle_status_effects(battle)
-    return {**battle, "logs": logs}
+    return build_battle_response(battle, logs=logs)
 
 
 def upgrade_battle_and_advance(
@@ -978,4 +1008,4 @@ def upgrade_battle_and_advance(
         logs.append(f'{player["name"]} đã nâng cấp Kỹ năng lên Lv.{player["skill_level"]}.')
     logs.append(f'Bước sang Màn {next_stage}! Đối thủ mới: {next_enemy["name"]}.')
 
-    return {**battle, "logs": logs}
+    return build_battle_response(battle, logs=logs)
