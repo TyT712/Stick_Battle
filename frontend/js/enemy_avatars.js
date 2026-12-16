@@ -1,4 +1,4 @@
-// SB-68 [FE-1]: Khởi tạo helper dựng SVG và 5 biến thể Quái thường nhóm Cận chiến/Phòng thủ
+// SB-68 [FE-1][FE-2]: Helper dựng SVG và đủ 10 biến thể Quái thường (Cận chiến/Phòng thủ & Tốc độ/Phép/Hiệu ứng)
 // Kích thước chuẩn 190x180, quay mặt sang trái (đối diện Người chơi)
 
 export const ENEMY_SVG_WIDTH = 190;
@@ -507,6 +507,396 @@ function buildAncientGolemSvg(idPrefix = "") {
     });
 }
 
+// 6. Ma Sói Hoang (feral_werewolf, #dc2626 - Cuồng công): Stickman người sói khom lao tới, bờm lông, đuôi xù & vuốt chém đỏ rực
+function buildFeralWerewolfSvg(idPrefix = "") {
+    const ids = createScopedIdHelper("feral_werewolf", idPrefix);
+
+    return createEnemySvg({
+        variant: "feral_werewolf",
+        ariaLabel: "Ma Sói Hoang",
+        defs: `
+        <radialGradient id="${ids.id("aura")}" cx="48%" cy="54%" r="48%">
+            <stop offset="0%" stop-color="#dc2626" stop-opacity="0.4" />
+            <stop offset="65%" stop-color="#7f1d1d" stop-opacity="0.14" />
+            <stop offset="100%" stop-color="#dc2626" stop-opacity="0" />
+        </radialGradient>
+        <linearGradient id="${ids.id("fur")}" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#451a1a" />
+            <stop offset="55%" stop-color="#271214" />
+            <stop offset="100%" stop-color="#110708" />
+        </linearGradient>
+        <linearGradient id="${ids.id("claw")}" x1="100%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#fca5a5" />
+            <stop offset="50%" stop-color="#dc2626" />
+            <stop offset="100%" stop-color="#7f1d1d" />
+        </linearGradient>
+        `,
+        body: `
+    <!-- Hào quang cuồng công & vệt cào đỏ rực phía trước -->
+    <circle cx="96" cy="96" r="76" fill="${ids.url("aura")}" />
+    <path d="M 38 42 Q 16 74 28 112" fill="none" stroke="#ef4444" stroke-width="2.4" stroke-opacity="0.7" stroke-linecap="round" />
+    <path d="M 28 54 Q 10 82 22 118" fill="none" stroke="#fca5a5" stroke-width="1.8" stroke-opacity="0.65" stroke-linecap="round" />
+
+    <!-- Đuôi sói xù dựng đứng phía sau -->
+    <path d="M 114 114 Q 154 110 172 78 Q 158 100 162 118 Q 140 128 116 124 Z"
+        fill="${ids.url("fur")}" stroke="#dc2626" stroke-width="1.8" stroke-linejoin="round" />
+
+    <!-- Bờm lông xù dọc sống lưng -->
+    <path d="M 96 66 L 116 58 L 112 74 L 130 76 L 116 90 L 126 104 L 106 110 Z"
+        fill="${ids.url("fur")}" stroke="#ef4444" stroke-width="1.6" stroke-linejoin="round" />
+
+    <!-- Thân Stickman chồm mạnh về bên trái -->
+    <line x1="88" y1="74" x2="108" y2="118" stroke="#fecaca" stroke-width="5.2" stroke-linecap="round" />
+    <polygon points="80,76 106,80 112,112 88,110" fill="${ids.url("fur")}" stroke="#dc2626" stroke-width="2" />
+
+    <!-- Đôi chân sói gập khớp bật nhảy -->
+    <polyline points="108,118 82,138 72,164" fill="none" stroke="#fecaca" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round" />
+    <polyline points="108,118 130,136 144,164" fill="none" stroke="#fecaca" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round" />
+    <line x1="72" y1="164" x2="60" y2="164" stroke="#dc2626" stroke-width="4.2" stroke-linecap="round" />
+    <line x1="144" y1="164" x2="134" y2="164" stroke="#dc2626" stroke-width="4.2" stroke-linecap="round" />
+
+    <!-- Tay sau vung vuốt giữ đà -->
+    <polyline points="96,84 126,96 140,86" fill="none" stroke="#fecaca" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M 140 86 L 154 76 M 140 86 L 156 88 M 140 86 L 150 98"
+        stroke="${ids.url("claw")}" stroke-width="2.4" stroke-linecap="round" />
+
+    <!-- Tay trước vồ mạnh sang trái với bộ vuốt sắc -->
+    <polyline points="88,80 62,92 44,82" fill="none" stroke="#fecaca" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M 44 82 L 18 68 M 44 82 L 14 82 M 44 82 L 22 98"
+        stroke="${ids.url("claw")}" stroke-width="3" stroke-linecap="round" />
+
+    <!-- Đầu Ma Sói quay trái: tai nhọn, mõm dài, răng nanh & mắt đỏ rực -->
+    <polygon points="88,42 98,18 106,42" fill="${ids.url("fur")}" stroke="#dc2626" stroke-width="1.8" stroke-linejoin="round" />
+    <polygon points="78,44 82,22 92,42" fill="${ids.url("fur")}" stroke="#ef4444" stroke-width="1.6" stroke-linejoin="round" />
+    <path d="M 104 54 C 104 38 78 36 72 48 L 54 56 L 60 66 L 76 66 L 70 72 L 96 72 C 104 68 104 62 104 54 Z"
+        fill="${ids.url("fur")}" stroke="#dc2626" stroke-width="2.4" stroke-linejoin="round" />
+    <!-- Răng nanh trắng & mắt đỏ cuồng nộ -->
+    <polygon points="62,64 66,70 69,64" fill="#f8fafc" />
+    <polygon points="70,64 74,69 77,64" fill="#f8fafc" />
+    <polygon points="74,48 86,52 76,56" fill="#fef08a" stroke="#ef4444" stroke-width="1" />
+    <circle cx="78" cy="52" r="1.8" fill="#dc2626" />
+
+    <!-- Tia lửa cuồng chiến -->
+    <circle cx="24" cy="46" r="2.5" fill="#ef4444" />
+    <circle cx="34" cy="116" r="2.2" fill="#fca5a5" />
+        `,
+    });
+}
+
+// 7. Pháp Sư Hắc Ám (dark_mage, #a855f7 - Pháp sư): Stickman áo choàng mũ trùm, trượng cầu năng lượng tím & vòng cổ ngữ
+function buildDarkMageSvg(idPrefix = "") {
+    const ids = createScopedIdHelper("dark_mage", idPrefix);
+
+    return createEnemySvg({
+        variant: "dark_mage",
+        ariaLabel: "Pháp Sư Hắc Ám",
+        defs: `
+        <radialGradient id="${ids.id("aura")}" cx="48%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#a855f7" stop-opacity="0.4" />
+            <stop offset="65%" stop-color="#581c87" stop-opacity="0.14" />
+            <stop offset="100%" stop-color="#a855f7" stop-opacity="0" />
+        </radialGradient>
+        <linearGradient id="${ids.id("robe")}" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#4c1d95" />
+            <stop offset="55%" stop-color="#2e1065" />
+            <stop offset="100%" stop-color="#0f0524" />
+        </linearGradient>
+        <radialGradient id="${ids.id("orb")}" cx="40%" cy="38%" r="60%">
+            <stop offset="0%" stop-color="#f5d0fe" />
+            <stop offset="45%" stop-color="#a855f7" />
+            <stop offset="100%" stop-color="#581c87" />
+        </radialGradient>
+        <linearGradient id="${ids.id("staff")}" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#c084fc" />
+            <stop offset="50%" stop-color="#4c1d95" />
+            <stop offset="100%" stop-color="#1e1b4b" />
+        </linearGradient>
+        `,
+        body: `
+    <!-- Hào quang phép thuật hắc ám & vòng ấn pháp sư -->
+    <circle cx="96" cy="92" r="76" fill="${ids.url("aura")}" />
+    <circle cx="48" cy="46" r="24" fill="none" stroke="#c084fc" stroke-width="1.3" stroke-dasharray="5 4" stroke-opacity="0.7" />
+
+    <!-- Tà áo choàng bay rộng về phía sau -->
+    <path d="M 102 68 Q 146 84 166 154 Q 134 146 116 158 Q 98 148 80 156 L 86 112 Z"
+        fill="${ids.url("robe")}" stroke="#a855f7" stroke-width="2" stroke-linejoin="round" />
+
+    <!-- Thân Stickman & Đai cổ ngữ tím -->
+    <line x1="104" y1="68" x2="104" y2="120" stroke="#f3e8ff" stroke-width="4.4" stroke-linecap="round" />
+    <path d="M 92 70 L 116 70 L 122 132 L 86 132 Z" fill="${ids.url("robe")}" stroke="#c084fc" stroke-width="1.8" />
+    <polygon points="104,80 110,92 104,104 98,92" fill="#a855f7" stroke="#f5d0fe" stroke-width="1.2" />
+
+    <!-- Đôi chân ẩn dưới tà áo choàng -->
+    <line x1="96" y1="132" x2="88" y2="164" stroke="#e9d5ff" stroke-width="4.2" stroke-linecap="round" />
+    <line x1="112" y1="132" x2="122" y2="164" stroke="#e9d5ff" stroke-width="4.2" stroke-linecap="round" />
+
+    <!-- Tay sau nâng quả cầu ma lực nhỏ -->
+    <polyline points="112,82 136,92 146,78" fill="none" stroke="#f3e8ff" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" />
+    <circle cx="150" cy="68" r="8" fill="${ids.url("orb")}" stroke="#f5d0fe" stroke-width="1.4" />
+
+    <!-- Tay trước vươn sang trái cầm Quyền trượng Hắc Ám -->
+    <line x1="98" y1="80" x2="54" y2="90" stroke="#f3e8ff" stroke-width="4.2" stroke-linecap="round" />
+
+    <!-- Quyền trượng & Ngọc hắc ám lơ lửng phía trên -->
+    <line x1="48" y1="164" x2="52" y2="62" stroke="${ids.url("staff")}" stroke-width="5.2" stroke-linecap="round" />
+    <path d="M 36 58 Q 34 32 52 24 Q 68 34 62 56 Q 52 66 36 58 Z"
+        fill="none" stroke="#c084fc" stroke-width="2.6" stroke-linejoin="round" />
+    <circle cx="48" cy="46" r="11" fill="${ids.url("orb")}" stroke="#fae8ff" stroke-width="1.6" />
+
+    <!-- Mũ trùm nhọn che nửa mặt & đôi mắt phép phát sáng -->
+    <path d="M 80 62 Q 82 26 112 20 Q 134 26 124 62 Z"
+        fill="${ids.url("robe")}" stroke="#a855f7" stroke-width="2.4" stroke-linejoin="round" />
+    <path d="M 84 38 L 128 16 L 120 42 Z" fill="#3b0764" stroke="#c084fc" stroke-width="1.6" stroke-linejoin="round" />
+    <ellipse cx="96" cy="52" rx="12" ry="13" fill="#090314" />
+    <polygon points="87,49 96,52 89,55" fill="#e879f9" />
+    <polygon points="99,50 106,52 100,55" fill="#c084fc" />
+
+    <!-- Hạt ma pháp lơ lửng -->
+    <circle cx="24" cy="34" r="2.6" fill="#e879f9" />
+    <circle cx="28" cy="70" r="2.2" fill="#c084fc" />
+    <circle cx="162" cy="54" r="2.2" fill="#a855f7" />
+        `,
+    });
+}
+
+// 8. Dơi Hút Máu (vampire_bat, #be123c - Hút máu): Sinh vật dơi sải cánh rộng lơ lửng, nanh đỏ & tinh cầu huyết
+function buildVampireBatSvg(idPrefix = "") {
+    const ids = createScopedIdHelper("vampire_bat", idPrefix);
+
+    return createEnemySvg({
+        variant: "vampire_bat",
+        ariaLabel: "Dơi Hút Máu",
+        defs: `
+        <radialGradient id="${ids.id("aura")}" cx="50%" cy="48%" r="48%">
+            <stop offset="0%" stop-color="#be123c" stop-opacity="0.44" />
+            <stop offset="65%" stop-color="#4c0519" stop-opacity="0.16" />
+            <stop offset="100%" stop-color="#be123c" stop-opacity="0" />
+        </radialGradient>
+        <linearGradient id="${ids.id("wing")}" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#9f1239" />
+            <stop offset="55%" stop-color="#4c0519" />
+            <stop offset="100%" stop-color="#190208" />
+        </linearGradient>
+        <radialGradient id="${ids.id("body")}" cx="42%" cy="36%" r="62%">
+            <stop offset="0%" stop-color="#4c0519" />
+            <stop offset="65%" stop-color="#27040e" />
+            <stop offset="100%" stop-color="#0f0105" />
+        </radialGradient>
+        <radialGradient id="${ids.id("blood")}" cx="40%" cy="35%" r="60%">
+            <stop offset="0%" stop-color="#fda4af" />
+            <stop offset="50%" stop-color="#e11d48" />
+            <stop offset="100%" stop-color="#881337" />
+        </radialGradient>
+        `,
+        body: `
+    <!-- Hào quang huyết sắc & bóng bay phía dưới -->
+    <circle cx="96" cy="86" r="76" fill="${ids.url("aura")}" />
+    <ellipse cx="96" cy="160" rx="46" ry="7" fill="#1f030a" fill-opacity="0.65" />
+
+    <!-- Cánh sau (cánh phải mở rộng lên cao) -->
+    <path d="M 106 76 Q 144 26 180 42 Q 166 64 174 86 Q 154 84 146 106 Q 130 94 114 108 Z"
+        fill="${ids.url("wing")}" stroke="#f43f5e" stroke-width="2" stroke-linejoin="round" />
+    <path d="M 108 80 L 172 46 M 112 86 L 166 82 M 112 94 L 144 100"
+        stroke="#fb7185" stroke-width="1.3" stroke-opacity="0.65" />
+
+    <!-- Cánh trước (cánh trái vươn tới che đòn, hướng về người chơi) -->
+    <path d="M 84 78 Q 48 24 10 48 Q 28 68 20 94 Q 40 90 48 112 Q 64 98 80 110 Z"
+        fill="${ids.url("wing")}" stroke="#fb7185" stroke-width="2.2" stroke-linejoin="round" />
+    <path d="M 82 82 L 18 52 M 78 88 L 26 88 M 78 96 L 50 104"
+        stroke="#fda4af" stroke-width="1.4" stroke-opacity="0.7" />
+
+    <!-- Thân dơi lông sẫm & móng chân sắc bám không trung -->
+    <ellipse cx="94" cy="96" rx="22" ry="28" fill="${ids.url("body")}" stroke="#e11d48" stroke-width="2.2" />
+    <path d="M 82 118 L 76 134 M 86 120 L 82 136 M 102 120 L 106 136 M 106 118 L 112 134"
+        stroke="#fda4af" stroke-width="2.2" stroke-linecap="round" />
+    <!-- Vệt lông ngực đỏ thẫm -->
+    <polygon points="92,82 100,96 92,110 84,96" fill="#881337" stroke="#fb7185" stroke-width="1.2" />
+
+    <!-- Đôi tai dơi lớn & Đầu hướng về bên trái -->
+    <polygon points="80,58 68,26 92,48" fill="#27040e" stroke="#f43f5e" stroke-width="2" stroke-linejoin="round" />
+    <polygon points="96,54 114,24 110,56" fill="#27040e" stroke="#e11d48" stroke-width="2" stroke-linejoin="round" />
+    <polygon points="81,52 74,34 88,48" fill="#9f1239" />
+    <polygon points="99,50 109,33 107,52" fill="#9f1239" />
+
+    <circle cx="90" cy="64" r="18" fill="${ids.url("body")}" stroke="#f43f5e" stroke-width="2.4" />
+    <!-- Mắt đỏ rực & cặp nanh trắng rỉ huyết -->
+    <polygon points="75,58 87,63 77,66" fill="#fef08a" stroke="#e11d48" stroke-width="1" />
+    <polygon points="93,60 103,63 94,66" fill="#fb7185" />
+    <path d="M 76 72 Q 86 78 96 72" fill="none" stroke="#fda4af" stroke-width="1.4" />
+    <polygon points="78,73 81,82 84,74" fill="#ffffff" />
+    <polygon points="89,74 92,82 95,73" fill="#ffffff" />
+
+    <!-- Giọt huyết & tinh cầu hút máu lơ lửng -->
+    <path d="M 36 122 Q 44 134 36 142 Q 28 134 36 122 Z" fill="${ids.url("blood")}" stroke="#fecdd3" stroke-width="1.1" />
+    <path d="M 152 114 Q 158 124 152 130 Q 146 124 152 114 Z" fill="${ids.url("blood")}" stroke="#fecdd3" stroke-width="1" />
+    <circle cx="54" cy="134" r="3" fill="#f43f5e" />
+    <circle cx="138" cy="128" r="2.4" fill="#fb7185" />
+        `,
+    });
+}
+
+// 9. Sát Thủ Bóng Đêm (shadow_assassin, #6366f1 - Sát thủ): Stickman dáng lướt thấp, khăn trùm chàm & song đoản kiếm ánh tím-chàm
+function buildShadowAssassinSvg(idPrefix = "") {
+    const ids = createScopedIdHelper("shadow_assassin", idPrefix);
+
+    return createEnemySvg({
+        variant: "shadow_assassin",
+        ariaLabel: "Sát Thủ Bóng Đêm",
+        defs: `
+        <radialGradient id="${ids.id("aura")}" cx="48%" cy="52%" r="48%">
+            <stop offset="0%" stop-color="#6366f1" stop-opacity="0.38" />
+            <stop offset="65%" stop-color="#312e81" stop-opacity="0.14" />
+            <stop offset="100%" stop-color="#6366f1" stop-opacity="0" />
+        </radialGradient>
+        <linearGradient id="${ids.id("scarf")}" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#6366f1" />
+            <stop offset="55%" stop-color="#312e81" />
+            <stop offset="100%" stop-color="#0f172a" stop-opacity="0.4" />
+        </linearGradient>
+        <linearGradient id="${ids.id("blade")}" x1="100%" y1="100%" x2="0%" y2="0%">
+            <stop offset="0%" stop-color="#312e81" />
+            <stop offset="55%" stop-color="#818cf8" />
+            <stop offset="100%" stop-color="#eef2ff" />
+        </linearGradient>
+        `,
+        body: `
+    <!-- Hào quang bóng đêm & dư ảnh tốc độ phía sau -->
+    <circle cx="96" cy="94" r="74" fill="${ids.url("aura")}" />
+    <path d="M 118 60 Q 150 56 176 46" fill="none" stroke="#6366f1" stroke-width="2.2" stroke-opacity="0.5" stroke-linecap="round" />
+    <path d="M 122 86 Q 156 84 180 78" fill="none" stroke="#818cf8" stroke-width="1.8" stroke-opacity="0.42" stroke-linecap="round" />
+
+    <!-- Dải khăn choàng sát thủ tung bay về phía phải -->
+    <path d="M 96 68 Q 134 62 174 56 Q 154 74 166 84 Q 132 82 100 84 Z"
+        fill="${ids.url("scarf")}" stroke="#818cf8" stroke-width="1.5" stroke-linejoin="round" />
+
+    <!-- Đoản kiếm sau cầm ngược hướng ra sau -->
+    <polygon points="124,100 166,118 158,124 120,108"
+        fill="${ids.url("blade")}" stroke="#e0e7ff" stroke-width="1.2" stroke-linejoin="round" />
+
+    <!-- Thân Stickman đổ người thấp lướt nhanh sang trái -->
+    <line x1="86" y1="74" x2="106" y2="120" stroke="#e0e7ff" stroke-width="4.6" stroke-linecap="round" />
+    <polygon points="80,76 102,78 108,112 90,110" fill="#111827" stroke="#6366f1" stroke-width="2" />
+    <line x1="82" y1="84" x2="104" y2="104" stroke="#818cf8" stroke-width="2" />
+
+    <!-- Đôi chân xoạc thấp tốc độ cao -->
+    <polyline points="106,120 74,142 58,164" fill="none" stroke="#e0e7ff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" />
+    <polyline points="106,120 128,142 146,164" fill="none" stroke="#e0e7ff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" />
+    <line x1="58" y1="164" x2="48" y2="164" stroke="#6366f1" stroke-width="4" stroke-linecap="round" />
+    <line x1="146" y1="164" x2="136" y2="164" stroke="#6366f1" stroke-width="4" stroke-linecap="round" />
+
+    <!-- Hai tay thủ thế ám sát -->
+    <polyline points="94,86 116,96 124,104" fill="none" stroke="#e0e7ff" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" />
+    <polyline points="86,80 60,90 46,84" fill="none" stroke="#e0e7ff" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" />
+
+    <!-- Đoản kiếm trước phóng tia chí mạng sang trái -->
+    <polygon points="46,84 10,66 18,80 48,92"
+        fill="${ids.url("blade")}" stroke="#ffffff" stroke-width="1.3" stroke-linejoin="round" />
+    <line x1="43" y1="78" x2="50" y2="94" stroke="#a5b4fc" stroke-width="3.5" stroke-linecap="round" />
+    <!-- Dấu sao lóe sáng chí mạng ở mũi kiếm -->
+    <path d="M 12 66 L 6 66 M 12 66 L 18 66 M 12 66 L 12 60 M 12 66 L 12 72"
+        stroke="#e0e7ff" stroke-width="1.8" stroke-linecap="round" />
+
+    <!-- Mũ trùm sát thủ & mặt nạ che nửa dưới, mắt chàm lạnh lùng -->
+    <path d="M 68 58 C 68 38 104 36 106 56 L 100 72 L 74 70 Z"
+        fill="#0f172a" stroke="#6366f1" stroke-width="2.6" stroke-linejoin="round" />
+    <path d="M 70 59 Q 86 65 102 58 L 98 70 Q 86 74 74 70 Z" fill="#1e1b4b" stroke="#818cf8" stroke-width="1.2" />
+    <polygon points="73,50 85,54 75,57" fill="#a5b4fc" />
+    <line x1="72" y1="49" x2="86" y2="53" stroke="#6366f1" stroke-width="1.4" />
+
+    <!-- Đốm bóng đêm -->
+    <circle cx="28" cy="100" r="2.4" fill="#818cf8" />
+    <circle cx="158" cy="102" r="2.2" fill="#6366f1" />
+        `,
+    });
+}
+
+// 10. Quỷ Lửa Nhỏ (flame_imp, #f97316 - Hiệu ứng): Tiểu yêu lửa thân rực cháy, cánh dơi lửa, đuôi nhọn & cầu lửa thiêu đốt
+function buildFlameImpSvg(idPrefix = "") {
+    const ids = createScopedIdHelper("flame_imp", idPrefix);
+
+    return createEnemySvg({
+        variant: "flame_imp",
+        ariaLabel: "Quỷ Lửa Nhỏ",
+        defs: `
+        <radialGradient id="${ids.id("aura")}" cx="48%" cy="54%" r="50%">
+            <stop offset="0%" stop-color="#f97316" stop-opacity="0.44" />
+            <stop offset="65%" stop-color="#9a3412" stop-opacity="0.16" />
+            <stop offset="100%" stop-color="#f97316" stop-opacity="0" />
+        </radialGradient>
+        <linearGradient id="${ids.id("body")}" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#fb923c" />
+            <stop offset="50%" stop-color="#ea580c" />
+            <stop offset="100%" stop-color="#7c2d12" />
+        </linearGradient>
+        <linearGradient id="${ids.id("flame")}" x1="50%" y1="100%" x2="50%" y2="0%">
+            <stop offset="0%" stop-color="#dc2626" />
+            <stop offset="55%" stop-color="#f97316" />
+            <stop offset="100%" stop-color="#fef08a" />
+        </linearGradient>
+        <radialGradient id="${ids.id("fireball")}" cx="42%" cy="40%" r="58%">
+            <stop offset="0%" stop-color="#fef9c3" />
+            <stop offset="45%" stop-color="#f97316" />
+            <stop offset="100%" stop-color="#b91c1c" />
+        </radialGradient>
+        `,
+        body: `
+    <!-- Hào quang lửa nóng & bóng dưới đất -->
+    <circle cx="94" cy="96" r="76" fill="${ids.url("aura")}" />
+    <ellipse cx="98" cy="162" rx="40" ry="7" fill="#431407" fill-opacity="0.65" />
+
+    <!-- Đuôi quỷ uốn cong đầu nhọn bốc lửa -->
+    <path d="M 116 122 Q 152 128 160 100 Q 162 84 150 82"
+        fill="none" stroke="#ea580c" stroke-width="4.2" stroke-linecap="round" />
+    <polygon points="148,74 162,76 154,90 144,84" fill="${ids.url("flame")}" stroke="#fde047" stroke-width="1.2" />
+
+    <!-- Đôi cánh dơi lửa nhỏ sau lưng -->
+    <path d="M 114 86 Q 146 56 168 68 Q 156 82 162 96 Q 144 94 134 106 Q 124 98 114 102 Z"
+        fill="${ids.url("flame")}" stroke="#fed7aa" stroke-width="1.6" stroke-linejoin="round" />
+    <path d="M 88 86 Q 66 56 48 64 Q 60 76 58 88 Q 72 88 82 96 Z"
+        fill="#9a3412" stroke="#fb923c" stroke-width="1.5" stroke-linejoin="round" />
+
+    <!-- Đôi chân nhỏ bật nhảy tinh nghịch -->
+    <polyline points="92,126 80,144 74,158" fill="none" stroke="#fb923c" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" />
+    <polyline points="106,126 118,142 126,156" fill="none" stroke="#fb923c" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" />
+    <line x1="74" y1="158" x2="64" y2="158" stroke="#fef08a" stroke-width="3.6" stroke-linecap="round" />
+    <line x1="126" y1="156" x2="117" y2="158" stroke="#fef08a" stroke-width="3.6" stroke-linecap="round" />
+
+    <!-- Thân tiểu yêu lửa gọn chắc & lõi bụng rực sáng -->
+    <path d="M 78 82 C 74 102 80 128 98 130 C 116 128 122 102 116 82 Z"
+        fill="${ids.url("body")}" stroke="#fed7aa" stroke-width="2.2" stroke-linejoin="round" />
+    <ellipse cx="96" cy="106" rx="10" ry="13" fill="#fdba74" fill-opacity="0.45" />
+
+    <!-- Tay sau giơ vuốt & tay trước tung Cầu Lửa sang trái -->
+    <polyline points="114,90 132,102 138,94" fill="none" stroke="#fb923c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+    <polyline points="82,90 60,96 48,88" fill="none" stroke="#fb923c" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" />
+
+    <!-- Cầu lửa thiêu đốt đang cháy rực bên tay trái -->
+    <path d="M 18 86 Q 16 62 34 56 Q 38 68 48 64 Q 54 78 46 94 Q 32 102 18 86 Z"
+        fill="${ids.url("flame")}" stroke="#fef08a" stroke-width="1.4" />
+    <circle cx="34" cy="82" r="11" fill="${ids.url("fireball")}" stroke="#fef9c3" stroke-width="1.4" />
+
+    <!-- Mào lửa đỉnh đầu, sừng quỷ cong & Đầu Quỷ Lửa Nhỏ quay trái -->
+    <path d="M 88 46 Q 94 18 106 34 Q 114 22 116 48 Z"
+        fill="${ids.url("flame")}" stroke="#fef08a" stroke-width="1.4" stroke-linejoin="round" />
+    <path d="M 84 52 Q 70 30 60 38 Q 72 42 80 56 Z" fill="#dc2626" stroke="#fed7aa" stroke-width="1.3" />
+    <path d="M 108 50 Q 124 28 134 38 Q 122 42 112 56 Z" fill="#dc2626" stroke="#fed7aa" stroke-width="1.3" />
+
+    <circle cx="96" cy="64" r="19" fill="${ids.url("body")}" stroke="#fdba74" stroke-width="2.4" />
+    <!-- Đôi mắt vàng rực tinh quái & nụ cười răng nhọn -->
+    <polygon points="80,58 92,63 82,66" fill="#fef08a" stroke="#9a3412" stroke-width="0.9" />
+    <polygon points="97,60 107,63 98,66" fill="#fef08a" stroke="#9a3412" stroke-width="0.9" />
+    <path d="M 80 72 Q 90 79 102 72" fill="none" stroke="#431407" stroke-width="2" stroke-linecap="round" />
+    <polygon points="84,73 86,78 89,74" fill="#fef9c3" />
+    <polygon points="94,74 96,78 99,73" fill="#fef9c3" />
+
+    <!-- Tàn lửa bay xung quanh -->
+    <circle cx="20" cy="48" r="2.6" fill="#fef08a" />
+    <circle cx="46" cy="44" r="2.2" fill="#f97316" />
+    <circle cx="152" cy="48" r="2.4" fill="#fb923c" />
+        `,
+    });
+}
+
 export const DEFAULT_NORMAL_ENEMY_AVATAR_SVG = buildDefaultEnemyAvatarSvg();
 
 export const ENEMY_AVATAR_BUILDERS = {
@@ -515,6 +905,11 @@ export const ENEMY_AVATAR_BUILDERS = {
     skeleton_swordsman: buildSkeletonSwordsmanSvg,
     iron_knight: buildIronKnightSvg,
     ancient_golem: buildAncientGolemSvg,
+    feral_werewolf: buildFeralWerewolfSvg,
+    dark_mage: buildDarkMageSvg,
+    vampire_bat: buildVampireBatSvg,
+    shadow_assassin: buildShadowAssassinSvg,
+    flame_imp: buildFlameImpSvg,
 };
 
 export const ENEMY_AVATARS = Object.freeze(
