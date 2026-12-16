@@ -1,4 +1,4 @@
-// SB-70 [FE-1]: Tạo hình SVG toàn thân (190x180, quay mặt sang trái) cho các Boss Đại Tội
+// SB-70 [FE-1][FE-2]: Tạo hình SVG toàn thân (190x180, quay mặt sang trái) cho đủ 7 Boss Đại Tội
 
 export const DEFAULT_ENEMY_AVATAR_SVG = `
 <svg width="190" height="180" viewBox="0 0 190 180" xmlns="http://www.w3.org/2000/svg" aria-label="Quái mặc định">
@@ -306,11 +306,215 @@ const ENVY_AVATAR_SVG = `
 </svg>
 `.trim();
 
+// 5. Ham Ăn (Gluttony - Gorgonath, #F97316 + tím đậm): Hàm quái tím đậm khổng lồ, hào quang & axit cam cháy
+const GLUTTONY_AVATAR_SVG = `
+<svg width="190" height="180" viewBox="0 0 190 180" xmlns="http://www.w3.org/2000/svg" aria-label="Gorgonath - Đại Tội Phàm Ăn">
+    <defs>
+        <radialGradient id="gluttonyAura" cx="48%" cy="52%" r="50%">
+            <stop offset="0%" stop-color="#F97316" stop-opacity="0.38" />
+            <stop offset="55%" stop-color="#581C87" stop-opacity="0.22" />
+            <stop offset="100%" stop-color="#F97316" stop-opacity="0" />
+        </radialGradient>
+        <linearGradient id="gluttonyJaw" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#9333EA" />
+            <stop offset="55%" stop-color="#581C87" />
+            <stop offset="100%" stop-color="#2E1065" />
+        </linearGradient>
+        <radialGradient id="gluttonyMawCore" cx="35%" cy="50%" r="60%">
+            <stop offset="0%" stop-color="#FDBA74" />
+            <stop offset="50%" stop-color="#F97316" />
+            <stop offset="100%" stop-color="#3B0764" />
+        </radialGradient>
+        <linearGradient id="gluttonyBody" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#4C1D95" />
+            <stop offset="100%" stop-color="#1E0B36" />
+        </linearGradient>
+    </defs>
+
+    <!-- Hào quang cam cháy & tím đậm -->
+    <circle cx="94" cy="92" r="78" fill="url(#gluttonyAura)" />
+
+    <!-- Thân hình Stickman đô con khom về bên trái -->
+    <path d="M 94 64 Q 146 66 154 112 Q 146 138 104 134 Q 82 130 86 92 Z"
+        fill="url(#gluttonyBody)" stroke="#9333EA" stroke-width="2.5" />
+    <!-- Gai sống lưng tím đậm -->
+    <polygon points="134,70 152,58 144,80" fill="#7E22CE" stroke="#F97316" stroke-width="1.2" />
+    <polygon points="148,88 168,82 154,102" fill="#7E22CE" stroke="#F97316" stroke-width="1.2" />
+
+    <!-- Đôi chân trụ nặng nề -->
+    <polyline points="104,130 86,148 76,166" fill="none" stroke="#EDE9FE" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
+    <polyline points="128,130 140,148 152,166" fill="none" stroke="#EDE9FE" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
+
+    <!-- Tay sau vung vuốt tím đậm -->
+    <polyline points="126,88 156,104 148,124" fill="none" stroke="#EDE9FE" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" />
+
+    <!-- Hàm quái tím đậm khổng lồ mở rộng phía trước (bên trái) -->
+    <ellipse cx="52" cy="96" rx="28" ry="22" fill="url(#gluttonyMawCore)" opacity="0.9" />
+    <!-- Hàm trên tím đậm -->
+    <path d="M 92 78 Q 52 54 14 78 Q 48 82 88 92 Z"
+        fill="url(#gluttonyJaw)" stroke="#C084FC" stroke-width="2" stroke-linejoin="round" />
+    <!-- Hàm dưới tím đậm -->
+    <path d="M 90 112 Q 50 136 16 114 Q 50 110 88 102 Z"
+        fill="url(#gluttonyJaw)" stroke="#C084FC" stroke-width="2" stroke-linejoin="round" />
+    <!-- Hàng răng nanh sắc nhọn trên & dưới -->
+    <polygon points="22,78 28,92 34,79" fill="#FEF3C7" stroke="#F97316" stroke-width="0.8" />
+    <polygon points="38,80 44,94 50,82" fill="#FEF3C7" stroke="#F97316" stroke-width="0.8" />
+    <polygon points="56,83 61,95 66,85" fill="#FEF3C7" stroke="#F97316" stroke-width="0.8" />
+    <polygon points="24,114 31,100 37,113" fill="#FEF3C7" stroke="#F97316" stroke-width="0.8" />
+    <polygon points="42,111 48,98 54,110" fill="#FEF3C7" stroke="#F97316" stroke-width="0.8" />
+    <polygon points="60,108 65,97 70,106" fill="#FEF3C7" stroke="#F97316" stroke-width="0.8" />
+
+    <!-- Đầu Stickman phía trên hàm quái -->
+    <circle cx="106" cy="52" r="18" fill="#1E0836" stroke="#A855F7" stroke-width="3.2" />
+    <polygon points="92,48 104,51 94,55" fill="#F97316" />
+    <circle cx="96" cy="51" r="2" fill="#FEF08A" />
+
+    <!-- Giọt axit & tia năng lượng cam cháy rơi quanh hàm quái -->
+    <path d="M 30 128 Q 27 136 30 140 Q 33 136 30 128 Z" fill="#F97316" />
+    <path d="M 52 134 Q 49 144 52 148 Q 55 144 52 134 Z" fill="#FB923C" />
+    <circle cx="16" cy="96" r="2.6" fill="#FDBA74" />
+    <circle cx="72" cy="54" r="2.4" fill="#F97316" />
+</svg>
+`.trim();
+
+// 6. Sắc Dục (Lust - Lilithra, #EC4899): Hào quang hồng cánh sen nhiều lớp, cánh mộng mị & dải năng lượng hồng tím
+const LUST_AVATAR_SVG = `
+<svg width="190" height="180" viewBox="0 0 190 180" xmlns="http://www.w3.org/2000/svg" aria-label="Lilithra - Đại Tội Dục Vọng">
+    <defs>
+        <radialGradient id="lustLotusAura" cx="52%" cy="48%" r="52%">
+            <stop offset="0%" stop-color="#F472B6" stop-opacity="0.5" />
+            <stop offset="50%" stop-color="#EC4899" stop-opacity="0.24" />
+            <stop offset="100%" stop-color="#EC4899" stop-opacity="0" />
+        </radialGradient>
+        <linearGradient id="lustWing" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#F472B6" />
+            <stop offset="55%" stop-color="#BE185D" />
+            <stop offset="100%" stop-color="#4A044E" />
+        </linearGradient>
+        <linearGradient id="lustRibbon" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#FBCFE8" />
+            <stop offset="50%" stop-color="#EC4899" />
+            <stop offset="100%" stop-color="#9D174D" />
+        </linearGradient>
+    </defs>
+
+    <!-- Hào quang hồng cánh sen nhiều lớp tỏa sáng -->
+    <circle cx="98" cy="86" r="80" fill="url(#lustLotusAura)" />
+    <circle cx="98" cy="84" r="56" fill="none" stroke="#F472B6" stroke-width="1.6" stroke-opacity="0.6" stroke-dasharray="10 5" />
+    <circle cx="98" cy="84" r="42" fill="none" stroke="#EC4899" stroke-width="1.2" stroke-opacity="0.55" />
+
+    <!-- Đôi cánh mộng mị hồng cánh sen -->
+    <path d="M 102 74 Q 146 30 176 58 Q 162 84 140 90 Q 164 102 154 128 Q 124 124 104 98 Z"
+        fill="url(#lustWing)" stroke="#F9A8D4" stroke-width="1.8" opacity="0.92" />
+    <path d="M 96 74 Q 68 38 46 58 Q 58 76 74 84 Q 58 94 64 112 Q 82 108 94 94 Z"
+        fill="url(#lustWing)" stroke="#F9A8D4" stroke-width="1.4" opacity="0.55" />
+
+    <!-- Dải lụa / năng lượng hồng cánh sen uốn lượn phía trước -->
+    <path d="M 68 82 Q 42 54 18 76 Q 4 92 26 108 Q 48 122 34 146"
+        fill="none" stroke="url(#lustRibbon)" stroke-width="3.6" stroke-linecap="round" />
+    <!-- Ấn ký hình trái tim / tinh thể hồng phát sáng ở đầu dải năng lượng -->
+    <path d="M 22 76 C 17 70 10 75 16 82 L 22 88 L 28 82 C 34 75 27 70 22 76 Z"
+        fill="#F472B6" stroke="#FCE7F3" stroke-width="1.2" />
+
+    <!-- Dáng Stickman uyển chuyển hơi lơ lửng -->
+    <path d="M 100 66 Q 94 92 102 116" fill="none" stroke="#FDF2F8" stroke-width="4.4" stroke-linecap="round" />
+    <polygon points="90,70 110,70 104,104 94,104" fill="#3B0726" stroke="#EC4899" stroke-width="2" />
+
+    <!-- Đôi chân lơ lửng thanh thoát -->
+    <polyline points="102,116 86,142 94,162" fill="none" stroke="#FDF2F8" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" />
+    <polyline points="102,116 118,138 112,158" fill="none" stroke="#FDF2F8" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" />
+
+    <!-- Hai tay điều khiển dải năng lượng hồng -->
+    <polyline points="98,76 78,86 66,80" fill="none" stroke="#FDF2F8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+    <polyline points="100,76 122,92 132,84" fill="none" stroke="#FDF2F8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+
+    <!-- Đầu Stickman & Sừng thanh mảnh -->
+    <path d="M 88 38 Q 80 20 92 18 Q 88 26 94 36 Z" fill="#EC4899" />
+    <path d="M 110 38 Q 120 20 108 18 Q 112 26 104 36 Z" fill="#EC4899" />
+    <circle cx="99" cy="50" r="17" fill="#2A061C" stroke="#EC4899" stroke-width="3" />
+    <polygon points="86,48 96,50 88,54" fill="#F9A8D4" />
+
+    <!-- Cánh hoa / hạt sáng hồng cánh sen -->
+    <circle cx="46" cy="40" r="3" fill="#F472B6" />
+    <circle cx="158" cy="36" r="2.6" fill="#FBCFE8" />
+    <circle cx="144" cy="144" r="2.8" fill="#EC4899" />
+</svg>
+`.trim();
+
+// 7. Lười Biếng (Sloth - Somnior, #6366F1): Khiên nặng xanh chàm to bản phía trước, áo choàng tím than & trăng khuyết
+const SLOTH_AVATAR_SVG = `
+<svg width="190" height="180" viewBox="0 0 190 180" xmlns="http://www.w3.org/2000/svg" aria-label="Somnior - Đại Tội Lười Biếng">
+    <defs>
+        <radialGradient id="slothAura" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#6366F1" stop-opacity="0.38" />
+            <stop offset="65%" stop-color="#312E81" stop-opacity="0.16" />
+            <stop offset="100%" stop-color="#6366F1" stop-opacity="0" />
+        </radialGradient>
+        <linearGradient id="slothShieldFace" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#6366F1" />
+            <stop offset="50%" stop-color="#312E81" />
+            <stop offset="100%" stop-color="#1E1B4B" />
+        </linearGradient>
+        <linearGradient id="slothCloak" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#3730A3" />
+            <stop offset="100%" stop-color="#0F172A" />
+        </linearGradient>
+    </defs>
+
+    <!-- Hào quang xanh chàm / tím than trầm tĩnh -->
+    <circle cx="96" cy="92" r="78" fill="url(#slothAura)" />
+
+    <!-- Áo choàng dài tím than nặng nề -->
+    <path d="M 104 66 Q 152 76 168 158 Q 134 156 96 158 L 96 110 Z"
+        fill="url(#slothCloak)" stroke="#6366F1" stroke-width="2" />
+
+    <!-- Thân Stickman đứng vững chắc phía sau khiên -->
+    <line x1="112" y1="68" x2="112" y2="122" stroke="#E0E7FF" stroke-width="5.2" stroke-linecap="round" />
+    <rect x="98" y="70" width="28" height="42" rx="6" fill="#1E1B4B" stroke="#6366F1" stroke-width="2" />
+
+    <!-- Đôi chân đứng chậm rãi, chắc nịch -->
+    <line x1="106" y1="122" x2="96" y2="165" stroke="#E0E7FF" stroke-width="5" stroke-linecap="round" />
+    <line x1="120" y1="122" x2="132" y2="165" stroke="#E0E7FF" stroke-width="5" stroke-linecap="round" />
+
+    <!-- Tay sau buông thõng lười biếng -->
+    <line x1="124" y1="80" x2="142" y2="116" stroke="#E0E7FF" stroke-width="4.4" stroke-linecap="round" />
+
+    <!-- Đầu Stickman với mũ trùm & ánh mắt lim dim xanh chàm -->
+    <circle cx="112" cy="48" r="18" fill="#13112E" stroke="#6366F1" stroke-width="3.2" />
+    <path d="M 92 44 Q 112 18 134 44 Q 114 34 92 44 Z" fill="#312E81" stroke="#818CF8" stroke-width="1.4" />
+    <line x1="98" y1="49" x2="108" y2="50" stroke="#A5B4FC" stroke-width="2.6" stroke-linecap="round" />
+
+    <!-- Tay trước đỡ Khiên nặng xanh chàm -->
+    <line x1="104" y1="82" x2="72" y2="96" stroke="#E0E7FF" stroke-width="4.8" stroke-linecap="round" />
+
+    <!-- Khiên nặng xanh chàm to bản án ngữ phía trước (bên trái) -->
+    <path d="M 26 44 L 84 44 L 80 124 Q 55 154 30 124 Z"
+        fill="url(#slothShieldFace)" stroke="#A5B4FC" stroke-width="3" stroke-linejoin="round" />
+    <!-- Khung gia cố bên trong khiên -->
+    <path d="M 35 53 L 75 53 L 72 119 Q 55 142 38 119 Z"
+        fill="none" stroke="#818CF8" stroke-width="1.5" stroke-opacity="0.75" />
+    <!-- Đinh tán góc khiên -->
+    <circle cx="34" cy="52" r="2.2" fill="#C7D2FE" />
+    <circle cx="76" cy="52" r="2.2" fill="#C7D2FE" />
+    <!-- Biểu tượng Trăng Khuyết giấc ngủ trên mặt khiên -->
+    <path d="M 60 74 A 15 15 0 1 0 60 106 A 11 11 0 1 1 60 74 Z"
+        fill="#C7D2FE" stroke="#6366F1" stroke-width="1" />
+
+    <!-- Hạt sáng trôi chậm (giấc ngủ) -->
+    <circle cx="146" cy="34" r="2.4" fill="#818CF8" />
+    <circle cx="160" cy="48" r="1.8" fill="#A5B4FC" />
+    <circle cx="16" cy="86" r="2.2" fill="#6366F1" />
+</svg>
+`.trim();
+
 export const BOSS_AVATARS = {
     pride: PRIDE_AVATAR_SVG,
     wrath: WRATH_AVATAR_SVG,
     greed: GREED_AVATAR_SVG,
     envy: ENVY_AVATAR_SVG,
+    gluttony: GLUTTONY_AVATAR_SVG,
+    lust: LUST_AVATAR_SVG,
+    sloth: SLOTH_AVATAR_SVG,
 };
 
 export const BOSS_AVATAR_VARIANTS = {
@@ -318,6 +522,9 @@ export const BOSS_AVATAR_VARIANTS = {
     boss_wrath_malakor: "wrath",
     boss_greed_avalon: "greed",
     boss_envy_nvidia: "envy",
+    boss_gluttony_gorgonath: "gluttony",
+    boss_lust_lilithra: "lust",
+    boss_sloth_somnior: "sloth",
 };
 
 /**
