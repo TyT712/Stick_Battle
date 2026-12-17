@@ -1378,3 +1378,130 @@ dialog::backdrop {
     font-size: 1.15rem;
     margin-left: 4px;
 }
+
+/*
+9. ĐIỀU KHIỂN ÂM THANH: NÚT TẮT/BẬT TIẾNG & THANH ÂM LƯỢNG (SB-67 [FE-4])
+   */
+.audio-controls {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 14px 5px 5px;
+    border: 1px solid rgba(0, 210, 255, 0.45);
+    border-radius: 999px;
+    background: linear-gradient(135deg, rgba(22, 24, 58, 0.94), rgba(8, 10, 28, 0.94));
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55), 0 0 14px rgba(0, 210, 255, 0.18);
+}
+
+.audio-mute-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid rgba(0, 242, 254, 0.5);
+    border-radius: 50%;
+    background: rgba(0, 242, 254, 0.1);
+    color: #00f2fe;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.audio-mute-button:hover {
+    background: rgba(0, 242, 254, 0.22);
+}
+
+.audio-mute-button:focus-visible,
+.audio-volume-slider:focus-visible {
+    outline: 2px solid #ffeaa7;
+    outline-offset: 2px;
+}
+
+/* Đang tắt tiếng: nút đổi sang màu hồng và hiện dấu X thay cho sóng âm */
+.audio-mute-button[aria-pressed="true"] {
+    border-color: rgba(255, 71, 126, 0.7);
+    background: rgba(255, 71, 126, 0.16);
+    color: #ff79a8;
+}
+
+.audio-mute-button[aria-pressed="true"]:hover {
+    background: rgba(255, 71, 126, 0.28);
+}
+
+.audio-icon {
+    width: 22px;
+    height: 22px;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.audio-icon-speaker {
+    fill: currentColor;
+}
+
+.audio-icon-cross {
+    display: none;
+}
+
+.audio-mute-button[aria-pressed="true"] .audio-icon-waves {
+    display: none;
+}
+
+.audio-mute-button[aria-pressed="true"] .audio-icon-cross {
+    display: inline;
+}
+
+.audio-volume-slider {
+    width: 110px;
+    height: 20px;
+    margin: 0;
+    cursor: pointer;
+    accent-color: #00f2fe;
+    color-scheme: dark;
+}
+
+.audio-volume-value {
+    min-width: 40px;
+    text-align: right;
+    font-size: 0.8rem;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    font-variant-numeric: tabular-nums;
+    color: #d0d8ff;
+}
+
+/* Đang tắt tiếng: làm mờ thanh âm lượng và số phần trăm */
+.audio-controls:has(.audio-mute-button[aria-pressed="true"]) .audio-volume-slider,
+.audio-controls:has(.audio-mute-button[aria-pressed="true"]) .audio-volume-value {
+    opacity: 0.45;
+}
+
+@media (max-width: 760px) {
+    .audio-controls {
+        top: 8px;
+        left: 8px;
+        padding-right: 10px;
+    }
+
+    .audio-volume-slider {
+        width: 76px;
+    }
+
+    .audio-volume-value {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .audio-mute-button {
+        transition: none;
+    }
+}
