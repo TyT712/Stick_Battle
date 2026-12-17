@@ -1,0 +1,321 @@
+/*
+ * SB-68 [FE-3]: Bảng màu phát sáng, viền sân đấu phe địch và nhãn archetype
+ * theo theme_color của từng loại trong 10 Quái thường (backend/data/normal_enemies.json).
+ */
+
+/* --------------------------------------------------------------------------
+ * 1. Biến màu mặc định & hỗ trợ ghi đè động qua inline --enemy-theme-color
+ * -------------------------------------------------------------------------- */
+.enemy-themed,
+[data-enemy-variant],
+.enemy-hud.has-enemy-theme,
+.battle-arena.has-enemy-theme,
+.bot-box.has-enemy-theme,
+.monster-avatar.has-enemy-theme,
+.enemy-archetype-badge,
+.enemy-passive-desc {
+    --enemy-theme-color: #ff477e;
+    --enemy-theme-text: #ffe4ec;
+    --enemy-theme-soft: color-mix(in srgb, var(--enemy-theme-color) 18%, transparent);
+    --enemy-theme-surface: color-mix(in srgb, var(--enemy-theme-color) 12%, rgba(10, 12, 28, 0.92));
+    --enemy-theme-border: color-mix(in srgb, var(--enemy-theme-color) 62%, rgba(255, 255, 255, 0.14));
+    --enemy-theme-glow: color-mix(in srgb, var(--enemy-theme-color) 46%, transparent);
+    --enemy-theme-glow-strong: color-mix(in srgb, var(--enemy-theme-color) 72%, transparent);
+    --enemy-theme-badge-bg: color-mix(in srgb, var(--enemy-theme-color) 24%, rgba(10, 12, 28, 0.9));
+    --enemy-theme-badge-border: color-mix(in srgb, var(--enemy-theme-color) 74%, rgba(255, 255, 255, 0.2));
+}
+
+/* --------------------------------------------------------------------------
+ * 2. Bảng màu theo theme_color cho đủ 10 Quái thường
+ *    Hỗ trợ đồng thời attribute [data-enemy-variant="..."] và class .enemy-theme-*
+ * -------------------------------------------------------------------------- */
+
+/* 1. Slime Bóng Tối — Đỡ đòn (#7c3aed) */
+[data-enemy-variant="shadow_slime"],
+.enemy-theme-shadow_slime {
+    --enemy-theme-color: #7c3aed;
+    --enemy-theme-text: #ddd6fe;
+}
+
+/* 2. Goblin Đạo Tặc — Đột kích (#22c55e) */
+[data-enemy-variant="goblin_rogue"],
+.enemy-theme-goblin_rogue {
+    --enemy-theme-color: #22c55e;
+    --enemy-theme-text: #bbf7d0;
+}
+
+/* 3. Bộ Xương Kiếm Sĩ — Cân bằng (#cbd5e1) */
+[data-enemy-variant="skeleton_swordsman"],
+.enemy-theme-skeleton_swordsman {
+    --enemy-theme-color: #cbd5e1;
+    --enemy-theme-text: #f8fafc;
+}
+
+/* 4. Kỵ Sĩ Giáp Sắt — Phòng thủ (#64748b) */
+[data-enemy-variant="iron_knight"],
+.enemy-theme-iron_knight {
+    --enemy-theme-color: #64748b;
+    --enemy-theme-text: #e2e8f0;
+}
+
+/* 5. Golem Đá Cổ — Giáp nặng (#b45309) */
+[data-enemy-variant="ancient_golem"],
+.enemy-theme-ancient_golem {
+    --enemy-theme-color: #b45309;
+    --enemy-theme-text: #fde68a;
+}
+
+/* 6. Ma Sói Hoang — Cuồng công (#dc2626) */
+[data-enemy-variant="feral_werewolf"],
+.enemy-theme-feral_werewolf {
+    --enemy-theme-color: #dc2626;
+    --enemy-theme-text: #fecaca;
+}
+
+/* 7. Pháp Sư Hắc Ám — Pháp sư (#a855f7) */
+[data-enemy-variant="dark_mage"],
+.enemy-theme-dark_mage {
+    --enemy-theme-color: #a855f7;
+    --enemy-theme-text: #f3e8ff;
+}
+
+/* 8. Dơi Hút Máu — Hút máu (#be123c) */
+[data-enemy-variant="vampire_bat"],
+.enemy-theme-vampire_bat {
+    --enemy-theme-color: #be123c;
+    --enemy-theme-text: #fecdd3;
+}
+
+/* 9. Sát Thủ Bóng Đêm — Sát thủ (#6366f1) */
+[data-enemy-variant="shadow_assassin"],
+.enemy-theme-shadow_assassin {
+    --enemy-theme-color: #6366f1;
+    --enemy-theme-text: #e0e7ff;
+}
+
+/* 10. Quỷ Lửa Nhỏ — Hiệu ứng (#f97316) */
+[data-enemy-variant="flame_imp"],
+.enemy-theme-flame_imp {
+    --enemy-theme-color: #f97316;
+    --enemy-theme-text: #fed7aa;
+}
+
+/* --------------------------------------------------------------------------
+ * 3. Hào quang nền & viền sân đấu phe địch (#battle-arena & .bot-box)
+ * -------------------------------------------------------------------------- */
+.battle-arena.has-enemy-theme:not(.is-boss-arena),
+.battle-arena[data-enemy-variant]:not(.is-boss-arena) {
+    background:
+        radial-gradient(circle at 20% 75%, rgba(0, 210, 255, 0.28) 0%, transparent 48%),
+        radial-gradient(circle at 80% 72%, var(--enemy-theme-glow) 0%, transparent 52%),
+        linear-gradient(135deg, #0c2442 0%, #1d1642 52%, color-mix(in srgb, var(--enemy-theme-color) 24%, #150e28) 100%);
+    border-right-color: var(--enemy-theme-border);
+    box-shadow:
+        inset 0 0 40px rgba(0, 0, 0, 0.65),
+        inset -28px 0 44px -26px var(--enemy-theme-glow),
+        0 8px 25px rgba(0, 0, 0, 0.4),
+        6px 0 24px -10px var(--enemy-theme-glow);
+    transition: border-color 0.28s ease, box-shadow 0.28s ease, background 0.28s ease;
+}
+
+.bot-box.has-enemy-theme,
+.bot-box[data-enemy-variant] {
+    position: relative;
+    padding: 12px 14px 10px;
+    border-radius: 16px;
+    border: 1.5px solid var(--enemy-theme-border);
+    background:
+        radial-gradient(circle at 50% 72%, var(--enemy-theme-soft) 0%, transparent 66%),
+        linear-gradient(180deg, rgba(10, 12, 28, 0.46) 0%, rgba(10, 12, 28, 0.24) 100%);
+    box-shadow:
+        inset 0 0 22px var(--enemy-theme-soft),
+        0 0 22px -6px var(--enemy-theme-glow),
+        0 10px 22px rgba(0, 0, 0, 0.35);
+    transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+}
+
+.bot-box.has-enemy-theme .fighter-name,
+.bot-box[data-enemy-variant] .fighter-name {
+    color: var(--enemy-theme-text);
+    text-shadow: 0 0 12px var(--enemy-theme-glow-strong);
+}
+
+.bot-box.has-enemy-theme .stat-bar,
+.bot-box[data-enemy-variant] .stat-bar {
+    border-color: color-mix(in srgb, var(--enemy-theme-color) 42%, rgba(255, 255, 255, 0.14));
+}
+
+.bot-box.has-enemy-theme .arena-bot-hp-fill,
+.bot-box[data-enemy-variant] .arena-bot-hp-fill {
+    background: linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--enemy-theme-color) 74%, #0f172a),
+        var(--enemy-theme-color)
+    );
+    box-shadow: 0 0 12px var(--enemy-theme-glow);
+}
+
+/* Phát sáng quanh tạo hình SVG quái thường (không ghi đè .is-boss-avatar) */
+.bot-box.has-enemy-theme .monster-avatar:not(.is-boss-avatar),
+.bot-box[data-enemy-variant] .monster-avatar:not(.is-boss-avatar),
+.monster-avatar.has-enemy-theme:not(.is-boss-avatar),
+.monster-avatar[data-enemy-variant]:not(.is-boss-avatar) {
+    position: relative;
+    filter:
+        drop-shadow(0 8px 14px rgba(0, 0, 0, 0.72))
+        drop-shadow(0 0 16px var(--enemy-theme-glow));
+    transition: filter 0.25s ease;
+}
+
+.bot-box.has-enemy-theme .monster-avatar:not(.is-boss-avatar)::before,
+.bot-box[data-enemy-variant] .monster-avatar:not(.is-boss-avatar)::before {
+    content: "";
+    position: absolute;
+    inset: 14% 12% 8%;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--enemy-theme-soft) 0%, transparent 72%);
+    pointer-events: none;
+    z-index: -1;
+}
+
+/* --------------------------------------------------------------------------
+ * 4. Tông màu phát sáng cho #enemy-hud (chỉ áp dụng khi không phải màn Boss)
+ * -------------------------------------------------------------------------- */
+.enemy-hud.has-enemy-theme:not(.is-boss),
+.enemy-hud[data-enemy-variant]:not(.is-boss) {
+    background: radial-gradient(
+        ellipse at 84% 26%,
+        var(--enemy-theme-soft) 0%,
+        rgba(13, 14, 22, 0.62) 58%,
+        transparent 100%
+    );
+    border-right: 3px solid var(--enemy-theme-color);
+    box-shadow: inset -14px 0 24px -18px var(--enemy-theme-glow-strong);
+    transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.enemy-hud.has-enemy-theme:not(.is-boss) .enemy-name,
+.enemy-hud[data-enemy-variant]:not(.is-boss) .enemy-name {
+    color: var(--enemy-theme-text);
+    text-shadow: 0 0 10px var(--enemy-theme-glow), 0 2px 6px rgba(0, 0, 0, 0.9);
+}
+
+.enemy-hud.has-enemy-theme:not(.is-boss) .bar-track,
+.enemy-hud[data-enemy-variant]:not(.is-boss) .bar-track {
+    border-color: color-mix(in srgb, var(--enemy-theme-color) 42%, rgba(255, 255, 255, 0.12));
+}
+
+/* --------------------------------------------------------------------------
+ * 5. Nhãn nhóm (archetype) & mô tả nội tại ngắn (passive_desc)
+ * -------------------------------------------------------------------------- */
+.enemy-archetype-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--enemy-theme-badge-border);
+    background: var(--enemy-theme-badge-bg);
+    box-shadow:
+        0 0 12px -2px var(--enemy-theme-glow),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    color: var(--enemy-theme-text);
+    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    line-height: 1.25;
+    text-transform: uppercase;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+    white-space: nowrap;
+    transition: color 0.22s ease, border-color 0.22s ease, background-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.enemy-archetype-badge::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--enemy-theme-color);
+    box-shadow: 0 0 8px var(--enemy-theme-glow-strong);
+    flex-shrink: 0;
+}
+
+.enemy-hud .enemy-archetype-badge {
+    padding: 2px 8px;
+    font-size: 0.64rem;
+}
+
+.bot-box .enemy-archetype-badge {
+    padding: 3px 10px;
+    font-size: 0.7rem;
+}
+
+.enemy-archetype-badge:empty,
+.enemy-passive-desc:empty {
+    display: none;
+}
+
+.enemy-passive-desc {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: 100%;
+    padding: 4px 9px;
+    border-radius: 8px;
+    border: 1px solid color-mix(in srgb, var(--enemy-theme-color) 42%, rgba(255, 255, 255, 0.1));
+    border-left: 3px solid var(--enemy-theme-color);
+    background: var(--enemy-theme-surface);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+    color: #e2e8f0;
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.35;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+    transition: border-color 0.22s ease, background-color 0.22s ease;
+}
+
+.enemy-hud .enemy-passive-desc {
+    max-width: 265px;
+    margin-top: 2px;
+    font-size: 0.69rem;
+    text-align: right;
+    justify-content: flex-end;
+}
+
+.bot-box .enemy-passive-desc {
+    width: 100%;
+    margin-top: 4px;
+    justify-content: center;
+    text-align: center;
+}
+
+/* --------------------------------------------------------------------------
+ * 6. Responsive & giảm chuyển động theo cấu hình hệ thống
+ * -------------------------------------------------------------------------- */
+@media (max-width: 900px) {
+    .bot-box.has-enemy-theme,
+    .bot-box[data-enemy-variant] {
+        padding: 10px 10px 8px;
+    }
+
+    .enemy-hud .enemy-passive-desc {
+        max-width: 220px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .battle-arena.has-enemy-theme,
+    .battle-arena[data-enemy-variant],
+    .bot-box.has-enemy-theme,
+    .bot-box[data-enemy-variant],
+    .monster-avatar.has-enemy-theme,
+    .monster-avatar[data-enemy-variant],
+    .enemy-hud.has-enemy-theme,
+    .enemy-hud[data-enemy-variant],
+    .enemy-archetype-badge,
+    .enemy-passive-desc {
+        transition: none;
+    }
+}
