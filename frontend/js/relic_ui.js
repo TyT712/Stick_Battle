@@ -1,0 +1,156 @@
+const relicChoiceSection = document.getElementById("relic-choice-section");
+const relicChoiceList = document.getElementById("relic-choice-list");
+
+const rarityLabels = {
+    common: "THƯỜNG",
+    uncommon: "KHÔNG THƯỜNG",
+    rare: "HIẾM",
+    epic: "SỬ THI",
+    legendary: "HUYỀN THOẠI",
+};
+
+let selectedRelicId = null;
+let relicChoicesById = new Map();
+let hasBoundChoiceEvents = false;
+
+function createCardElement(relic, index) {
+    const card = document.createElement("article");
+    card.className = "relic-card";
+    card.dataset.relicSlot = String(index + 1);
+    card.setAttribute("role", "radio");
+    card.setAttribute("aria-checked", "false");
+    card.tabIndex = index === 0 ? 0 : -1;
+
+    const icon = document.createElement("span");
+    icon.className = "relic-card-icon";
+    icon.setAttribute("aria-hidden", "true");
+    icon.textContent = typeof relic.icon === "string" && relic.icon
+        ? relic.icon
+        : "✦";
+    card.append(icon);
+
+    const name = document.createElement("span");
+    name.className = "relic-card-name";
+    name.textContent = relic.name;
+    card.append(name);
+
+    const rarity = typeof relic.rarity === "string"
+        ? relic.rarity.toLowerCase()
+        : "";
+    if (typeof rarityLabels[rarity] === "string") {
+        card.dataset.rarity = rarity;
+
+        const rarityLabel = document.createElement("span");
+        rarityLabel.className = "relic-card-rarity";
+        rarityLabel.textContent = rarityLabels[rarity];
+        card.append(rarityLabel);
+    }
+
+    if (typeof relic.description === "string" && relic.description) {
+        const description = document.createElement("span");
+        description.className = "relic-card-description";
+        description.textContent = relic.description;
+        card.append(description);
+    }
+
+    card.dataset.relicId = relic.id;
+    return card;
+}
+
+function updateSelectedCard(relicId) {
+    if (!relicChoiceList || !relicChoicesById.has(relicId)) return;
+
+    selectedRelicId = relicId;
+    for (const card of relicChoiceList.querySelectorAll(".relic-card")) {
+        const isSelected = card.dataset.relicId === selectedRelicId;
+        card.setAttribute("aria-checked", String(isSelected));
+        card.classList.toggle("selected", isSelected);
+        card.classList.toggle("is-selected", isSelected);
+        card.tabIndex = isSelected ? 0 : -1;
+    }
+}
+
+function bindChoiceEvents() {
+    if (!relicChoiceList || hasBoundChoiceEvents) return;
+    hasBoundChoiceEvents = true;
+
+    relicChoiceList.addEventListener("click", (event) => {
+        const card = event.target.closest(".relic-card");
+        if (card && relicChoiceList.contains(card)) {
+            updateSelectedCard(card.dataset.relicId);
+        }
+    });
+
+    relicChoiceList.addEventListener("keydown", (event) => {
+        const cards = Array.from(relicChoiceList.querySelectorAll(".relic-card"));
+        const currentIndex = cards.indexOf(event.target);
+        if (currentIndex < 0 || cards.length === 0) return;
+
+        if (event.key === " " || event.key === "Enter") {
+            event.preventDefault();
+            updateSelectedCard(cards[currentIndex].dataset.relicId);
+            return;
+        }
+
+        let nextIndex;
+        if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+            nextIndex = (currentIndex + 1) % cards.length;
+        } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+            nextIndex = (currentIndex - 1 + cards.length) % cards.length;
+        } else if (event.key === "Home") {
+            nextIndex = 0;
+        } else if (event.key === "End") {
+            nextIndex = cards.length - 1;
+        } else {
+            return;
+        }
+
+        event.preventDefault();
+        const nextCard = cards[nextIndex];
+        nextCard.focus();
+        updateSelectedCard(nextCard.dataset.relicId);
+    });
+}
+
+/**
+ * Renders the Boss relic choices. Empty or invalid choices keep the section hidden.
+ * @param {Array<{id: string, name: string, description?: string, rarity?: string, icon?: string}>} choices
+ */
+export function renderRelicChoices(choices) {
+    if (!relicChoiceSection || !relicChoiceList) return;
+
+    selectedRelicId = null;
+    relicChoicesById = new Map();
+    relicChoiceList.replaceChildren();
+
+    if (Array.isArray(choices)) {
+        for (const relic of choices) {
+            if (
+                relic &&
+                typeof relic.id === "string" &&
+                relic.id &&
+                typeof relic.name === "string" &&
+                relic.name &&
+                !relicChoicesById.has(relic.id)
+            ) {
+                relicChoicesById.set(relic.id, relic);
+            }
+        }
+    }
+
+    const relics = Array.from(relicChoicesById.values()).slice(0, 3);
+    if (relics.length === 0) {
+        relicChoiceSection.hidden = true;
+        return;
+    }
+
+    bindChoiceEvents();
+    relics.forEach((relic, index) => {
+        relicChoiceList.append(createCardElement(relic, index));
+    });
+    relicChoiceSection.hidden = false;
+}
+
+export function getSelectedRelicId() {
+    return selectedRelicId;
+}

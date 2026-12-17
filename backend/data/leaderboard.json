@@ -28,5 +28,20 @@
     },
     "id": "a2ec0eb587024c7982b1c1867d30e4d3",
     "created_at": "2026-12-14T14:26:46.446404Z"
+  },
+  {
+    "player_name": "Stickman",
+    "character_type": "warrior",
+    "difficulty": "normal",
+    "highest_stage_cleared": 2,
+    "stats": {
+      "total_damage_dealt": 261,
+      "total_damage_taken": 172,
+      "total_hp_healed": 0,
+      "bosses_defeated": 0,
+      "total_turns": 25
+    },
+    "id": "78f0aedd73e64f9dbf6ca9d15250de93",
+    "created_at": "2026-12-16T13:42:41.026894Z"
   }
 ]
