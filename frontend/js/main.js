@@ -16,6 +16,7 @@ import {
     bindLeaderboardModalEvents,
     renderRunSummary,
 } from "./leaderboard_ui.js";
+import { playCombatEffect } from "./combat_fx.js";
 
 const DEFAULT_SKILL_MP_COST = 25;
 const STAT_GAIN_PER_POINT = {
@@ -77,6 +78,7 @@ const elements = {
     playerDef: document.getElementById("player-def"),
     playerSkillLevel: document.getElementById("player-skill-level"),
     playerAvatarWrap: document.getElementById("player-avatar-wrap"),
+    battleArena: document.getElementById("battle-arena"),
 
     // Sân đấu 1v1 - Phe Máy / Boss
     arenaBossBadge: document.getElementById("arena-boss-badge"),
@@ -202,6 +204,63 @@ function updateActionButtons(state) {
     if (elements.btnDefend) elements.btnDefend.disabled = false;
     if (elements.btnSkill) elements.btnSkill.disabled = playerMp < skillMpCost;
     if (elements.btnHeal) elements.btnHeal.disabled = potions <= 0;
+}
+
+function waitForCombatBeat(milliseconds) {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+        return Promise.resolve();
+    }
+
+    return new Promise((resolve) => window.setTimeout(resolve, milliseconds));
+}
+
+async function playTurnEffects(action, previousState, nextState) {
+    const playerEffects = {
+        attack: "attack-lunge-player",
+        skill: "skill-cast-burst",
+        defend: "shield-glow",
+        heal: "heal-aura",
+    };
+    const playerEffect = playerEffects[action];
+    if (playerEffect) playCombatEffect(elements.playerAvatarWrap, playerEffect);
+
+    const botHpLost = (previousState.bot?.hp ?? 0) - (nextState.bot?.hp ?? 0);
+    const playerHpLost = (previousState.player?.hp ?? 0) - (nextState.player?.hp ?? 0);
+    const botName = nextState.bot?.name;
+    const botAttacked = Boolean(
+        botName &&
+            nextState.logs?.some(
+                (message) =>
+                    typeof message === "string" &&
+                    message.includes(botName) &&
+                    /(đánh thường|dùng kỹ năng|tung kỹ năng)/iu.test(message)
+            )
+    );
+
+    await waitForCombatBeat(350);
+    if (botHpLost > 0) {
+        playCombatEffect(elements.botAvatarWrap, "hit-shake", "damage-flash");
+        playCombatEffect(elements.battleArena, "arena-shake");
+    }
+
+    if (!botAttacked) {
+        if (playerHpLost > 0) {
+            playCombatEffect(elements.playerAvatarWrap, "hit-shake", "damage-flash");
+            playCombatEffect(elements.battleArena, "arena-shake");
+        }
+        return;
+    }
+
+    await waitForCombatBeat(600);
+    playCombatEffect(elements.botAvatarWrap, "attack-lunge-bot");
+    await waitForCombatBeat(350);
+
+    if (playerHpLost > 0) {
+        playCombatEffect(elements.playerAvatarWrap, "hit-shake", "damage-flash");
+        playCombatEffect(elements.battleArena, "arena-shake");
+    } else if (action === "defend") {
+        playCombatEffect(elements.playerAvatarWrap, "shield-glow");
+    }
 }
 
 function syncPlayerAvatar(charType) {
@@ -810,11 +869,13 @@ async function handleAction(action) {
 
     isRequestPending = true;
     setAllActionButtonsDisabled(true);
-    const previousPlayerHp = currentBattleState.player?.hp;
-    const previousBotHp = currentBattleState.bot?.hp;
+    const previousState = currentBattleState;
+    const previousPlayerHp = previousState.player?.hp;
+    const previousBotHp = previousState.bot?.hp;
 
     try {
         const nextState = await sendAction(currentBattleId, action);
+        await playTurnEffects(action, previousState, nextState);
         currentBattleState = nextState;
         runStats.totalTurns += 1;
 
@@ -847,7 +908,6 @@ async function handleAction(action) {
                 runStats.bossesDefeated += 1;
             }
         }
-        isRequestPending = false;
         renderBattleState(nextState);
         renderBattleLogs(nextState.logs, nextState);
 
