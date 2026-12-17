@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="css/animations.css">
     <link rel="stylesheet" href="css/leaderboard.css">
     <link rel="stylesheet" href="css/relics.css">
+    <link rel="stylesheet" href="css/boss_banner.css">
 </head>
 
 <body>
@@ -638,6 +639,32 @@
         </div>
     </dialog>
 
+    <!-- Banner xuất hiện Boss Đại Tội (SB-70 [FE-3]) -->
+    <div id="boss-banner" class="boss-banner" role="status" aria-live="assertive" aria-hidden="true">
+        <div class="boss-banner-strip">
+            <div class="boss-banner-sweep" aria-hidden="true"></div>
+
+            <div class="boss-banner-eyebrow">
+                <svg class="boss-banner-emblem" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                    <circle cx="32" cy="32" r="24" stroke="currentColor" stroke-width="3" />
+                    <polygon points="32,54 19.07,14.2 52.92,38.8 11.08,38.8 44.93,14.2"
+                        stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" />
+                </svg>
+                <span id="boss-banner-eyebrow-text">CẢNH BÁO BOSS · MÀN 6</span>
+                <svg class="boss-banner-emblem" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                    <circle cx="32" cy="32" r="24" stroke="currentColor" stroke-width="3" />
+                    <polygon points="32,54 19.07,14.2 52.92,38.8 11.08,38.8 44.93,14.2"
+                        stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" />
+                </svg>
+            </div>
+
+            <h2 id="boss-banner-title" class="boss-banner-title">ĐẠI TỘI PHẪN NỘ — MALAKOR</h2>
+
+            <p id="boss-banner-skill" class="boss-banner-skill">
+                Chiêu đặc trưng: <strong id="boss-banner-skill-name">Bùng Nổ Cuồng Nộ</strong>
+            </p>
+        </div>
+  </div>
     <!-- Điều khiển âm thanh (SB-67 [FE-4]): nút tắt/bật tiếng và thanh âm lượng, cố định ở góc trái trên -->
     <div id="audio-controls" class="audio-controls" role="group" aria-label="Điều khiển âm thanh">
         <!-- aria-pressed="true" nghĩa là đang tắt tiếng, biểu tượng loa sẽ đổi theo -->

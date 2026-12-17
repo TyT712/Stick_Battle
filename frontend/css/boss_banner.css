@@ -1,0 +1,228 @@
+/* SB-70 [FE-3]: Banner xuất hiện Boss (Dải băng điện ảnh toàn chiều ngang, tự ẩn mượt sau 2 giây) */
+
+.boss-banner {
+    --boss-theme: #ef4444;
+    position: fixed;
+    inset: 0;
+    z-index: 950;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    background: radial-gradient(
+        ellipse at center,
+        color-mix(in srgb, var(--boss-theme) 18%, rgba(4, 5, 10, 0.72)) 0%,
+        rgba(4, 5, 10, 0.56) 55%,
+        rgba(4, 5, 10, 0.15) 100%
+    );
+}
+
+.boss-banner.is-active {
+    visibility: visible;
+    animation: bossBannerLifecycle 2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.boss-banner-strip {
+    position: relative;
+    width: 100%;
+    padding: 24px 20px 26px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 8px;
+    overflow: hidden;
+    background: linear-gradient(
+        90deg,
+        rgba(8, 9, 16, 0.05) 0%,
+        rgba(10, 11, 20, 0.92) 18%,
+        color-mix(in srgb, var(--boss-theme) 18%, rgba(10, 11, 20, 0.95)) 50%,
+        rgba(10, 11, 20, 0.92) 82%,
+        rgba(8, 9, 16, 0.05) 100%
+    );
+    border-top: 2px solid color-mix(in srgb, var(--boss-theme) 85%, #ffffff);
+    border-bottom: 2px solid color-mix(in srgb, var(--boss-theme) 85%, #ffffff);
+    box-shadow:
+        0 0 38px color-mix(in srgb, var(--boss-theme) 45%, transparent),
+        inset 0 0 26px color-mix(in srgb, var(--boss-theme) 25%, transparent);
+    transform-origin: center center;
+}
+
+/* Viền mảnh song song bên trong dải băng */
+.boss-banner-strip::before {
+    content: "";
+    position: absolute;
+    inset: 5px 0;
+    border-top: 1px solid color-mix(in srgb, var(--boss-theme) 45%, transparent);
+    border-bottom: 1px solid color-mix(in srgb, var(--boss-theme) 45%, transparent);
+    pointer-events: none;
+}
+
+/* Vệt ánh sáng quét ngang khi Banner bung ra */
+.boss-banner-sweep {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -35%;
+    width: 32%;
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        color-mix(in srgb, var(--boss-theme) 40%, rgba(255, 255, 255, 0.55)) 50%,
+        transparent 100%
+    );
+    transform: skewX(-24deg);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.boss-banner.is-active .boss-banner-strip {
+    animation: bossStripReveal 2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.boss-banner.is-active .boss-banner-sweep {
+    animation: bossLightSweep 0.85s ease-out 0.1s forwards;
+}
+
+.boss-banner-eyebrow {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: color-mix(in srgb, var(--boss-theme) 70%, #ffffff);
+    text-shadow: 0 0 12px color-mix(in srgb, var(--boss-theme) 80%, transparent);
+}
+
+.boss-banner-emblem {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    color: var(--boss-theme);
+    filter: drop-shadow(0 0 6px var(--boss-theme));
+}
+
+.boss-banner-title {
+    position: relative;
+    z-index: 1;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(1.45rem, 3.6vw, 2.55rem);
+    font-weight: 900;
+    letter-spacing: 3.5px;
+    text-transform: uppercase;
+    color: #ffffff;
+    text-shadow:
+        0 2px 10px rgba(0, 0, 0, 0.95),
+        0 0 22px color-mix(in srgb, var(--boss-theme) 85%, transparent);
+}
+
+.boss-banner.is-active .boss-banner-title {
+    animation: bossTitleSlide 2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.boss-banner-skill {
+    position: relative;
+    z-index: 1;
+    font-size: 0.92rem;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    color: #e2e8f0;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+}
+
+.boss-banner-skill strong {
+    color: color-mix(in srgb, var(--boss-theme) 55%, #ffffff);
+}
+
+.boss-banner-skill.hidden {
+    display: none;
+}
+
+/* 3 pha khép kín đúng 2s: 0-15% bung mượt -> 15-80% giữ rõ nét -> 80-100% mờ dần tự ẩn */
+@keyframes bossBannerLifecycle {
+    0% {
+        opacity: 0;
+    }
+    15% {
+        opacity: 1;
+    }
+    80% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+        visibility: hidden;
+    }
+}
+
+@keyframes bossStripReveal {
+    0% {
+        transform: scaleY(0.15);
+        opacity: 0;
+    }
+    15% {
+        transform: scaleY(1);
+        opacity: 1;
+    }
+    80% {
+        transform: scaleY(1);
+        opacity: 1;
+    }
+    100% {
+        transform: scaleY(0.9);
+        opacity: 0;
+    }
+}
+
+@keyframes bossTitleSlide {
+    0% {
+        letter-spacing: 9px;
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    16% {
+        letter-spacing: 3.5px;
+        opacity: 1;
+        transform: translateY(0);
+    }
+    80% {
+        letter-spacing: 3.5px;
+        opacity: 1;
+        transform: translateY(0);
+    }
+    100% {
+        letter-spacing: 5px;
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+}
+
+@keyframes bossLightSweep {
+    0% {
+        left: -35%;
+        opacity: 0;
+    }
+    20% {
+        opacity: 0.95;
+    }
+    100% {
+        left: 118%;
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .boss-banner.is-active,
+    .boss-banner.is-active .boss-banner-strip,
+    .boss-banner.is-active .boss-banner-title,
+    .boss-banner.is-active .boss-banner-sweep {
+        animation-duration: 0.01ms !important;
+    }
+}
