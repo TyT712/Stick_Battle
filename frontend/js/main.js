@@ -16,8 +16,16 @@ import {
     bindLeaderboardModalEvents,
     renderRunSummary,
 } from "./leaderboard_ui.js";
-import { playCombatEffect, showFloatingText } from "./combat_fx.js";
+import { playCombatEffect as playCombatVisual, showFloatingText } from "./combat_fx.js";
 import { renderBattleStatusEffects } from "./status_ui.js";
+import {
+    getVolume,
+    isMuted,
+    playSound,
+    setMuted,
+    setVolume,
+    toggleMute,
+} from "./audio.js";
 
 const DEFAULT_SKILL_MP_COST = 25;
 const STAT_GAIN_PER_POINT = {
@@ -141,6 +149,11 @@ const elements = {
     btnSaveRecord: document.getElementById("btn-save-record"),
     btnReplay: document.getElementById("btn-replay"),
     btnBackSelect: document.getElementById("btn-back-select"),
+
+    // Nút tắt/bật tiếng và thanh âm lượng (SB-67 [FE-4])
+    btnMute: document.getElementById("btn-mute"),
+    volumeSlider: document.getElementById("volume-slider"),
+    volumeValue: document.getElementById("volume-value"),
 };
 
 const actionButtons = [
@@ -213,6 +226,12 @@ function waitForCombatBeat(milliseconds) {
     }
 
     return new Promise((resolve) => window.setTimeout(resolve, milliseconds));
+}
+
+// Mỗi lần chạy hiệu ứng rung khi trúng đòn ("hit-shake") thì phát luôn tiếng trúng đòn (SB-67 [FE-5])
+function playCombatEffect(target, ...effects) {
+    if (effects.includes("hit-shake")) playSound("hit");
+    playCombatVisual(target, ...effects);
 }
 
 async function playTurnEffects(action, previousState, nextState) {
@@ -578,6 +597,8 @@ function openUpgradeDialog(state) {
 
     if (!elements.upgradeDialog.open) {
         elements.upgradeDialog.showModal();
+        // Vượt màn: phát tiếng thắng (SB-67 [FE-5])
+        playSound("win");
     }
 }
 
@@ -615,6 +636,8 @@ async function handleConfirmUpgrade() {
         });
 
         currentBattleState = nextStageState;
+        // Nâng cấp xong, sang màn mới: phát tiếng nâng cấp (SB-67 [FE-5])
+        playSound("upgrade");
         if (elements.upgradeDialog?.open) {
             elements.upgradeDialog.close();
         }
@@ -714,6 +737,8 @@ function showResultPopup(status, state = currentBattleState) {
 
     if (!elements.resultDialog.open) {
         elements.resultDialog.showModal();
+        // Hiện popup kết quả: phát tiếng thắng hoặc thua (SB-67 [FE-5])
+        playSound(isWin ? "win" : "lose");
     }
 }
 
@@ -924,6 +949,8 @@ async function handleAction(action) {
 
     isRequestPending = true;
     setAllActionButtonsDisabled(true);
+    // Phát tiếng ngay khi bấm nút hành động (SB-67 [FE-5])
+    playSound(action);
     const previousState = currentBattleState;
     const previousPlayerHp = previousState.player?.hp;
     const previousBotHp = previousState.bot?.hp;
@@ -1031,6 +1058,31 @@ function bindCharacterSelectEvents() {
     }
 }
 
+// Cập nhật nút tắt/bật tiếng và thanh âm lượng theo trạng thái đang lưu trong audio.js (SB-67 [FE-5])
+function renderAudioControls() {
+    const volume = getVolume();
+    elements.btnMute?.setAttribute("aria-pressed", String(isMuted()));
+    if (elements.volumeSlider) elements.volumeSlider.value = String(volume);
+    if (elements.volumeValue) elements.volumeValue.textContent = `${volume}%`;
+}
+
+function bindAudioControls() {
+    elements.btnMute?.addEventListener("click", () => {
+        toggleMute();
+        renderAudioControls();
+    });
+
+    elements.volumeSlider?.addEventListener("input", () => {
+        setVolume(elements.volumeSlider.value);
+        // Kéo thanh trượt lúc đang tắt tiếng thì bật tiếng lại
+        if (isMuted() && getVolume() > 0) setMuted(false);
+        renderAudioControls();
+    });
+
+    // Lấy âm lượng và trạng thái đã lưu, tải lại trang vẫn giữ nguyên
+    renderAudioControls();
+}
+
 function bindBattleEvents() {
     elements.btnAttack?.addEventListener("click", () => handleAction("attack"));
     elements.btnSkill?.addEventListener("click", () => handleAction("skill"));
@@ -1096,5 +1148,6 @@ document.addEventListener("DOMContentLoaded", () => {
     bindCharacterSelectEvents();
     bindBattleEvents();
     bindLeaderboardModalEvents();
+    bindAudioControls();
     loadCharactersOnInit();
 });

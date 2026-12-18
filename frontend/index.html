@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="css/relics.css">
     <link rel="stylesheet" href="css/boss_banner.css">
     <link rel="stylesheet" href="css/status_badges.css">
+    <link rel="stylesheet" href="css/enemy_themes.css">
 </head>
 
 <body>
@@ -224,6 +225,7 @@
             <div class="enemy-info">
                 <div class="enemy-title-row">
                     <span id="boss-tag" class="boss-tag hidden">[BOSS]</span>
+                    <span id="bot-archetype" class="enemy-archetype-badge hidden" aria-label="Nhóm quái"></span>
                     <span id="bot-name" class="enemy-name">QUÁI MÀN 1</span>
                 </div>
 
@@ -248,6 +250,8 @@
                     <span class="stat-dot">•</span>
                     <span class="stat-item">🧪 Potions <span id="bot-potions">0</span></span>
                 </div>
+
+                <p id="bot-passive-desc" class="enemy-passive-desc hidden" aria-label="Nội tại quái"></p>
             </div>
         </aside>
 
@@ -330,10 +334,11 @@
                 <div class="vs-badge">VS</div>
 
                 <!-- PHE MÁY / BOSS -->
-                <div class="fighter-box bot-box">
+                <div class="fighter-box bot-box" id="arena-bot-box">
                     <div class="fighter-name-row">
                         <span id="arena-boss-badge" class="arena-boss-badge hidden">BOSS</span>
                         <div class="fighter-name" id="arena-bot-name">Quái Màn 1</div>
+                        <span id="arena-bot-archetype" class="enemy-archetype-badge hidden" aria-label="Nhóm quái"></span>
                     </div>
 
                     <div class="stat-group">
@@ -355,6 +360,8 @@
                         <span>•</span>
                         <span>🧪 Bình <strong id="arena-bot-potions">0</strong></span>
                     </div>
+
+                    <p id="arena-bot-passive-desc" class="enemy-passive-desc hidden" aria-label="Nội tại quái"></p>
 
                     <!-- SVG Ác Ma / Quái -->
                     <div class="stickman-avatar monster-avatar" id="bot-avatar-wrap">
