@@ -1,6 +1,5 @@
 const relicChoiceSection = document.getElementById("relic-choice-section");
 const relicChoiceList = document.getElementById("relic-choice-list");
-const ownedRelicBar = document.getElementById("owned-relic-bar");
 const ownedRelicList = document.getElementById("owned-relic-list");
 
 const rarityLabels = {
@@ -158,7 +157,7 @@ export function renderRelicChoices(choices) {
  * @param {Array<{id: string, name: string, description?: string, rarity?: string, icon?: string}>} relics
  */
 export function renderOwnedRelics(relics) {
-    if (!ownedRelicBar || !ownedRelicList) return;
+    if (!ownedRelicList) return;
 
     ownedRelicList.replaceChildren();
     const seenIds = new Set();
@@ -210,7 +209,7 @@ export function renderOwnedRelics(relics) {
         ownedRelicList.append(icon);
     }
 
-    ownedRelicBar.hidden = owned.length === 0;
+    ownedRelicList.closest(".owned-relic-bar").hidden = owned.length === 0;
 }
 
 export function getSelectedRelicId() {
