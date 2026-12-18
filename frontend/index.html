@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="css/animations.css">
     <link rel="stylesheet" href="css/leaderboard.css">
     <link rel="stylesheet" href="css/relics.css">
+    <link rel="stylesheet" href="css/boss_banner.css">
 </head>
 
 <body>
@@ -637,6 +638,54 @@
             </div>
         </div>
     </dialog>
+
+    <!-- Banner xuất hiện Boss Đại Tội (SB-70 [FE-3]) -->
+    <div id="boss-banner" class="boss-banner" role="status" aria-live="assertive" aria-hidden="true">
+        <div class="boss-banner-strip">
+            <div class="boss-banner-sweep" aria-hidden="true"></div>
+
+            <div class="boss-banner-eyebrow">
+                <svg class="boss-banner-emblem" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                    <circle cx="32" cy="32" r="24" stroke="currentColor" stroke-width="3" />
+                    <polygon points="32,54 19.07,14.2 52.92,38.8 11.08,38.8 44.93,14.2"
+                        stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" />
+                </svg>
+                <span id="boss-banner-eyebrow-text">CẢNH BÁO BOSS · MÀN 6</span>
+                <svg class="boss-banner-emblem" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                    <circle cx="32" cy="32" r="24" stroke="currentColor" stroke-width="3" />
+                    <polygon points="32,54 19.07,14.2 52.92,38.8 11.08,38.8 44.93,14.2"
+                        stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" />
+                </svg>
+            </div>
+
+            <h2 id="boss-banner-title" class="boss-banner-title">ĐẠI TỘI PHẪN NỘ — MALAKOR</h2>
+
+            <p id="boss-banner-skill" class="boss-banner-skill">
+                Chiêu đặc trưng: <strong id="boss-banner-skill-name">Bùng Nổ Cuồng Nộ</strong>
+            </p>
+        </div>
+  </div>
+    <!-- Điều khiển âm thanh (SB-67 [FE-4]): nút tắt/bật tiếng và thanh âm lượng, cố định ở góc trái trên -->
+    <div id="audio-controls" class="audio-controls" role="group" aria-label="Điều khiển âm thanh">
+        <!-- aria-pressed="true" nghĩa là đang tắt tiếng, biểu tượng loa sẽ đổi theo -->
+        <button type="button" id="btn-mute" class="audio-mute-button" aria-pressed="false" aria-label="Tắt tiếng"
+            title="Tắt / bật tiếng">
+            <svg class="audio-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                <path class="audio-icon-speaker" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+                <g class="audio-icon-waves">
+                    <path d="M15.5 9.2a4.2 4.2 0 0 1 0 5.6" />
+                    <path d="M18.2 6.6a8 8 0 0 1 0 10.8" />
+                </g>
+                <g class="audio-icon-cross">
+                    <path d="M15.5 9.5l5 5" />
+                    <path d="M20.5 9.5l-5 5" />
+                </g>
+            </svg>
+        </button>
+        <input type="range" id="volume-slider" class="audio-volume-slider" min="0" max="100" step="1" value="70"
+            aria-label="Âm lượng">
+        <output id="volume-value" class="audio-volume-value" for="volume-slider">70%</output>
+    </div>
 
     <!-- Đường dẫn chuẩn tới JavaScript -->
     <script type="module" src="js/main.js"></script>

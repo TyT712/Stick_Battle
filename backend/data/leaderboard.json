@@ -43,5 +43,20 @@
     },
     "id": "78f0aedd73e64f9dbf6ca9d15250de93",
     "created_at": "2026-12-16T13:42:41.026894Z"
+  },
+  {
+    "player_name": "Stickman",
+    "character_type": "archer",
+    "difficulty": "nightmare",
+    "highest_stage_cleared": 2,
+    "stats": {
+      "total_damage_dealt": 305,
+      "total_damage_taken": 317,
+      "total_hp_healed": 58,
+      "bosses_defeated": 0,
+      "total_turns": 28
+    },
+    "id": "af86904114b84a6e8c390f9249d05215",
+    "created_at": "2026-12-17T08:54:34.289914Z"
   }
 ]
