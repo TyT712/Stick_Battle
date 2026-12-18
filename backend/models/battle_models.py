@@ -33,6 +33,7 @@ class Fighter(BaseModel):
     enemy_id: Optional[str] = None
     archetype: Optional[str] = None
     ai_profile: Optional[Dict[str, Any]] = None
+    signature_skill: Optional[Dict[str, Any]] = None
     passive: Optional[Dict[str, Any]] = None
     passive_desc: Optional[str] = None
     theme_color: Optional[str] = None

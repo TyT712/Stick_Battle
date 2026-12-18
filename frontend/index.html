@@ -209,8 +209,8 @@
                 </svg>
                 <span class="stage-label">STAGE <span id="current-stage">1</span></span>
             </div>
-            <span id="difficulty-badge" class="difficulty-badge difficulty-normal" role="status"
-                aria-label="Độ khó">ĐỘ KHÓ · THƯỜNG</span>
+            <span id="difficulty-badge" class="difficulty-badge difficulty-normal" role="status" aria-label="Độ khó">ĐỘ
+                KHÓ · THƯỜNG</span>
         </header>
 
         <aside id="enemy-hud" class="enemy-hud" aria-label="Enemy HUD">
@@ -252,6 +252,11 @@
                 </div>
 
                 <p id="bot-passive-desc" class="enemy-passive-desc hidden" aria-label="Nội tại quái"></p>
+                <div id="boss-details" class="boss-details hidden">
+                    <p>Chiêu thức đặc trưng <strong id="boss-signature-name"></strong></p>
+                    <p>Nội tại Đại Tội <strong id="boss-passive-name"></strong></p>
+                    <p id="boss-passive-description" class="boss-passive-description hidden"></p>
+                </div>
             </div>
         </aside>
 
@@ -338,7 +343,8 @@
                     <div class="fighter-name-row">
                         <span id="arena-boss-badge" class="arena-boss-badge hidden">BOSS</span>
                         <div class="fighter-name" id="arena-bot-name">Quái Màn 1</div>
-                        <span id="arena-bot-archetype" class="enemy-archetype-badge hidden" aria-label="Nhóm quái"></span>
+                        <span id="arena-bot-archetype" class="enemy-archetype-badge hidden"
+                            aria-label="Nhóm quái"></span>
                     </div>
 
                     <div class="stat-group">
@@ -421,9 +427,11 @@
             <!-- CỤM NÚT ĐIỀU KHIỂN -->
             <footer class="action-controls">
                 <button type="button" class="btn btn-attack" id="btn-attack">⚔️ Đánh thường</button>
-                <button type="button" class="btn btn-skill" id="btn-skill">🔥 Kỹ năng (<span id="skill-btn-label">Chém Xoáy · 25 MP</span>)</button>
+                <button type="button" class="btn btn-skill" id="btn-skill">🔥 Kỹ năng (<span id="skill-btn-label">Chém
+                        Xoáy · 25 MP</span>)</button>
                 <button type="button" class="btn btn-defend" id="btn-defend">🛡️ Phòng thủ (+20 MP)</button>
-                <button type="button" class="btn btn-heal" id="btn-heal">🧪 Hồi máu (Bình: <span id="potion-count">1</span>)</button>
+                <button type="button" class="btn btn-heal" id="btn-heal">🧪 Hồi máu (Bình: <span
+                        id="potion-count">1</span>)</button>
             </footer>
         </div>
     </div>
@@ -499,8 +507,7 @@
                 <h2 id="relic-choice-title">CHỌN 1 CỔ VẬT</h2>
                 <p>Chọn một Cổ vật để mang theo xuyên suốt lượt chơi</p>
             </div>
-            <div id="relic-choice-list" class="relic-choice-list" role="radiogroup"
-                aria-label="Ba Cổ vật Boss để chọn">
+            <div id="relic-choice-list" class="relic-choice-list" role="radiogroup" aria-label="Ba Cổ vật Boss để chọn">
                 <article class="relic-card" data-relic-slot="1" role="radio" aria-checked="false" tabindex="0">
                     <span class="relic-card-placeholder">Cổ vật 1</span>
                 </article>
@@ -555,15 +562,8 @@
         </div>
         <form id="leaderboard-save-form" class="leaderboard-save-form" novalidate>
             <label for="leaderboard-player-name">Tên người chơi</label>
-            <input
-                type="text"
-                id="leaderboard-player-name"
-                name="player_name"
-                maxlength="20"
-                autocomplete="name"
-                placeholder="Nhập tên của bạn"
-                required
-            >
+            <input type="text" id="leaderboard-player-name" name="player_name" maxlength="20" autocomplete="name"
+                placeholder="Nhập tên của bạn" required>
             <p id="leaderboard-save-status" class="leaderboard-save-status" aria-live="polite"></p>
             <button type="submit" id="btn-save-record" class="btn btn-save-record">
                 Lưu Kỷ Lục
@@ -582,12 +582,8 @@
         </div>
     </dialog>
 
-    <dialog
-        id="leaderboard-dialog"
-        class="leaderboard-dialog"
-        aria-labelledby="leaderboard-dialog-title"
-        aria-describedby="leaderboard-dialog-description"
-    >
+    <dialog id="leaderboard-dialog" class="leaderboard-dialog" aria-labelledby="leaderboard-dialog-title"
+        aria-describedby="leaderboard-dialog-description">
         <header class="leaderboard-dialog-header">
             <div>
                 <p id="leaderboard-dialog-description" class="leaderboard-eyebrow">Stick Battle</p>
@@ -595,7 +591,8 @@
                     Top 10 Bảng xếp hạng
                 </h2>
             </div>
-            <button type="button" id="btn-close-leaderboard" class="leaderboard-close-button" aria-label="Đóng bảng xếp hạng">
+            <button type="button" id="btn-close-leaderboard" class="leaderboard-close-button"
+                aria-label="Đóng bảng xếp hạng">
                 &times;
             </button>
         </header>
@@ -658,14 +655,14 @@
             <div class="boss-banner-eyebrow">
                 <svg class="boss-banner-emblem" viewBox="0 0 64 64" fill="none" aria-hidden="true">
                     <circle cx="32" cy="32" r="24" stroke="currentColor" stroke-width="3" />
-                    <polygon points="32,54 19.07,14.2 52.92,38.8 11.08,38.8 44.93,14.2"
-                        stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" />
+                    <polygon points="32,54 19.07,14.2 52.92,38.8 11.08,38.8 44.93,14.2" stroke="currentColor"
+                        stroke-width="2.6" stroke-linejoin="round" />
                 </svg>
                 <span id="boss-banner-eyebrow-text">CẢNH BÁO BOSS · MÀN 6</span>
                 <svg class="boss-banner-emblem" viewBox="0 0 64 64" fill="none" aria-hidden="true">
                     <circle cx="32" cy="32" r="24" stroke="currentColor" stroke-width="3" />
-                    <polygon points="32,54 19.07,14.2 52.92,38.8 11.08,38.8 44.93,14.2"
-                        stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" />
+                    <polygon points="32,54 19.07,14.2 52.92,38.8 11.08,38.8 44.93,14.2" stroke="currentColor"
+                        stroke-width="2.6" stroke-linejoin="round" />
                 </svg>
             </div>
 
@@ -675,7 +672,7 @@
                 Chiêu đặc trưng: <strong id="boss-banner-skill-name">Bùng Nổ Cuồng Nộ</strong>
             </p>
         </div>
-  </div>
+    </div>
     <!-- Điều khiển âm thanh (SB-67 [FE-4]): nút tắt/bật tiếng và thanh âm lượng, cố định ở góc trái trên -->
     <div id="audio-controls" class="audio-controls" role="group" aria-label="Điều khiển âm thanh">
         <!-- aria-pressed="true" nghĩa là đang tắt tiếng, biểu tượng loa sẽ đổi theo -->
