@@ -1,5 +1,6 @@
 const relicChoiceSection = document.getElementById("relic-choice-section");
 const relicChoiceList = document.getElementById("relic-choice-list");
+const ownedRelicList = document.getElementById("owned-relic-list");
 
 const rarityLabels = {
     common: "THƯỜNG",
@@ -149,6 +150,66 @@ export function renderRelicChoices(choices) {
         relicChoiceList.append(createCardElement(relic, index));
     });
     relicChoiceSection.hidden = false;
+}
+
+/**
+ * Renders owned relic icons with descriptions available on hover and keyboard focus.
+ * @param {Array<{id: string, name: string, description?: string, rarity?: string, icon?: string}>} relics
+ */
+export function renderOwnedRelics(relics) {
+    if (!ownedRelicList) return;
+
+    ownedRelicList.replaceChildren();
+    const seenIds = new Set();
+    const owned = Array.isArray(relics)
+        ? relics.filter((relic) => {
+            if (
+                !relic ||
+                typeof relic.id !== "string" ||
+                !relic.id ||
+                typeof relic.name !== "string" ||
+                !relic.name ||
+                seenIds.has(relic.id)
+            ) {
+                return false;
+            }
+            seenIds.add(relic.id);
+            return true;
+        })
+        : [];
+
+    for (const [index, relic] of owned.entries()) {
+        const icon = document.createElement("span");
+        icon.className = "owned-relic-item";
+        icon.setAttribute("role", "img");
+        icon.tabIndex = 0;
+        icon.setAttribute("aria-label", relic.name);
+        icon.dataset.relicId = relic.id;
+
+        const rarity = typeof relic.rarity === "string"
+            ? relic.rarity.toLowerCase()
+            : "";
+        if (rarity) icon.dataset.rarity = rarity;
+
+        icon.textContent = typeof relic.icon === "string" && relic.icon
+            ? relic.icon
+            : "✦";
+
+        const description = typeof relic.description === "string" && relic.description
+            ? relic.description
+            : relic.name;
+        const tooltip = document.createElement("span");
+        tooltip.className = "owned-relic-tooltip";
+        tooltip.id = `owned-relic-tooltip-${index}`;
+        tooltip.setAttribute("role", "tooltip");
+        tooltip.textContent = description;
+        icon.setAttribute("aria-describedby", tooltip.id);
+        icon.append(tooltip);
+
+        ownedRelicList.append(icon);
+    }
+
+    ownedRelicList.closest(".owned-relic-bar").hidden = owned.length === 0;
 }
 
 export function getSelectedRelicId() {
