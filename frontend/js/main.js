@@ -17,6 +17,7 @@ import {
     renderRunSummary,
 } from "./leaderboard_ui.js";
 import { playCombatEffect } from "./combat_fx.js";
+import { renderBattleStatusEffects } from "./status_ui.js";
 
 const DEFAULT_SKILL_MP_COST = 25;
 const STAT_GAIN_PER_POINT = {
@@ -295,6 +296,7 @@ function renderBattleState(state) {
 
     // 1. Cập nhật HUD số màn & HUD địch góc trên
     renderEnemyAndStageHUD(state);
+    renderBattleStatusEffects(state);
 
     // 2. Cập nhật Phe Người chơi trên sân đấu 1v1
     const player = state.player;
