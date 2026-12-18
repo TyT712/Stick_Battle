@@ -60,6 +60,38 @@ function calcBarPercent(current, max) {
 }
 
 // FE-1: Cập nhật hiển thị số màn, nhãn Boss, tên và chỉ số địch theo schema đã chốt
+function renderBossDetails(bot, enemyHudEl) {
+    const arenaEl = document.getElementById("battle-arena");
+    const detailsEl = document.getElementById("boss-details");
+    const isBoss = Boolean(bot?.is_boss);
+
+    enemyHudEl?.classList.toggle("is-boss", isBoss);
+    arenaEl?.classList.toggle("is-boss-arena", isBoss);
+    detailsEl?.classList.toggle("hidden", !isBoss);
+
+    const color = isBoss ? bot.theme_color : undefined;
+    for (const element of [enemyHudEl, arenaEl]) {
+        if (!element) continue;
+
+        if (typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color)) {
+            element.style.setProperty("--boss-theme-color", color);
+        } else {
+            element.style.removeProperty("--boss-theme-color");
+        }
+    }
+
+    if (!isBoss || !detailsEl) return;
+
+    detailsEl.querySelector("#boss-signature-name").textContent =
+        bot.signature_skill?.name || "Chưa có thông tin";
+    detailsEl.querySelector("#boss-passive-name").textContent =
+        bot.passive?.name || "Chưa có thông tin";
+
+    const descriptionEl = detailsEl.querySelector("#boss-passive-description");
+    const description = bot.passive?.description || "";
+    descriptionEl.textContent = description;
+    descriptionEl.classList.toggle("hidden", !description);
+}
 export function renderEnemyAndStageHUD(state) {
     if (!state) return;
 
@@ -101,10 +133,10 @@ export function renderEnemyAndStageHUD(state) {
     }
 
     const bot = state.bot;
+    renderBossDetails(bot, enemyHudEl);
     if (!bot) return;
 
     const isBoss = Boolean(bot.is_boss);
-    if (enemyHudEl) enemyHudEl.classList.toggle("is-boss", isBoss);
     if (bossPentagramEl) bossPentagramEl.classList.toggle("hidden", !isBoss);
     if (bossTagEl) bossTagEl.classList.toggle("hidden", !isBoss);
 
