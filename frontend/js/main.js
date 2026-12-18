@@ -16,7 +16,7 @@ import {
     bindLeaderboardModalEvents,
     renderRunSummary,
 } from "./leaderboard_ui.js";
-import { playCombatEffect } from "./combat_fx.js";
+import { playCombatEffect, showFloatingText } from "./combat_fx.js";
 import { renderBattleStatusEffects } from "./status_ui.js";
 
 const DEFAULT_SKILL_MP_COST = 25;
@@ -227,10 +227,29 @@ async function playTurnEffects(action, previousState, nextState) {
 
     const botHpLost = (previousState.bot?.hp ?? 0) - (nextState.bot?.hp ?? 0);
     const playerHpLost = (previousState.player?.hp ?? 0) - (nextState.player?.hp ?? 0);
+    const botHpGained = (nextState.bot?.hp ?? 0) - (previousState.bot?.hp ?? 0);
+    const playerHpGained = (nextState.player?.hp ?? 0) - (previousState.player?.hp ?? 0);
+    const playerMpChange =
+        (nextState.player?.mp ?? previousState.player?.mp ?? 0) -
+        (previousState.player?.mp ?? 0);
+    const logs = Array.isArray(nextState.logs) ? nextState.logs : [];
     const botName = nextState.bot?.name;
+    const playerName = nextState.player?.name ?? previousState.player?.name;
+    const playerCrit = logs.some(
+        (message) =>
+            typeof message === "string" &&
+            (typeof playerName !== "string" || message.includes(playerName)) &&
+            /(?:chí mạng|critical|CRIT)/iu.test(message)
+    );
+    const botCrit = logs.some(
+        (message) =>
+            typeof message === "string" &&
+            (typeof botName !== "string" || message.includes(botName)) &&
+            /(?:đòn đánh chí mạng|chí mạng|critical|CRIT)/iu.test(message)
+    );
     const botAttacked = Boolean(
         botName &&
-            nextState.logs?.some(
+            logs.some(
                 (message) =>
                     typeof message === "string" &&
                     message.includes(botName) &&
@@ -238,16 +257,46 @@ async function playTurnEffects(action, previousState, nextState) {
             )
     );
 
+    if (playerHpGained > 0) {
+        showFloatingText(elements.playerAvatarWrap, `+${playerHpGained} HP`, "heal");
+    }
+    if (playerMpChange > 0) {
+        showFloatingText(
+            elements.playerAvatarWrap,
+            `+${playerMpChange} MP`,
+            "mana",
+            { offsetY: 28 }
+        );
+    } else if (playerMpChange < 0) {
+        showFloatingText(
+            elements.playerAvatarWrap,
+            `${playerMpChange} MP`,
+            "mana",
+            { offsetY: 28 }
+        );
+    }
+    if (botHpGained > 0) {
+        showFloatingText(elements.botAvatarWrap, `+${botHpGained} HP`, "heal");
+    }
+
     await waitForCombatBeat(350);
     if (botHpLost > 0) {
         playCombatEffect(elements.botAvatarWrap, "hit-shake", "damage-flash");
         playCombatEffect(elements.battleArena, "arena-shake");
+        showFloatingText(elements.botAvatarWrap, `-${botHpLost}`, "damage");
+        if (playerCrit) {
+            showFloatingText(elements.botAvatarWrap, "CRIT!", "crit", { offsetX: 12, offsetY: -24 });
+        }
     }
 
     if (!botAttacked) {
         if (playerHpLost > 0) {
             playCombatEffect(elements.playerAvatarWrap, "hit-shake", "damage-flash");
             playCombatEffect(elements.battleArena, "arena-shake");
+            showFloatingText(elements.playerAvatarWrap, `-${playerHpLost}`, "damage");
+            if (botCrit) {
+                showFloatingText(elements.playerAvatarWrap, "CRIT!", "crit", { offsetX: 12, offsetY: -24 });
+            }
         }
         return;
     }
@@ -259,6 +308,10 @@ async function playTurnEffects(action, previousState, nextState) {
     if (playerHpLost > 0) {
         playCombatEffect(elements.playerAvatarWrap, "hit-shake", "damage-flash");
         playCombatEffect(elements.battleArena, "arena-shake");
+        showFloatingText(elements.playerAvatarWrap, `-${playerHpLost}`, "damage");
+        if (botCrit) {
+            showFloatingText(elements.playerAvatarWrap, "CRIT!", "crit", { offsetX: 12, offsetY: -24 });
+        }
     } else if (action === "defend") {
         playCombatEffect(elements.playerAvatarWrap, "shield-glow");
     }

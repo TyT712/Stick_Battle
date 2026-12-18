@@ -138,3 +138,42 @@ export function clearCombatEffects(element, ...effects) {
     const names = effects.length > 0 ? getEffectNames(effects) : Object.keys(COMBAT_EFFECTS);
     for (const name of names) clearEffect(element, name);
 }
+
+/**
+ * Spawn an on-character floating combat number or status label.
+ * The text is created with textContent and removed after its CSS animation.
+ */
+export function showFloatingText(element, text, variant = "damage", options = {}) {
+    if (!element?.appendChild) {
+        throw new TypeError("A DOM element is required to show floating text.");
+    }
+    if (typeof text !== "string" && typeof text !== "number") {
+        throw new TypeError("Floating text must be a string or number.");
+    }
+
+    const allowedVariants = new Set(["damage", "crit", "heal", "mana"]);
+    const kind = allowedVariants.has(variant) ? variant : "damage";
+    if (typeof document === "undefined") return () => {};
+
+    const label = document.createElement("span");
+    label.className = `floating-text floating-text-${kind}`;
+    label.textContent = String(text);
+    label.setAttribute("aria-hidden", "true");
+    label.style.setProperty("--float-x", `${options.offsetX ?? 0}px`);
+    label.style.setProperty("--float-y", `${options.offsetY ?? 0}px`);
+
+    element.appendChild(label);
+    let removed = false;
+    const remove = () => {
+        if (removed) return;
+        removed = true;
+        label.remove();
+    };
+
+    label.addEventListener("animationend", remove, { once: true });
+    const timeout = setTimeout(remove, motionPreference?.matches ? 500 : 1400);
+    return () => {
+        clearTimeout(timeout);
+        remove();
+    };
+}
