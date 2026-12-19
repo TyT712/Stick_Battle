@@ -11,6 +11,8 @@ import {
     clearBattleLogs,
     addSystemLog,
     renderEnemyAndStageHUD,
+    renderBossPresentation,
+    resetBossIntroduction,
 } from "./ui.js";
 import {
     bindLeaderboardModalEvents,
@@ -368,6 +370,7 @@ function renderBattleState(state) {
 
     // 1. Cập nhật HUD số màn & HUD địch góc trên
     renderEnemyAndStageHUD(state);
+    renderBossPresentation(state, elements.botAvatarWrap);
     renderBattleStatusEffects(state);
 
     // 2. Cập nhật Phe Người chơi trên sân đấu 1v1
@@ -420,7 +423,6 @@ function renderBattleState(state) {
 
         const isBoss = Boolean(bot.is_boss);
         elements.arenaBossBadge?.classList.toggle("hidden", !isBoss);
-        elements.botAvatarWrap?.classList.toggle("is-boss-avatar", isBoss);
 
         if (elements.arenaBotAtk) elements.arenaBotAtk.textContent = String(bot.atk ?? 0);
         if (elements.arenaBotDef) elements.arenaBotDef.textContent = String(bot.def_ ?? 0);
@@ -1020,6 +1022,7 @@ function returnToCharacterSelect() {
     }
     currentBattleId = null;
     currentBattleState = null;
+    resetBossIntroduction();
     elements.battleScreen?.classList.add("hidden");
     if (elements.selectScreen) {
         elements.selectScreen.style.display = "";
