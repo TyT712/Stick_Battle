@@ -88,6 +88,7 @@ const elements = {
     playerSkillLevel: document.getElementById("player-skill-level"),
     playerAvatarWrap: document.getElementById("player-avatar-wrap"),
     battleArena: document.getElementById("battle-arena"),
+    bossSkillWarning: document.getElementById("boss-skill-warning"),
 
     // Sân đấu 1v1 - Phe Máy / Boss
     arenaBossBadge: document.getElementById("arena-boss-badge"),
@@ -363,12 +364,45 @@ function renderFighterBars(fighter, nameEl, hpFillEl, hpTextEl, mpFillEl, mpText
     if (mpTextEl) mpTextEl.textContent = `${fighter.mp} / ${fighter.max_mp} MP`;
 }
 
+function getBossSkillTurnsUntil(state) {
+    if (!state || typeof state !== "object") return null;
+
+    const candidates = [
+        state.boss_turns_until_skill,
+        state.bot?.boss_turns_until_skill,
+        state.bot?.turns_until_skill,
+        state.turns_until_skill,
+        state.boss?.boss_turns_until_skill,
+        state.bossSkill?.turnsUntilSkill,
+        state.telegraph?.boss_turns_until_skill,
+    ];
+
+    for (const value of candidates) {
+        if (value === null || value === undefined || value === "") continue;
+        const parsed = Number(value);
+        if (Number.isFinite(parsed)) return parsed;
+    }
+
+    return null;
+}
+
+function renderBossSkillWarning(state) {
+    const warning = elements.bossSkillWarning;
+    if (!warning) return;
+
+    const shouldShow = getBossSkillTurnsUntil(state) === 1;
+    warning.hidden = !shouldShow;
+    warning.classList.toggle("is-active", shouldShow);
+    warning.setAttribute("aria-hidden", String(!shouldShow));
+}
+
 function renderBattleState(state) {
     if (!state) return;
 
     // 1. Cập nhật HUD số màn & HUD địch góc trên
     renderEnemyAndStageHUD(state);
     renderBattleStatusEffects(state);
+    renderBossSkillWarning(state);
 
     // 2. Cập nhật Phe Người chơi trên sân đấu 1v1
     const player = state.player;

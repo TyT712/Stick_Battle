@@ -239,6 +239,83 @@
     --boss-accent: var(--boss-theme-color, #ef4444);
 }
 
+.boss-skill-warning {
+    width: 100%;
+    min-height: 46px;
+    margin: 0 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    box-sizing: border-box;
+    padding: 9px 16px;
+    border: 2px solid #ffd166;
+    border-radius: 12px;
+    color: #fff7ed;
+    background: linear-gradient(90deg, rgba(153, 27, 27, 0.96), rgba(234, 88, 12, 0.96), rgba(153, 27, 27, 0.96));
+    box-shadow:
+        0 0 14px rgba(249, 115, 22, 0.72),
+        0 0 32px rgba(239, 68, 68, 0.42),
+        inset 0 0 12px rgba(255, 237, 213, 0.18);
+    font-size: 1rem;
+    font-weight: 950;
+    letter-spacing: 0.8px;
+    text-align: center;
+    text-transform: uppercase;
+}
+
+.boss-skill-warning[hidden] {
+    display: none;
+}
+
+.boss-skill-warning.is-active {
+    animation: bossSkillWarningPulse 0.85s ease-in-out infinite alternate;
+}
+
+.boss-skill-warning__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    flex: 0 0 28px;
+    border: 1px solid #fff7ed;
+    border-radius: 50%;
+    background: rgba(69, 10, 10, 0.55);
+}
+
+@keyframes bossSkillWarningPulse {
+    0% {
+        transform: scale(1);
+        border-color: #ffd166;
+        box-shadow:
+            0 0 12px rgba(249, 115, 22, 0.62),
+            0 0 24px rgba(239, 68, 68, 0.34),
+            inset 0 0 10px rgba(255, 237, 213, 0.14);
+    }
+    100% {
+        transform: scale(1.012);
+        border-color: #fff2b2;
+        box-shadow:
+            0 0 18px rgba(251, 146, 60, 0.92),
+            0 0 38px rgba(239, 68, 68, 0.58),
+            inset 0 0 14px rgba(255, 247, 237, 0.22);
+    }
+}
+
+@media (max-width: 720px) {
+    .boss-skill-warning {
+        font-size: 0.78rem;
+        letter-spacing: 0.35px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .boss-skill-warning.is-active {
+        animation: none;
+    }
+}
+
 #battle-screen:has(> #enemy-hud.is-boss) {
     flex-direction: column;
     gap: 8px;
