@@ -11,6 +11,7 @@ import {
     clearBattleLogs,
     addSystemLog,
     renderEnemyAndStageHUD,
+    resetBossPresentation,
 } from "./ui.js";
 import {
     bindLeaderboardModalEvents,
@@ -967,6 +968,7 @@ function returnToCharacterSelect() {
     }
     currentBattleId = null;
     currentBattleState = null;
+    resetBossPresentation();
     elements.battleScreen?.classList.add("hidden");
     if (elements.selectScreen) {
         elements.selectScreen.style.display = "";

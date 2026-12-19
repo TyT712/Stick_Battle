@@ -59,46 +59,114 @@ function calcBarPercent(current, max) {
     return Math.max(0, Math.min(100, (current / max) * 100));
 }
 
-// FE-1: Cập nhật hiển thị số màn, nhãn Boss, tên và chỉ số địch theo schema đã chốt
-function renderBossDetails(bot, enemyHudEl) {
+const bossBannerEl = document.getElementById("boss-banner");
+const bossEmblemEl = document.getElementById("boss-emblem");
+const bossSkillInfoEl = document.getElementById("boss-skill-info");
+const bossSkillToggleEl = document.getElementById("boss-skill-toggle");
+const bossDetailsEl = document.getElementById("boss-details");
+let shownBossStage = null;
+
+function setBossDetailsOpen(open) {
+    bossDetailsEl?.classList.toggle("hidden", !open);
+    bossSkillToggleEl?.setAttribute("aria-expanded", String(open));
+}
+
+function hideBossBanner() {
+    bossBannerEl?.classList.remove("is-active");
+    bossBannerEl?.setAttribute("aria-hidden", "true");
+}
+
+export function resetBossPresentation() {
+    shownBossStage = null;
+    hideBossBanner();
+    setBossDetailsOpen(false);
+}
+
+bossBannerEl?.addEventListener("animationend", (event) => {
+    if (event.target === bossBannerEl) hideBossBanner();
+});
+
+bossSkillToggleEl?.addEventListener("pointerenter", (event) => {
+    if (event.pointerType === "mouse") setBossDetailsOpen(true);
+});
+bossSkillInfoEl?.addEventListener("pointerleave", (event) => {
+    if (event.pointerType === "mouse") setBossDetailsOpen(false);
+});
+bossSkillToggleEl?.addEventListener("click", (event) => {
+    setBossDetailsOpen(event.pointerType === "mouse" || bossDetailsEl.classList.contains("hidden"));
+});
+for (const eventName of ["pointerdown", "focusin"]) {
+    document.addEventListener(eventName, (event) => {
+        if (bossSkillInfoEl && !bossSkillInfoEl.contains(event.target)) setBossDetailsOpen(false);
+    });
+}
+document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") setBossDetailsOpen(false);
+});
+
+function showBossBanner(state, themeColor) {
+    if (!bossBannerEl) return;
+
+    const skillName = state.bot.signature_skill?.name;
+    bossBannerEl.querySelector("#boss-banner-eyebrow-text").textContent =
+        `BOSS · MÀN ${state.stage}`;
+    bossBannerEl.querySelector("#boss-banner-title").textContent = state.bot.name;
+    bossBannerEl.querySelector("#boss-banner-skill-name").textContent = skillName || "";
+    bossBannerEl.querySelector("#boss-banner-skill").classList.toggle("hidden", !skillName);
+    bossBannerEl.style.setProperty("--boss-theme", themeColor || "#ef4444");
+    bossBannerEl.setAttribute("aria-hidden", "false");
+    bossBannerEl.classList.add("is-active");
+}
+
+function renderBossDetails(state, enemyHudEl) {
+    const bot = state.bot;
     const arenaEl = document.getElementById("battle-arena");
-    const detailsEl = document.getElementById("boss-details");
     const isBoss = Boolean(bot?.is_boss);
 
     enemyHudEl?.classList.toggle("is-boss", isBoss);
     arenaEl?.classList.toggle("is-boss-arena", isBoss);
-    detailsEl?.classList.toggle("hidden", !isBoss);
+    bossEmblemEl?.classList.toggle("hidden", !isBoss);
 
-    const color = isBoss ? bot.theme_color : undefined;
+    const color = isBoss && /^#[0-9a-f]{6}$/i.test(bot.theme_color) ? bot.theme_color : "";
     for (const element of [enemyHudEl, arenaEl]) {
         if (!element) continue;
 
-        if (typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color)) {
+        if (color) {
             element.style.setProperty("--boss-theme-color", color);
         } else {
             element.style.removeProperty("--boss-theme-color");
         }
     }
 
-    if (!isBoss || !detailsEl) return;
+    if (!isBoss) {
+        resetBossPresentation();
+        return;
+    }
 
-    detailsEl.querySelector("#boss-signature-name").textContent =
-        bot.signature_skill?.name || "Chưa có thông tin";
-    detailsEl.querySelector("#boss-passive-name").textContent =
-        bot.passive?.name || "Chưa có thông tin";
+    const stageKey = `${state.battle_id}:${state.stage}`;
+    if (shownBossStage !== stageKey) {
+        resetBossPresentation();
+        shownBossStage = stageKey;
+        showBossBanner(state, color);
+    }
 
-    const descriptionEl = detailsEl.querySelector("#boss-passive-description");
-    const description = bot.passive?.description || "";
-    descriptionEl.textContent = description;
-    descriptionEl.classList.toggle("hidden", !description);
+    if (!bossDetailsEl) return;
+    for (const [id, ability] of [["signature", bot.signature_skill], ["passive", bot.passive]]) {
+        bossDetailsEl.querySelector(`#boss-${id}-name`).textContent =
+            ability?.name || "Chưa có thông tin";
+        const descriptionEl = bossDetailsEl.querySelector(`#boss-${id}-description`);
+        descriptionEl.textContent = ability?.description || "";
+        descriptionEl.classList.toggle("hidden", !ability?.description);
+    }
 }
+
+// Cập nhật số màn, nhãn Boss, tên và chỉ số địch.
 export function renderEnemyAndStageHUD(state) {
     if (!state) return;
 
     const stageEl = document.getElementById("current-stage");
     const difficultyBadgeEl = document.getElementById("difficulty-badge");
     const enemyHudEl = document.getElementById("enemy-hud");
-    const bossPentagramEl = document.getElementById("boss-pentagram");
     const bossTagEl = document.getElementById("boss-tag");
     const botNameEl = document.getElementById("bot-name");
     const botHpFillEl = document.getElementById("bot-hp-fill");
@@ -133,11 +201,10 @@ export function renderEnemyAndStageHUD(state) {
     }
 
     const bot = state.bot;
-    renderBossDetails(bot, enemyHudEl);
+    renderBossDetails(state, enemyHudEl);
     if (!bot) return;
 
     const isBoss = Boolean(bot.is_boss);
-    if (bossPentagramEl) bossPentagramEl.classList.toggle("hidden", !isBoss);
     if (bossTagEl) bossTagEl.classList.toggle("hidden", !isBoss);
 
     if (botNameEl) botNameEl.textContent = bot.name;
