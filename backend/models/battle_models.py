@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import AliasChoices, BaseModel, Field
 from typing import Dict, Literal, List, Optional, Any
 
 
@@ -30,6 +30,9 @@ class Fighter(BaseModel):
     skill_mp_cost: int = 25
     skill_level: int = 1
     is_boss: bool = False
+    sin_key: Optional[str] = Field(
+        default=None, validation_alias=AliasChoices("sin_key", "sin_id")
+    )
     enemy_id: Optional[str] = None
     archetype: Optional[str] = None
     ai_profile: Optional[Dict[str, Any]] = None
