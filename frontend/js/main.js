@@ -19,6 +19,11 @@ import {
 import { playCombatEffect as playCombatVisual, showFloatingText } from "./combat_fx.js";
 import { renderBattleStatusEffects } from "./status_ui.js";
 import {
+    getSelectedRelicId,
+    renderOwnedRelics,
+    renderRelicChoices,
+} from "./relic_ui.js";
+import {
     getVolume,
     isMuted,
     playSound,
@@ -47,6 +52,7 @@ let selectedDifficulty = "normal";
 let currentBattleId = null;
 let currentBattleState = null;
 let isRequestPending = false;
+const relicCatalog = new Map();
 
 let upgradeState = {
     reward: null,
@@ -373,6 +379,14 @@ function renderBattleState(state) {
     // 2. Cập nhật Phe Người chơi trên sân đấu 1v1
     const player = state.player;
     if (player) {
+        const ownedRelics = Array.isArray(player.relics)
+            ? player.relics.map((relic) => {
+                if (typeof relic !== "string") return relic;
+                return relicCatalog.get(relic) || { id: relic, name: relic };
+            })
+            : [];
+        renderOwnedRelics(ownedRelics);
+
         renderFighterBars(
             player,
             elements.playerName,
@@ -579,8 +593,18 @@ function openUpgradeDialog(state) {
         return;
     }
 
+    const reward = buildStageReward(state);
+    if (Array.isArray(reward.relic_choices)) {
+        for (const relic of reward.relic_choices) {
+            if (typeof relic?.id === "string" && typeof relic.name === "string") {
+                relicCatalog.set(relic.id, relic);
+            }
+        }
+    }
+    renderRelicChoices(reward.relic_choices);
+
     upgradeState = {
-        reward: buildStageReward(state),
+        reward,
         hp: 0,
         atk: 0,
         def: 0,
@@ -633,6 +657,7 @@ async function handleConfirmUpgrade() {
             def_points: upgradeState.def,
             mp_points: upgradeState.mp,
             upgrade_skill: upgradeState.upgradeSkill,
+            selected_relic_id: getSelectedRelicId() ?? undefined,
         });
 
         currentBattleState = nextStageState;
