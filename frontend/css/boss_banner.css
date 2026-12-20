@@ -1,7 +1,8 @@
-/* SB-70 [FE-3]: Banner xuất hiện Boss (Dải băng điện ảnh toàn chiều ngang, tự ẩn mượt sau 2 giây) */
+/* Banner xuất hiện Boss */
 
 .boss-banner {
     --boss-theme: #ef4444;
+    --boss-banner-duration: 3s;
     position: fixed;
     inset: 0;
     z-index: 950;
@@ -11,21 +12,17 @@
     pointer-events: none;
     opacity: 0;
     visibility: hidden;
-    background: radial-gradient(ellipse at center,
-            color-mix(in srgb, var(--boss-theme) 18%, rgba(4, 5, 10, 0.72)) 0%,
-            rgba(4, 5, 10, 0.56) 55%,
-            rgba(4, 5, 10, 0.15) 100%);
 }
 
 .boss-banner.is-active {
     visibility: visible;
-    animation: bossBannerLifecycle 2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: bossBannerLifecycle var(--boss-banner-duration) cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .boss-banner-strip {
     position: relative;
-    width: 100%;
-    padding: 24px 20px 26px;
+    width: min(720px, calc(100% - 32px));
+    padding: 16px 20px 18px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -34,11 +31,12 @@
     gap: 8px;
     overflow: hidden;
     background: linear-gradient(90deg,
-            rgba(8, 9, 16, 0.05) 0%,
+            #0b0d18 0%,
             rgba(10, 11, 20, 0.92) 18%,
             color-mix(in srgb, var(--boss-theme) 18%, rgba(10, 11, 20, 0.95)) 50%,
             rgba(10, 11, 20, 0.92) 82%,
-            rgba(8, 9, 16, 0.05) 100%);
+            #0b0d18 100%);
+    border-radius: 10px;
     border-top: 2px solid color-mix(in srgb, var(--boss-theme) 85%, #ffffff);
     border-bottom: 2px solid color-mix(in srgb, var(--boss-theme) 85%, #ffffff);
     box-shadow:
@@ -74,7 +72,7 @@
 }
 
 .boss-banner.is-active .boss-banner-strip {
-    animation: bossStripReveal 2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: bossStripReveal var(--boss-banner-duration) cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .boss-banner.is-active .boss-banner-sweep {
@@ -107,7 +105,7 @@
     position: relative;
     z-index: 1;
     font-family: Georgia, "Times New Roman", serif;
-    font-size: clamp(1.45rem, 3.6vw, 2.55rem);
+    font-size: clamp(1.05rem, 3vw, 1.75rem);
     font-weight: 900;
     letter-spacing: 3.5px;
     text-transform: uppercase;
@@ -118,7 +116,7 @@
 }
 
 .boss-banner.is-active .boss-banner-title {
-    animation: bossTitleSlide 2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: bossTitleSlide var(--boss-banner-duration) cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .boss-banner-skill {
@@ -139,7 +137,6 @@
     display: none;
 }
 
-/* 3 pha khép kín đúng 2s: 0-15% bung mượt -> 15-80% giữ rõ nét -> 80-100% mờ dần tự ẩn */
 @keyframes bossBannerLifecycle {
     0% {
         opacity: 0;
@@ -224,15 +221,17 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .boss-banner.is-active {
+        opacity: 1;
+        animation: none;
+    }
 
-    .boss-banner.is-active,
     .boss-banner.is-active .boss-banner-strip,
     .boss-banner.is-active .boss-banner-title,
     .boss-banner.is-active .boss-banner-sweep {
-        animation-duration: 0.01ms !important;
+        animation: none;
     }
 }
-
 
 #enemy-hud.is-boss,
 #battle-arena.is-boss-arena {
@@ -316,23 +315,58 @@
     }
 }
 
-#battle-screen:has(> #enemy-hud.is-boss) {
-    flex-direction: column;
-    gap: 8px;
-    padding-top: 0;
-}
-
 #enemy-hud.is-boss {
-    position: static;
-    align-self: flex-end;
     background: radial-gradient(ellipse at 88% 28%,
             color-mix(in srgb, var(--boss-accent) 32%, #101522),
             transparent 82%);
 }
 
+.boss-emblem {
+    display: grid;
+    justify-items: center;
+    flex-shrink: 0;
+    color: var(--boss-accent);
+}
+
+.boss-emblem .boss-pentagram {
+    filter: drop-shadow(0 0 8px var(--boss-accent));
+}
+
+.boss-skill-info {
+    position: relative;
+}
+
+.boss-skill-toggle {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: 1px solid var(--boss-accent);
+    border-radius: 50%;
+    background: #111624;
+    color: #fff;
+    font-size: 20px;
+    font-weight: 900;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.boss-skill-toggle:is(:hover, :focus-visible, [aria-expanded="true"]) {
+    background: color-mix(in srgb, var(--boss-accent) 30%, #111624);
+}
+
+.boss-skill-toggle:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+}
+
 .boss-details {
-    width: 265px;
-    padding: 8px 10px;
+    position: absolute;
+    z-index: 1;
+    top: 100%;
+    left: 0;
+    width: min(290px, calc(100vw - 32px));
+    padding: 10px 12px;
     border: 1px solid color-mix(in srgb, var(--boss-accent) 60%, #263043);
     border-radius: 8px;
     background: #111624;
@@ -342,8 +376,8 @@
     overflow-wrap: anywhere;
 }
 
-.boss-details p+p {
-    margin-top: 5px;
+.boss-details p + p {
+    margin-top: 6px;
 }
 
 .boss-details strong {
@@ -351,7 +385,7 @@
     color: color-mix(in srgb, var(--boss-accent) 55%, white);
 }
 
-.boss-passive-description {
+.boss-skill-description {
     color: #cbd5e1;
 }
 
@@ -366,6 +400,13 @@
 
 @media (max-width: 800px) {
     #battle-screen:has(> #enemy-hud.is-boss) {
+        flex-direction: column;
+        gap: 8px;
         padding-top: 84px;
+    }
+
+    #enemy-hud.is-boss {
+        position: static;
+        align-self: flex-end;
     }
 }

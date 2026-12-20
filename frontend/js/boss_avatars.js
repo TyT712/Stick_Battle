@@ -528,7 +528,7 @@ export const BOSS_AVATAR_VARIANTS = {
 };
 
 /**
- * Lấy chuỗi SVG tạo hình cho Boss/Quái từ object `bot` hoặc mã `avatar_variant` / `sin_id`.
+ * Lấy SVG từ `sin_key`, với `avatar_variant` và `sin_id` dùng cho dữ liệu cũ.
  * Tự động fallback về DEFAULT_ENEMY_AVATAR_SVG cho Quái thường hoặc Đại Tội chưa có tạo hình riêng.
  */
 export function getBossAvatarSvg(botOrKey) {
@@ -539,17 +539,20 @@ export function getBossAvatarSvg(botOrKey) {
     if (typeof botOrKey === "string") {
         const normalized = botOrKey.trim().toLowerCase();
         const mappedSin = BOSS_AVATAR_VARIANTS[normalized] || normalized;
-        return BOSS_AVATARS[mappedSin] || DEFAULT_ENEMY_AVATAR_SVG;
+        return Object.hasOwn(BOSS_AVATARS, mappedSin)
+            ? BOSS_AVATARS[mappedSin]
+            : DEFAULT_ENEMY_AVATAR_SVG;
     }
 
     if (!botOrKey.is_boss) {
         return DEFAULT_ENEMY_AVATAR_SVG;
     }
 
+    const sinKey = String(botOrKey.sin_key || "").trim().toLowerCase();
     const variantKey = String(botOrKey.avatar_variant || "").trim().toLowerCase();
-    const sinId =
-        BOSS_AVATAR_VARIANTS[variantKey] ||
-        String(botOrKey.sin_id || "").trim().toLowerCase();
+    const legacySinId = String(botOrKey.sin_id || "").trim().toLowerCase();
+    const sinId = [sinKey, BOSS_AVATAR_VARIANTS[variantKey], legacySinId]
+        .find((key) => Object.hasOwn(BOSS_AVATARS, key));
 
     return BOSS_AVATARS[sinId] || DEFAULT_ENEMY_AVATAR_SVG;
 }
