@@ -2,7 +2,7 @@
 
 .boss-banner {
     --boss-theme: #ef4444;
-    --boss-intro-duration: 3s;
+    --boss-banner-duration: 3s;
     position: fixed;
     inset: 0;
     z-index: 950;
@@ -16,7 +16,7 @@
 
 .boss-banner.is-active {
     visibility: visible;
-    animation: bossBannerLifecycle var(--boss-intro-duration) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: bossBannerLifecycle var(--boss-banner-duration) cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .boss-banner-strip {
@@ -72,7 +72,7 @@
 }
 
 .boss-banner.is-active .boss-banner-strip {
-    animation: bossStripReveal var(--boss-intro-duration) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: bossStripReveal var(--boss-banner-duration) cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .boss-banner.is-active .boss-banner-sweep {
@@ -116,7 +116,7 @@
 }
 
 .boss-banner.is-active .boss-banner-title {
-    animation: bossTitleSlide var(--boss-intro-duration) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: bossTitleSlide var(--boss-banner-duration) cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .boss-banner-skill {
@@ -222,19 +222,14 @@
 
 @media (prefers-reduced-motion: reduce) {
     .boss-banner.is-active {
-        animation-name: bossBannerStatic;
+        opacity: 1;
+        animation: none;
     }
 
     .boss-banner.is-active .boss-banner-strip,
     .boss-banner.is-active .boss-banner-title,
     .boss-banner.is-active .boss-banner-sweep {
         animation: none;
-    }
-}
-
-@keyframes bossBannerStatic {
-    from, to {
-        opacity: 1;
     }
 }
 
