@@ -1,4 +1,4 @@
-/* SB-70 [FE-3]: Banner xuất hiện Boss (Dải băng điện ảnh toàn chiều ngang, tự ẩn mượt sau 2 giây) */
+/* Banner xuất hiện Boss */
 
 .boss-banner {
     --boss-theme: #ef4444;
@@ -19,7 +19,7 @@
 
 .boss-banner.is-active {
     visibility: visible;
-    animation: bossBannerLifecycle 2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: bossBannerLifecycle var(--boss-banner-duration) cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .boss-banner-strip {
@@ -74,7 +74,7 @@
 }
 
 .boss-banner.is-active .boss-banner-strip {
-    animation: bossStripReveal 2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: bossStripReveal var(--boss-banner-duration) cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .boss-banner.is-active .boss-banner-sweep {
@@ -118,7 +118,7 @@
 }
 
 .boss-banner.is-active .boss-banner-title {
-    animation: bossTitleSlide 2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: bossTitleSlide var(--boss-banner-duration) cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .boss-banner-skill {
@@ -139,7 +139,6 @@
     display: none;
 }
 
-/* 3 pha khép kín đúng 2s: 0-15% bung mượt -> 15-80% giữ rõ nét -> 80-100% mờ dần tự ẩn */
 @keyframes bossBannerLifecycle {
     0% {
         opacity: 0;
@@ -224,12 +223,15 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .boss-banner.is-active {
+        opacity: 1;
+        animation: none;
+    }
 
-    .boss-banner.is-active,
     .boss-banner.is-active .boss-banner-strip,
     .boss-banner.is-active .boss-banner-title,
     .boss-banner.is-active .boss-banner-sweep {
-        animation-duration: 0.01ms !important;
+        animation: none;
     }
 }
 
