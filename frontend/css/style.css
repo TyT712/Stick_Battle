@@ -375,6 +375,20 @@ body {
     gap: 12px;
 }
 
+.battle-start-status {
+    color: #dce9ff;
+    font-size: 0.9rem;
+    text-align: center;
+}
+
+.battle-start-status:not(:empty) {
+    margin-top: 8px;
+}
+
+.battle-start-status.is-error {
+    color: #ffb4b4;
+}
+
 .btn-primary {
     background: linear-gradient(135deg, #00b894 0%, #00cec9 50%, #0984e3 100%);
     color: #ffffff;
@@ -389,7 +403,12 @@ body {
     letter-spacing: 1.5px;
 }
 
-.btn-primary:hover {
+.btn-primary:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.btn-primary:hover:not(:disabled) {
     transform: translateY(-3px);
     filter: brightness(1.12);
 }
@@ -426,6 +445,20 @@ body {
     flex-direction: column;
     justify-content: center;
     align-items: center;
+}
+
+.stage-hud .battle-exit-button {
+    position: absolute;
+    top: 12px;
+    right: calc(100% + 12px);
+    padding: 7px 12px;
+    border: 1px solid rgba(185, 156, 107, 0.65);
+    border-radius: 8px;
+    background: #181922;
+    color: #efe9d8;
+    font-size: 0.8rem;
+    white-space: nowrap;
+    pointer-events: auto;
 }
 
 .stage-frame-wrap {
@@ -636,6 +669,17 @@ body {
     display: flex;
     justify-content: center;
     align-items: center;
+}
+
+@media (max-width: 1000px) {
+    .stage-hud .battle-exit-button {
+        position: static;
+        margin-top: 6px;
+    }
+
+    #battle-screen {
+        padding-top: 134px;
+    }
 }
 
 .game-container {

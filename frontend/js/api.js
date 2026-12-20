@@ -42,10 +42,12 @@ export async function fetchCharacters() {
 export async function startBattle(
     playerName = "Stickman",
     characterType = "warrior",
-    difficulty = "normal"
+    difficulty = "normal",
+    signal
 ) {
     const response = await fetch(`${API_BASE_URL}/battle/start`, {
         method: "POST",
+        signal,
         headers: {
             "Content-Type": "application/json",
         },

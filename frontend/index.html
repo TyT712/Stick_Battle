@@ -187,11 +187,12 @@
 
             <!-- Nút VÀO TRẬN ĐẤU -->
             <div class="start-action-wrap">
-                <button id="btn-start-game" class="btn-primary">VÀO TRẬN ĐẤU</button>
+                <button type="button" id="btn-start-game" class="btn-primary">VÀO TRẬN ĐẤU</button>
                 <button type="button" id="btn-open-leaderboard-select" class="btn btn-open-leaderboard">
                     🏆 Top 10 Bảng xếp hạng
                 </button>
             </div>
+            <p id="start-game-status" class="battle-start-status" role="status"></p>
         </main>
     </div>
 
@@ -211,6 +212,9 @@
             </div>
             <span id="difficulty-badge" class="difficulty-badge difficulty-normal" role="status" aria-label="Độ khó">ĐỘ
                 KHÓ · THƯỜNG</span>
+            <button type="button" id="btn-exit-battle" class="btn battle-exit-button">
+                Đổi nhân vật / Thoát
+            </button>
         </header>
 
         <aside id="enemy-hud" class="enemy-hud" aria-label="Enemy HUD">
@@ -593,6 +597,17 @@
             <button type="button" id="btn-replay" class="btn btn-replay" autofocus>🔄 Chơi lại</button>
             <button type="button" id="btn-back-select" class="btn btn-secondary">🛡️ Đổi nhân vật</button>
         </div>
+        <p id="replay-status" class="battle-start-status" role="status"></p>
+    </dialog>
+
+    <dialog id="exit-battle-dialog" class="result-dialog" aria-labelledby="exit-battle-title"
+        aria-describedby="exit-battle-message">
+        <h2 id="exit-battle-title" class="result-title">Thoát trận đấu?</h2>
+        <p id="exit-battle-message" class="result-message">Tiến độ của trận hiện tại sẽ bị mất.</p>
+        <form method="dialog" class="result-actions">
+            <button type="submit" class="btn btn-secondary" value="stay" autofocus>Ở lại</button>
+            <button type="submit" class="btn btn-replay" value="exit">Thoát trận</button>
+        </form>
     </dialog>
 
     <dialog id="leaderboard-dialog" class="leaderboard-dialog" aria-labelledby="leaderboard-dialog-title"
