@@ -37,6 +37,8 @@ import {
 } from "./audio.js";
 
 const DEFAULT_SKILL_MP_COST = 25;
+const ATTACK_ANIMATION_MS = 550;
+const BOT_COUNTER_DELAY_MS = 600;
 const STAT_GAIN_PER_POINT = {
     hp: 15,
     atk: 3,
@@ -309,7 +311,7 @@ async function playTurnEffects(action, previousState, nextState) {
         showFloatingText(elements.botAvatarWrap, `+${botHpGained} HP`, "heal");
     }
 
-    await waitForCombatBeat(350);
+    await waitForCombatBeat(ATTACK_ANIMATION_MS);
     if (botHpLost > 0) {
         playCombatEffect(elements.botAvatarWrap, "hit-shake", "damage-flash");
         playCombatEffect(elements.battleArena, "arena-shake");
@@ -331,9 +333,9 @@ async function playTurnEffects(action, previousState, nextState) {
         return;
     }
 
-    await waitForCombatBeat(600);
+    await waitForCombatBeat(BOT_COUNTER_DELAY_MS);
     playCombatEffect(elements.botAvatarWrap, "attack-lunge-bot");
-    await waitForCombatBeat(350);
+    await waitForCombatBeat(ATTACK_ANIMATION_MS);
 
     if (playerHpLost > 0) {
         playCombatEffect(elements.playerAvatarWrap, "hit-shake", "damage-flash");
