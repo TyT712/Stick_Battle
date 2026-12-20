@@ -299,7 +299,10 @@ def start_new_battle(request: StartBattleRequest) -> dict:
     }
 
     BATTLE_SESSIONS[battle_id] = battle_state
-    return build_battle_response(battle_state)
+    # Trả về CHÍNH đối tượng đang lưu trong BATTLE_SESSIONS (không phải bản sao),
+    # để sửa status/stage/reward trên kết quả trả về cũng sửa luôn phiên đấu.
+    # Khi cần trả JSON cho client thì tầng router gọi build_battle_response().
+    return battle_state
 
 
 def calculate_damage(attacker_atk: int, defender_def_: int) -> int:
