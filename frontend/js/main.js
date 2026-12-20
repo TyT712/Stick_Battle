@@ -58,6 +58,7 @@ let selectedDifficulty = "normal";
 let currentBattleId = null;
 let currentBattleState = null;
 let isRequestPending = false;
+let pendingBattleStart = null;
 const relicCatalog = new Map();
 
 let upgradeState = {
@@ -88,6 +89,9 @@ const elements = {
     battleScreen: document.getElementById("battle-screen"),
     playerNameInput: document.getElementById("player-name-input"),
     btnStartGame: document.getElementById("btn-start-game"),
+    startGameStatus: document.getElementById("start-game-status"),
+    btnExitBattle: document.getElementById("btn-exit-battle"),
+    exitBattleDialog: document.getElementById("exit-battle-dialog"),
 
     // Sân đấu 1v1 - Phe Người chơi
     playerName: document.getElementById("player-name"),
@@ -161,12 +165,24 @@ const elements = {
     leaderboardSaveStatus: document.getElementById("leaderboard-save-status"),
     btnSaveRecord: document.getElementById("btn-save-record"),
     btnReplay: document.getElementById("btn-replay"),
+    replayStatus: document.getElementById("replay-status"),
     btnBackSelect: document.getElementById("btn-back-select"),
 
     // Nút tắt/bật tiếng và thanh âm lượng (SB-67 [FE-4])
     btnMute: document.getElementById("btn-mute"),
     volumeSlider: document.getElementById("volume-slider"),
     volumeValue: document.getElementById("volume-value"),
+};
+
+const startGameControls = {
+    button: elements.btnStartGame,
+    status: elements.startGameStatus,
+    label: elements.btnStartGame?.textContent,
+};
+const replayControls = {
+    button: elements.btnReplay,
+    status: elements.replayStatus,
+    label: elements.btnReplay?.textContent,
 };
 
 const actionButtons = [
@@ -213,6 +229,11 @@ function setAllActionButtonsDisabled(disabled) {
     for (const button of actionButtons) {
         button.disabled = disabled;
     }
+}
+
+function setBattleRequestPending(pending) {
+    isRequestPending = pending;
+    if (elements.btnExitBattle) elements.btnExitBattle.disabled = pending;
 }
 
 function updateActionButtons(state) {
@@ -683,7 +704,7 @@ function adjustUpgradeStat(statKey, delta) {
 async function handleConfirmUpgrade() {
     if (isRequestPending || !currentBattleId || !upgradeState.reward) return;
 
-    isRequestPending = true;
+    setBattleRequestPending(true);
     if (elements.upgradeError) {
         elements.upgradeError.textContent = "";
         elements.upgradeError.classList.add("hidden");
@@ -717,7 +738,7 @@ async function handleConfirmUpgrade() {
             elements.upgradeError.classList.remove("hidden");
         }
     } finally {
-        isRequestPending = false;
+        setBattleRequestPending(false);
         if (elements.upgradeDialog?.open) {
             renderUpgradeDialog();
         }
@@ -947,10 +968,52 @@ function getErrorText(error) {
     return error?.message || "Đã xảy ra lỗi không xác định.";
 }
 
-async function initBattle(playerName, characterType) {
-    if (isRequestPending) return;
+function setBattleStartStatus(status, message, isError = false) {
+    if (!status) return;
+    status.textContent = message;
+    status.classList.toggle("is-error", isError);
+}
 
-    isRequestPending = true;
+function resetBattleStartControls() {
+    for (const { button, status, label } of [startGameControls, replayControls]) {
+        if (button) {
+            button.disabled = false;
+            button.textContent = label;
+        }
+        setBattleStartStatus(status, "");
+    }
+}
+
+async function initBattle({ button, status }) {
+    if (pendingBattleStart || isRequestPending) return;
+
+    const controller = new AbortController();
+    pendingBattleStart = controller;
+    const name = elements.playerNameInput?.value.trim() || "Stickman";
+    const charType = selectedCharacterId || "warrior";
+    if (button) button.disabled = true;
+    setBattleStartStatus(status, "Đang tạo trận mới...");
+
+    let battleState;
+    try {
+        battleState = await startBattle(name, charType, selectedDifficulty, controller.signal);
+    } catch (error) {
+        if (!controller.signal.aborted) {
+            setBattleStartStatus(status, `Không thể tạo trận mới. ${getErrorText(error)}`, true);
+            if (button) button.textContent = "Thử lại";
+        }
+        return;
+    } finally {
+        if (pendingBattleStart === controller) {
+            pendingBattleStart = null;
+            if (button) button.disabled = false;
+        }
+    }
+
+    if (controller.signal.aborted) return;
+
+    currentBattleId = battleState.battle_id;
+    currentBattleState = battleState;
     runStats = {
         stagesCleared: 0,
         bossesDefeated: 0,
@@ -959,9 +1022,8 @@ async function initBattle(playerName, characterType) {
         totalHpHealed: 0,
         totalTurns: 0,
     };
-    resetLeaderboardSaveForm(elements.playerNameInput?.value.trim() || "");
-    setAllActionButtonsDisabled(true);
-    if (elements.btnStartGame) elements.btnStartGame.disabled = true;
+    resetLeaderboardSaveForm(name);
+    resetBattleStartControls();
 
     if (elements.resultDialog?.open) {
         elements.resultDialog.close();
@@ -971,37 +1033,12 @@ async function initBattle(playerName, characterType) {
     }
 
     clearBattleLogs();
-
-    try {
-        const name = playerName || elements.playerNameInput?.value.trim() || "Stickman";
-        const charType = characterType || selectedCharacterId || "warrior";
-
-        const battleState = await startBattle(name, charType, selectedDifficulty);
-        currentBattleId = battleState.battle_id;
-        currentBattleState = battleState;
-
-        syncPlayerAvatar(charType);
-
-        if (elements.selectScreen) {
-            elements.selectScreen.style.display = "none";
-        }
-        if (elements.battleScreen) {
-            elements.battleScreen.classList.remove("hidden");
-        }
-
-        renderBattleState(battleState);
-        renderBattleLogs(battleState.logs, battleState);
-    } catch (error) {
-        console.error("Không thể khởi tạo trận đấu:", error);
-        addSystemLog(`⚠️ ${getErrorText(error)}`);
-        alert(
-            "Không thể kết nối Server Backend! Vui lòng đảm bảo uvicorn đang chạy tại http://localhost:8000"
-        );
-    } finally {
-        isRequestPending = false;
-        if (elements.btnStartGame) elements.btnStartGame.disabled = false;
-        updateActionButtons(currentBattleState);
-    }
+    syncPlayerAvatar(charType);
+    if (elements.selectScreen) elements.selectScreen.style.display = "none";
+    elements.battleScreen?.classList.remove("hidden");
+    renderBattleState(battleState);
+    renderBattleLogs(battleState.logs, battleState);
+    updateActionButtons(battleState);
 }
 
 async function handleAction(action) {
@@ -1013,7 +1050,7 @@ async function handleAction(action) {
         return;
     }
 
-    isRequestPending = true;
+    setBattleRequestPending(true);
     setAllActionButtonsDisabled(true);
     // Phát tiếng ngay khi bấm nút hành động (SB-67 [FE-5])
     playSound(action);
@@ -1068,7 +1105,7 @@ async function handleAction(action) {
         console.error(`Lỗi khi thực hiện hành động "${action}":`, error);
         addSystemLog(`⚠️ ${getErrorText(error)}`);
     } finally {
-        isRequestPending = false;
+        setBattleRequestPending(false);
         updateActionButtons(currentBattleState);
         if (elements.upgradeDialog?.open) {
             renderUpgradeDialog();
@@ -1077,6 +1114,11 @@ async function handleAction(action) {
 }
 
 function returnToCharacterSelect() {
+    if (isRequestPending) return;
+
+    pendingBattleStart?.abort();
+    pendingBattleStart = null;
+    resetBattleStartControls();
     resetLeaderboardSaveForm(elements.playerNameInput?.value.trim() || "");
     if (elements.resultDialog?.open) {
         elements.resultDialog.close();
@@ -1092,6 +1134,7 @@ function returnToCharacterSelect() {
     if (elements.selectScreen) {
         elements.selectScreen.style.display = "";
     }
+    elements.btnStartGame?.focus();
 }
 
 function bindCharacterSelectEvents() {
@@ -1118,12 +1161,7 @@ function bindCharacterSelectEvents() {
         });
     }
 
-    if (elements.btnStartGame) {
-        elements.btnStartGame.addEventListener("click", () => {
-            const playerName = elements.playerNameInput?.value.trim() || "Stickman";
-            initBattle(playerName, selectedCharacterId);
-        });
-    }
+    elements.btnStartGame?.addEventListener("click", () => initBattle(startGameControls));
 }
 
 // Cập nhật nút tắt/bật tiếng và thanh âm lượng theo trạng thái đang lưu trong audio.js (SB-67 [FE-5])
@@ -1184,14 +1222,17 @@ function bindBattleEvents() {
     });
 
     // Sự kiện Popup Kết quả (Thua / Chơi lại)
-    elements.btnReplay?.addEventListener("click", () => {
-        initBattle(
-            elements.playerNameInput?.value.trim() || "Stickman",
-            selectedCharacterId
-        );
-    });
+    elements.btnReplay?.addEventListener("click", () => initBattle(replayControls));
 
     elements.btnBackSelect?.addEventListener("click", returnToCharacterSelect);
+    elements.btnExitBattle?.addEventListener("click", () => {
+        if (isRequestPending || !elements.exitBattleDialog) return;
+        elements.exitBattleDialog.returnValue = "";
+        elements.exitBattleDialog.showModal();
+    });
+    elements.exitBattleDialog?.addEventListener("close", () => {
+        if (elements.exitBattleDialog.returnValue === "exit") returnToCharacterSelect();
+    });
 
     elements.resultDialog?.addEventListener("cancel", (event) => {
         event.preventDefault();

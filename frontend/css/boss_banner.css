@@ -402,7 +402,7 @@
     #battle-screen:has(> #enemy-hud.is-boss) {
         flex-direction: column;
         gap: 8px;
-        padding-top: 84px;
+        padding-top: 134px;
     }
 
     #enemy-hud.is-boss {
