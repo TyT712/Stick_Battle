@@ -1,4 +1,8 @@
 import { DEFAULT_ENEMY_AVATAR_SVG, getBossAvatarSvg } from "./boss_avatars.js";
+import {
+    ENEMY_AVATAR_BUILDERS,
+    getNormalEnemyAvatarSvg,
+} from "./enemy_avatars.js";
 
 // SB-10 [FE-2][FE-3]: Hiển thị Nhật ký trận đấu (Battle Log)
 const battleLogList = document.getElementById("battle-log");
@@ -69,7 +73,7 @@ const bossSkillToggleEl = document.getElementById("boss-skill-toggle");
 const bossDetailsEl = document.getElementById("boss-details");
 let bossBannerTimer;
 let lastIntroducedBossStage = null;
-let currentBossAvatar = null;
+let currentEnemyAvatarMarkup = null;
 
 function setBossDetailsOpen(open) {
     bossDetailsEl?.classList.toggle("hidden", !open);
@@ -142,22 +146,26 @@ function renderBossIntroduction(state, isBoss, color) {
     bossBannerTimer = setTimeout(hideBossBanner, BOSS_BANNER_DURATION_MS);
 }
 
-function renderBossAvatar(avatarWrap, bot, isBoss) {
-    if (!avatarWrap) return;
-    avatarWrap.classList.toggle("is-boss-avatar", isBoss);
-
-    const bossAvatar = isBoss ? getBossAvatarSvg(bot) : null;
-    if (bossAvatar === currentBossAvatar) return;
+function replaceEnemyAvatarSvg(avatarWrap, markup) {
+    if (!avatarWrap || !markup || markup === currentEnemyAvatarMarkup) return;
 
     // Chỉ thay SVG để giữ các phần tử hiệu ứng chiến đấu trong cùng khung.
     const svg = avatarWrap.querySelector(":scope > svg");
-    const markup = bossAvatar || DEFAULT_ENEMY_AVATAR_SVG;
     if (svg) {
         svg.outerHTML = markup;
     } else {
         avatarWrap.insertAdjacentHTML("afterbegin", markup);
     }
-    currentBossAvatar = bossAvatar;
+    currentEnemyAvatarMarkup = markup;
+}
+
+function renderBossAvatar(avatarWrap, bot, isBoss) {
+    if (!avatarWrap) return;
+    avatarWrap.classList.toggle("is-boss-avatar", isBoss);
+    if (!isBoss) return;
+
+    const bossAvatar = getBossAvatarSvg(bot) || DEFAULT_ENEMY_AVATAR_SVG;
+    replaceEnemyAvatarSvg(avatarWrap, bossAvatar);
 }
 
 function renderBossDetails(bot, isBoss, color) {
@@ -206,6 +214,91 @@ export function renderBossPresentation(state, avatarWrap) {
     renderBossAvatar(avatarWrap, bot, isBoss);
     renderBossDetails(bot, isBoss, color);
     renderBossIntroduction(state, isBoss, color);
+}
+
+function getNormalEnemyThemeTargets(avatarWrap) {
+    return [
+        document.getElementById("enemy-hud"),
+        document.getElementById("battle-arena"),
+        document.getElementById("arena-bot-box"),
+        avatarWrap || document.getElementById("bot-avatar-wrap"),
+    ].filter(Boolean);
+}
+
+function setEnemyTextBadge(element, text) {
+    if (!element) return;
+    element.textContent = text;
+    element.classList.toggle("hidden", !text);
+}
+
+function clearNormalEnemyInfo(avatarWrap) {
+    for (const element of getNormalEnemyThemeTargets(avatarWrap)) {
+        element.removeAttribute("data-enemy-variant");
+        element.classList.remove("has-enemy-theme");
+        element.style.removeProperty("--enemy-theme-color");
+    }
+
+    setEnemyTextBadge(document.getElementById("bot-archetype"), "");
+    setEnemyTextBadge(document.getElementById("arena-bot-archetype"), "");
+    setEnemyTextBadge(document.getElementById("bot-passive-desc"), "");
+    setEnemyTextBadge(document.getElementById("arena-bot-passive-desc"), "");
+}
+
+export function resetNormalEnemyPresentation(avatarWrap = document.getElementById("bot-avatar-wrap")) {
+    clearNormalEnemyInfo(avatarWrap);
+    currentEnemyAvatarMarkup = null;
+}
+
+// SB-68 [FE-5]: Render SVG Quái thường (có fallback SVG mặc định) & cập nhật theme, archetype, nội tại
+export function renderNormalEnemyAvatar(bot, avatarWrap = document.getElementById("bot-avatar-wrap")) {
+    if (!bot || bot.is_boss === true) {
+        clearNormalEnemyInfo(avatarWrap);
+        return;
+    }
+
+    const svgMarkup = getNormalEnemyAvatarSvg(bot, { idPrefix: "arena" });
+    replaceEnemyAvatarSvg(avatarWrap, svgMarkup);
+
+    const rawVariant = String(bot.avatar_variant || bot.enemy_id || "")
+        .trim()
+        .toLowerCase();
+    const knownVariant = Object.prototype.hasOwnProperty.call(
+        ENEMY_AVATAR_BUILDERS,
+        rawVariant
+    )
+        ? rawVariant
+        : "";
+    const themeColor =
+        typeof bot.theme_color === "string" && /^#[0-9a-f]{6}$/i.test(bot.theme_color.trim())
+            ? bot.theme_color.trim()
+            : "";
+    const hasTheme = Boolean(knownVariant || themeColor);
+
+    for (const element of getNormalEnemyThemeTargets(avatarWrap)) {
+        if (knownVariant) {
+            element.dataset.enemyVariant = knownVariant;
+        } else {
+            element.removeAttribute("data-enemy-variant");
+        }
+        element.classList.toggle("has-enemy-theme", hasTheme);
+
+        if (themeColor) {
+            element.style.setProperty("--enemy-theme-color", themeColor);
+        } else {
+            element.style.removeProperty("--enemy-theme-color");
+        }
+    }
+
+    const archetype = typeof bot.archetype === "string" ? bot.archetype.trim() : "";
+    const passiveDesc =
+        (typeof bot.passive_desc === "string" && bot.passive_desc.trim()) ||
+        (typeof bot.passive?.description === "string" && bot.passive.description.trim()) ||
+        "";
+
+    setEnemyTextBadge(document.getElementById("bot-archetype"), archetype);
+    setEnemyTextBadge(document.getElementById("arena-bot-archetype"), archetype);
+    setEnemyTextBadge(document.getElementById("bot-passive-desc"), passiveDesc);
+    setEnemyTextBadge(document.getElementById("arena-bot-passive-desc"), passiveDesc);
 }
 
 // Cập nhật số màn, nhãn Boss, tên và chỉ số địch.

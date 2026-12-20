@@ -12,7 +12,9 @@ import {
     addSystemLog,
     renderEnemyAndStageHUD,
     renderBossPresentation,
+    renderNormalEnemyAvatar,
     resetBossIntroduction,
+    resetNormalEnemyPresentation,
 } from "./ui.js";
 import {
     bindLeaderboardModalEvents,
@@ -410,6 +412,7 @@ function renderBattleState(state) {
     // 1. Cập nhật HUD số màn & HUD địch góc trên
     renderEnemyAndStageHUD(state);
     renderBossPresentation(state, elements.botAvatarWrap);
+    renderNormalEnemyAvatar(state.bot, elements.botAvatarWrap);
     renderBattleStatusEffects(state);
     renderBossSkillWarning(state);
 
@@ -1082,6 +1085,7 @@ function returnToCharacterSelect() {
     currentBattleId = null;
     currentBattleState = null;
     resetBossIntroduction();
+    resetNormalEnemyPresentation(elements.botAvatarWrap);
     elements.battleScreen?.classList.add("hidden");
     if (elements.selectScreen) {
         elements.selectScreen.style.display = "";
