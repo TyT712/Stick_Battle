@@ -20,6 +20,9 @@ class Fighter(BaseModel):
     sloth_slow_turns: int = Field(default=0, ge=0)
     rage: int = Field(default=0, ge=0)
     max_rage: int = Field(default=100, ge=0)
+    shield: int = 0
+    betrayal_mark_turns: int = 0
+    envy_mirror_turns: int = 0
     hp: int
     max_hp: int
     potions: int = 1
