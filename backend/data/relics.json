@@ -2,6 +2,8 @@
   {
     "id": "vampiric_ring",
     "name": "Nhẫn Hút Máu",
+    "icon": "💍",
+    "rarity": "epic",
     "description": "Hồi máu bằng 10% sát thương gây ra.",
     "effect": {
       "type": "lifesteal",
@@ -11,6 +13,8 @@
   {
     "id": "thorn_armor",
     "name": "Giáp Gai",
+    "icon": "🛡️",
+    "rarity": "rare",
     "description": "Phản lại 15% sát thương nhận vào.",
     "effect": {
       "type": "damage_reflect",
@@ -20,6 +24,8 @@
   {
     "id": "skill_mp_gem",
     "name": "Ngọc Giảm MP Skill",
+    "icon": "💎",
+    "rarity": "rare",
     "description": "Giảm 5 MP tiêu hao khi dùng kỹ năng.",
     "effect": {
       "type": "skill_mp_cost_reduction",
@@ -29,6 +35,8 @@
   {
     "id": "mp_pendant",
     "name": "Mặt Dây Hồi MP",
+    "icon": "🔮",
+    "rarity": "uncommon",
     "description": "Hồi 5 MP mỗi lượt.",
     "effect": {
       "type": "mp_per_turn",
@@ -38,6 +46,8 @@
   {
     "id": "critical_charm",
     "name": "Bùa Chí Mạng",
+    "icon": "⚡",
+    "rarity": "epic",
     "description": "Tăng 15% tỷ lệ chí mạng.",
     "effect": {
       "type": "critical_chance",
@@ -47,6 +57,8 @@
   {
     "id": "eternal_potion",
     "name": "Bình Vĩnh Cửu",
+    "icon": "🧪",
+    "rarity": "legendary",
     "description": "Bắt đầu mỗi màn với thêm 1 bình máu.",
     "effect": {
       "type": "extra_potion",
@@ -56,6 +68,8 @@
   {
     "id": "armor_breaking_sword",
     "name": "Kiếm Phá Giáp",
+    "icon": "⚔️",
+    "rarity": "legendary",
     "description": "Bỏ qua 25% phòng thủ của kẻ địch khi tấn công.",
     "effect": {
       "type": "armor_penetration",
@@ -65,6 +79,8 @@
   {
     "id": "recovering_heart",
     "name": "Trái Tim Hồi Phục",
+    "icon": "❤️",
+    "rarity": "uncommon",
     "description": "Hồi 5 HP mỗi lượt.",
     "effect": {
       "type": "hp_per_turn",
