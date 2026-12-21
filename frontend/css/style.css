@@ -884,6 +884,8 @@ body {
 }
 
 .stickman-avatar {
+    /* BUG-H4: cố định làm mốc cho .floating-text (position: absolute), tránh số nhảy ra giữa sân khi class FX kết thúc */
+    position: relative;
     margin-top: 4px;
     max-width: 100%;
     display: flex;
