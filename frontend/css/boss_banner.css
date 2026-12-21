@@ -292,6 +292,7 @@
             0 0 24px rgba(239, 68, 68, 0.34),
             inset 0 0 10px rgba(255, 237, 213, 0.14);
     }
+
     100% {
         transform: scale(1.012);
         border-color: #fff2b2;
@@ -362,9 +363,10 @@
 
 .boss-details {
     position: absolute;
-    z-index: 1;
-    top: 100%;
-    left: 0;
+    z-index: 40;
+    top: calc(100% + 6px);
+    right: 0;
+    left: auto;
     width: min(290px, calc(100vw - 32px));
     padding: 10px 12px;
     border: 1px solid color-mix(in srgb, var(--boss-accent) 60%, #263043);
@@ -376,7 +378,7 @@
     overflow-wrap: anywhere;
 }
 
-.boss-details p + p {
+.boss-details p+p {
     margin-top: 6px;
 }
 
@@ -398,15 +400,19 @@
         linear-gradient(135deg, #0c2442, #1d1642 50%, #170f27);
 }
 
-@media (max-width: 800px) {
-    #battle-screen:has(> #enemy-hud.is-boss) {
-        flex-direction: column;
-        gap: 8px;
-        padding-top: 134px;
+@media (max-width: 720px) {
+    .enemy-hud {
+        position: relative;
     }
 
-    #enemy-hud.is-boss {
+    .boss-skill-info {
         position: static;
-        align-self: flex-end;
+    }
+
+    .boss-details {
+        top: calc(100% + 6px);
+        left: 50%;
+        right: auto;
+        transform: translateX(-50%);
     }
 }
