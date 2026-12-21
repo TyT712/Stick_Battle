@@ -22,6 +22,7 @@ import {
 } from "./leaderboard_ui.js";
 import { playCombatEffect as playCombatVisual, showFloatingText } from "./combat_fx.js";
 import { renderBattleStatusEffects } from "./status_ui.js";
+import { getPlayerAvatarSvg } from "./player_avatars.js";
 import {
     getSelectedRelicId,
     renderOwnedRelics,
@@ -376,15 +377,16 @@ async function playTurnEffects(action, previousState, nextState) {
 
 function syncPlayerAvatar(charType) {
     if (!elements.playerAvatarWrap) return;
-    const sourceSvg = document.querySelector(
-        `.character-card[data-class="${charType}"] .char-avatar-preview svg`
-    );
-    if (!sourceSvg) return;
+    // BUG-C4: dùng SVG chiến đấu riêng (ID battle-player-*) thay vì clone SVG màn chọn nhân vật
+    const markup = getPlayerAvatarSvg(charType);
 
-    const clonedSvg = sourceSvg.cloneNode(true);
-    clonedSvg.setAttribute("width", "180");
-    clonedSvg.setAttribute("height", "180");
-    elements.playerAvatarWrap.replaceChildren(clonedSvg);
+    // Chỉ thay SVG để giữ các phần tử hiệu ứng chiến đấu trong cùng khung.
+    const currentSvg = elements.playerAvatarWrap.querySelector(":scope > svg");
+    if (currentSvg) {
+        currentSvg.outerHTML = markup;
+    } else {
+        elements.playerAvatarWrap.insertAdjacentHTML("afterbegin", markup);
+    }
 }
 
 function renderFighterBars(fighter, nameEl, hpFillEl, hpTextEl, mpFillEl, mpTextEl) {
