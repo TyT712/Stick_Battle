@@ -1,4 +1,4 @@
-from pydantic import AliasChoices, BaseModel, Field
+from pydantic import AliasChoices, BaseModel, Field, field_validator
 from typing import Dict, Literal, List, Optional, Any
 
 
@@ -46,9 +46,17 @@ class Fighter(BaseModel):
     avatar_variant: Optional[str] = None
 
 class StartBattleRequest(BaseModel):
-    player_name: str = "Stickman"
+    player_name: str = Field(default="Stickman", min_length=1, max_length=20)
     character_type: Literal["warrior", "archer", "mage"] = "warrior"
     difficulty: Literal["easy", "normal", "nightmare"] = "normal"
+
+    @field_validator("player_name", mode="before")
+    @classmethod
+    def normalize_player_name(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            cleaned = value.strip()
+            return cleaned or "Stickman"
+        return value
 
 class BattleStateResponse(BaseModel):
     battle_id: str
