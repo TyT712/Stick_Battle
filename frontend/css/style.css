@@ -389,8 +389,31 @@ body {
     margin-top: 8px;
 }
 
-.battle-start-status.is-error {
-    color: #ffb4b4;
+.battle-start-error {
+    width: min(100%, 480px);
+    margin-inline: auto;
+    padding: 10px 12px;
+    border: 1px solid #a95666;
+    border-radius: 10px;
+    background: #301c2f;
+    color: #ffdce2;
+    font-size: 0.9rem;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.battle-start-error-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.battle-start-error-actions .btn {
+    min-width: auto;
+    padding: 5px 12px;
+    font-size: 0.85rem;
 }
 
 .btn-primary {
@@ -1452,6 +1475,22 @@ dialog::backdrop {
     font-weight: 700;
     color: #ff6b81;
     text-align: center;
+}
+
+.btn-upgrade-exit {
+    flex: 0 0 auto;
+    align-self: flex-end;
+    padding: 5px 10px;
+    border: 1px solid #63718b;
+    background: #252c43;
+    color: #e8edf9;
+    font-size: 0.8rem;
+}
+
+.upgrade-error:not(.hidden) ~ .btn-upgrade-exit {
+    border-color: #ff8fa2;
+    background: #512638;
+    color: #fff0f4;
 }
 
 .btn-confirm-upgrade {

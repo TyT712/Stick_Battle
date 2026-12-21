@@ -194,6 +194,13 @@
                 </button>
             </div>
             <p id="start-game-status" class="battle-start-status" role="status"></p>
+            <div id="start-game-error" class="battle-start-error hidden">
+                <p class="battle-start-error-message" role="alert"></p>
+                <div class="battle-start-error-actions">
+                    <button type="button" class="btn btn-replay" data-retry-start>Thử lại</button>
+                    <button type="button" class="btn btn-secondary" data-dismiss-start-error>Đóng</button>
+                </div>
+            </div>
         </main>
     </div>
 
@@ -466,7 +473,7 @@
     </div>
 
     <!-- Popup Nâng Cấp Giữa Màn (SB-13) -->
-    <dialog id="upgrade-dialog" class="upgrade-dialog" closedby="none" aria-labelledby="upgrade-title">
+    <dialog id="upgrade-dialog" class="upgrade-dialog" aria-labelledby="upgrade-title">
         <div class="upgrade-dialog-scroll">
         <h1 id="upgrade-title" class="upgrade-title">🎉 VƯỢT MÀN <span id="upgrade-cleared-stage">1</span>!</h1>
         <p id="upgrade-reward-summary" class="upgrade-reward-summary"></p>
@@ -564,10 +571,13 @@
         <button type="button" id="btn-confirm-upgrade" class="btn btn-confirm-upgrade" autofocus>
             ✨ Xác nhận &amp; Sang Màn tiếp theo
         </button>
+        <button type="button" id="btn-exit-upgrade" class="btn btn-upgrade-exit">
+            Thoát về Chọn nhân vật
+        </button>
     </dialog>
 
     <!-- Popup thông báo kết quả Thắng / Thua -->
-    <dialog id="result-dialog" class="result-dialog" closedby="none" aria-labelledby="result-title">
+    <dialog id="result-dialog" class="result-dialog" aria-labelledby="result-title">
         <h1 id="result-title" class="result-title"></h1>
         <p id="result-message" class="result-message"></p>
         <div class="run-summary" aria-label="Tổng kết lượt chơi">
@@ -613,6 +623,13 @@
             <button type="button" id="btn-back-select" class="btn btn-secondary">🛡️ Đổi nhân vật</button>
         </div>
         <p id="replay-status" class="battle-start-status" role="status"></p>
+        <div id="replay-error" class="battle-start-error hidden">
+            <p class="battle-start-error-message" role="alert"></p>
+            <div class="battle-start-error-actions">
+                <button type="button" class="btn btn-replay" data-retry-start>Thử lại</button>
+                <button type="button" class="btn btn-secondary" data-dismiss-start-error>Đóng</button>
+            </div>
+        </div>
     </dialog>
 
     <dialog id="exit-battle-dialog" class="result-dialog" aria-labelledby="exit-battle-title"
