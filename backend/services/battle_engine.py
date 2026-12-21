@@ -1,6 +1,8 @@
 import random
 import uuid
 import json
+from copy import deepcopy
+from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 from models.battle_models import StartBattleRequest
@@ -277,22 +279,27 @@ def create_initial_fighter(character_type: str, name: str) -> dict:
         }
 
 
-def load_character_config(character_type: str) -> dict:
-    if not CHARACTERS_FILE.exists():
+@lru_cache(maxsize=1)
+def _load_characters(characters_file: Path) -> list[dict]:
+    if not characters_file.exists():
         raise BattleError(
-            f"Không tìm thấy file dữ liệu tại: {CHARACTERS_FILE}",
+            f"Không tìm thấy file dữ liệu tại: {characters_file}",
             status_code=404,
         )
 
     try:
-        with open(CHARACTERS_FILE, "r", encoding="utf-8") as file:
-            characters = json.load(file)
+        with open(characters_file, "r", encoding="utf-8") as file:
+            return json.load(file)
     except Exception as error:
         raise BattleError(
             f"Lỗi cấu trúc file characters.json: {str(error)}",
             status_code=500,
         )
 
+
+def load_character_config(character_type: str) -> dict:
+    characters = _load_characters(CHARACTERS_FILE.resolve())
+    characters = deepcopy(characters)
     selected = next(
         (character for character in characters if character.get("id") == character_type),
         None,
@@ -303,6 +310,9 @@ def load_character_config(character_type: str) -> dict:
             status_code=400,
         )
     return selected
+
+
+load_character_config.cache_clear = _load_characters.cache_clear
 
 
 def create_enemy_for_stage(
@@ -334,8 +344,12 @@ def create_enemy_for_stage(
     return enemy
 
 
-def start_new_battle(request: StartBattleRequest) -> dict:
-    selected_character = load_character_config(request.character_type)
+def start_new_battle(
+    request: StartBattleRequest,
+    selected_character: Optional[dict] = None,
+) -> dict:
+    if selected_character is None:
+        selected_character = load_character_config(request.character_type)
     battle_id = str(uuid.uuid4())
     stats = selected_character.get("stats", {})
     skill = selected_character.get("skill", {})

@@ -40,8 +40,8 @@ def get_characters():
 def start_battle(payload: StartBattleRequest):
     """API Khởi tạo trận đấu Màn 1 dựa trên character_type người chơi chọn"""
     try:
-        battle_state = start_new_battle(payload)
         selected_character = load_character_config(payload.character_type)
+        battle_state = start_new_battle(payload, selected_character=selected_character)
         enemy_name = battle_state["bot"].get("name", "Kẻ địch")
         return build_battle_response(
             battle_state,

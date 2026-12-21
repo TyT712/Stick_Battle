@@ -7,6 +7,7 @@ from routers.battle import router as battle_router
 from services.battle_engine import (
     BATTLE_SESSIONS,
     BattleError,
+    load_character_config,
     process_player_action,
     start_new_battle,
     upgrade_battle_and_advance,
@@ -29,6 +30,16 @@ def test_start_new_battle_returns_the_stored_session():
     battle = start_new_battle(StartBattleRequest())
 
     assert battle is BATTLE_SESSIONS[battle["battle_id"]]
+
+
+def test_character_config_returns_a_deep_copy_and_cache_can_be_cleared():
+    load_character_config.cache_clear()
+    first = load_character_config("warrior")
+    first["stats"]["hp"] = 999
+
+    second = load_character_config("warrior")
+
+    assert second["stats"]["hp"] == 120
 
 
 def test_top_level_changes_on_returned_battle_reach_the_session():
