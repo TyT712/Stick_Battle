@@ -169,6 +169,9 @@ const elements = {
     btnBackSelect: document.getElementById("btn-back-select"),
 
     // Nút tắt/bật tiếng và thanh âm lượng (SB-67 [FE-4])
+    audioControls: document.getElementById("audio-controls"),
+    selectAudioSlot: document.getElementById("select-audio-slot"),
+    battleTopbarLeft: document.getElementById("battle-topbar-left"),
     btnMute: document.getElementById("btn-mute"),
     volumeSlider: document.getElementById("volume-slider"),
     volumeValue: document.getElementById("volume-value"),
@@ -302,12 +305,12 @@ async function playTurnEffects(action, previousState, nextState) {
     );
     const botAttacked = Boolean(
         botName &&
-            logs.some(
-                (message) =>
-                    typeof message === "string" &&
-                    message.includes(botName) &&
-                    /(đánh thường|dùng kỹ năng|tung kỹ năng)/iu.test(message)
-            )
+        logs.some(
+            (message) =>
+                typeof message === "string" &&
+                message.includes(botName) &&
+                /(đánh thường|dùng kỹ năng|tung kỹ năng)/iu.test(message)
+        )
     );
 
     if (playerHpGained > 0) {
@@ -1085,6 +1088,7 @@ async function initBattle({ button, status }) {
     syncPlayerAvatar(charType);
     if (elements.selectScreen) elements.selectScreen.style.display = "none";
     elements.battleScreen?.classList.remove("hidden");
+    syncAudioControlsPlacement(true);
     renderBattleState(battleState);
     renderBattleLogs(battleState.logs, battleState);
     updateActionButtons(battleState);
@@ -1183,6 +1187,7 @@ function returnToCharacterSelect() {
     if (elements.selectScreen) {
         elements.selectScreen.style.display = "";
     }
+    syncAudioControlsPlacement(false);
     elements.btnStartGame?.focus();
 }
 
@@ -1213,6 +1218,15 @@ function bindCharacterSelectEvents() {
     elements.btnStartGame?.addEventListener("click", () => initBattle(startGameControls));
 }
 
+// Đặt cụm điều khiển âm thanh vào thanh đỉnh của màn đang hiển thị
+function syncAudioControlsPlacement(inBattle) {
+    if (!elements.audioControls) return;
+    const target = inBattle ? elements.battleTopbarLeft : elements.selectAudioSlot;
+    if (target && elements.audioControls.parentElement !== target) {
+        target.prepend(elements.audioControls);
+    }
+}
+
 // Cập nhật nút tắt/bật tiếng và thanh âm lượng theo trạng thái đang lưu trong audio.js (SB-67 [FE-5])
 function renderAudioControls() {
     const volume = getVolume();
@@ -1222,6 +1236,7 @@ function renderAudioControls() {
 }
 
 function bindAudioControls() {
+    syncAudioControlsPlacement(false);
     elements.btnMute?.addEventListener("click", () => {
         toggleMute();
         renderAudioControls();

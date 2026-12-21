@@ -20,6 +20,7 @@
     <!-- Sân khấu Màn hình Chọn Nhân Vật -->
     <div id="character-select-screen" class="screen select-stage">
         <header class="stage-top-bar">
+            <div id="select-audio-slot" class="select-audio-slot"></div>
             <h1 class="game-title">STICK-BATTLE</h1>
             <h2 class="subtitle">CHỌN NHÂN VẬT ĐỂ BẮT ĐẦU</h2>
         </header>
@@ -196,85 +197,96 @@
         </main>
     </div>
 
-    <!-- Màn hình Sân Đấu: Hiển thị Số Màn, Nhãn Boss, Tên & Chỉ Số Địch -->
+    <!-- Màn hình Sân Đấu: Topbar HUD, Sân Đấu 1v1, Nhật Ký & Nút Hành Động -->
     <div id="battle-screen" class="hidden">
-        <header class="stage-hud" aria-label="Stage Indicator">
-            <div class="stage-frame-wrap">
-                <svg class="stage-frame-svg" viewBox="0 0 240 76" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <line x1="12" y1="2" x2="228" y2="2" stroke="#b99c6b" stroke-width="1.2" stroke-opacity="0.85" />
-                    <polygon points="48,2 192,2 120,66" fill="#0d0e14" fill-opacity="0.92" stroke="#b99c6b"
-                        stroke-width="1.3" />
-                    <polygon points="58,5 182,5 120,59" fill="none" stroke="#b99c6b" stroke-width="0.7"
-                        stroke-opacity="0.45" />
-                    <polygon points="120,56 125,61 120,66 115,61" fill="#181922" stroke="#d4b47c" stroke-width="1" />
-                </svg>
-                <span class="stage-label">STAGE <span id="current-stage">1</span></span>
-            </div>
-            <span id="difficulty-badge" class="difficulty-badge difficulty-normal" role="status" aria-label="Độ khó">ĐỘ
-                KHÓ · THƯỜNG</span>
-            <button type="button" id="btn-exit-battle" class="btn battle-exit-button">
-                Đổi nhân vật / Thoát
-            </button>
-        </header>
-
-        <aside id="enemy-hud" class="enemy-hud" aria-label="Enemy HUD">
-            <div id="boss-emblem" class="boss-emblem hidden">
-                <svg class="boss-pentagram" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-                    <circle cx="32" cy="32" r="24" stroke="currentColor" stroke-width="2.2" />
-                    <circle cx="32" cy="32" r="20.5" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.65" />
-                    <polygon points="32,54 19.07,14.2 52.92,38.8 11.08,38.8 44.93,14.2" stroke="currentColor"
-                        stroke-width="2" stroke-linejoin="round" />
-                </svg>
-                <div id="boss-skill-info" class="boss-skill-info">
-                    <button type="button" id="boss-skill-toggle" class="boss-skill-toggle"
-                        aria-label="Chi tiết kỹ năng Boss" aria-expanded="false" aria-controls="boss-details">
-                        <span aria-hidden="true">!</span>
+        <header class="battle-topbar">
+            <div id="battle-topbar-left" class="battle-topbar-left">
+                <!-- Điều khiển âm thanh (SB-67 [FE-4]) -->
+                <div id="audio-controls" class="audio-controls" role="group" aria-label="Điều khiển âm thanh">
+                    <!-- aria-pressed="true" nghĩa là đang tắt tiếng, biểu tượng loa sẽ đổi theo -->
+                    <button type="button" id="btn-mute" class="audio-mute-button" aria-pressed="false"
+                        aria-label="Tắt tiếng" title="Tắt / bật tiếng">
+                        <svg class="audio-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                            <path class="audio-icon-speaker" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+                            <g class="audio-icon-waves">
+                                <path d="M15.5 9.2a4.2 4.2 0 0 1 0 5.6" />
+                                <path d="M18.2 6.6a8 8 0 0 1 0 10.8" />
+                            </g>
+                            <g class="audio-icon-cross">
+                                <path d="M15.5 9.5l5 5" />
+                                <path d="M20.5 9.5l-5 5" />
+                            </g>
+                        </svg>
                     </button>
-                    <div id="boss-details" class="boss-details hidden">
-                        <p>Chiêu thức đặc trưng <strong id="boss-signature-name"></strong></p>
-                        <p id="boss-signature-description" class="boss-skill-description hidden"></p>
-                        <p>Nội tại Đại Tội <strong id="boss-passive-name"></strong></p>
-                        <p id="boss-passive-description" class="boss-skill-description hidden"></p>
-                    </div>
+                    <input type="range" id="volume-slider" class="audio-volume-slider" min="0" max="100" step="1"
+                        value="70" aria-label="Âm lượng">
+                    <output id="volume-value" class="audio-volume-value" for="volume-slider">70%</output>
                 </div>
+
+                <button type="button" id="btn-exit-battle" class="btn battle-exit-button">
+                    Đổi nhân vật / Thoát
+                </button>
             </div>
 
-            <div class="enemy-info">
-                <div class="enemy-title-row">
-                    <span id="boss-tag" class="boss-tag hidden">[BOSS]</span>
-                    <span id="bot-archetype" class="enemy-archetype-badge hidden" aria-label="Nhóm quái"></span>
-                    <span id="bot-name" class="enemy-name">QUÁI MÀN 1</span>
+            <div class="stage-hud" aria-label="Stage Indicator">
+                <div class="stage-frame-wrap">
+                    <svg class="stage-frame-svg" viewBox="0 0 240 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <line x1="12" y1="2" x2="228" y2="2" stroke="#b99c6b" stroke-width="1.2"
+                            stroke-opacity="0.85" />
+                        <polygon points="48,2 192,2 120,66" fill="#0d0e14" fill-opacity="0.92" stroke="#b99c6b"
+                            stroke-width="1.3" />
+                        <polygon points="58,5 182,5 120,59" fill="none" stroke="#b99c6b" stroke-width="0.7"
+                            stroke-opacity="0.45" />
+                        <polygon points="120,56 125,61 120,66 115,61" fill="#181922" stroke="#d4b47c"
+                            stroke-width="1" />
+                    </svg>
+                    <span class="stage-label">STAGE <span id="current-stage">1</span></span>
                 </div>
-
-                <div class="stat-bars">
-                    <div class="bar-track">
-                        <div id="bot-hp-fill" class="bar-fill hp-fill" style="width: 100%;"></div>
-                        <span id="bot-hp-text" class="bar-value">75 / 75</span>
-                    </div>
-                    <div class="bar-track mp-track">
-                        <div id="bot-mp-fill" class="bar-fill mp-fill" style="width: 100%;"></div>
-                        <span id="bot-mp-text" class="bar-value">40 / 40</span>
-                    </div>
-                    <div id="bot-status-badges" class="status-badges" aria-label="Hiệu ứng của địch"></div>
-                </div>
-
-                <div class="enemy-stats-row">
-                    <span class="stat-item">⚔️ ATK <span id="bot-atk">12</span></span>
-                    <span class="stat-dot">•</span>
-                    <span class="stat-item">🛡️ DEF <span id="bot-def">3</span></span>
-                    <span class="stat-dot">•</span>
-                    <span class="stat-item">⚡ Skill Lv. <span id="bot-skill-level">1</span></span>
-                    <span class="stat-dot">•</span>
-                    <span class="stat-item">🧪 Potions <span id="bot-potions">0</span></span>
-                </div>
-
-                <p id="bot-passive-desc" class="enemy-passive-desc hidden" aria-label="Nội tại quái"></p>
+                <span id="difficulty-badge" class="difficulty-badge difficulty-normal" role="status"
+                    aria-label="Độ khó">ĐỘ
+                    KHÓ · THƯỜNG</span>
             </div>
-        </aside>
+
+            <aside id="enemy-hud" class="enemy-hud" aria-label="Enemy HUD">
+                <div class="enemy-info">
+                    <div class="enemy-title-row">
+                        <span id="boss-tag" class="boss-tag hidden">[BOSS]</span>
+                        <span id="bot-name" class="enemy-name">QUÁI MÀN 1</span>
+                    </div>
+
+                    <div class="enemy-stats-row">
+                        <span class="stat-item">⚡ Skill Lv. <span id="bot-skill-level">1</span></span>
+                    </div>
+                </div>
+
+                <div id="boss-emblem" class="boss-emblem hidden">
+                    <svg class="boss-pentagram" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                        <circle cx="32" cy="32" r="24" stroke="currentColor" stroke-width="2.2" />
+                        <circle cx="32" cy="32" r="20.5" stroke="currentColor" stroke-width="0.9"
+                            stroke-opacity="0.65" />
+                        <polygon points="32,54 19.07,14.2 52.92,38.8 11.08,38.8 44.93,14.2" stroke="currentColor"
+                            stroke-width="2" stroke-linejoin="round" />
+                    </svg>
+                    <div id="boss-skill-info" class="boss-skill-info">
+                        <button type="button" id="boss-skill-toggle" class="boss-skill-toggle"
+                            aria-label="Chi tiết kỹ năng Boss" aria-expanded="false" aria-controls="boss-details">
+                            <span aria-hidden="true">!</span>
+                        </button>
+                        <div id="boss-details" class="boss-details hidden">
+                            <p>Chiêu thức đặc trưng <strong id="boss-signature-name"></strong></p>
+                            <p id="boss-signature-description" class="boss-skill-description hidden"></p>
+                            <p>Nội tại Đại Tội <strong id="boss-passive-name"></strong></p>
+                            <p id="boss-passive-description" class="boss-skill-description hidden"></p>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </header>
 
         <!-- KHUNG SÂN ĐẤU 1V1, BATTLE LOG & NÚT ĐIỀU KHIỂN -->
         <div class="game-container">
-            <div id="boss-skill-warning" class="boss-skill-warning" role="alert" aria-live="assertive" aria-hidden="true" hidden>
+            <div id="boss-skill-warning" class="boss-skill-warning" role="alert" aria-live="assertive"
+                aria-hidden="true" hidden>
                 <span class="boss-skill-warning__icon" aria-hidden="true">⚠</span>
                 <span>BOSS SẮP TUNG CHIÊU CUỐI Ở LƯỢT TỚI!</span>
             </div>
@@ -703,28 +715,6 @@
             </p>
         </div>
     </div>
-    <!-- Điều khiển âm thanh (SB-67 [FE-4]): nút tắt/bật tiếng và thanh âm lượng, cố định ở góc trái trên -->
-    <div id="audio-controls" class="audio-controls" role="group" aria-label="Điều khiển âm thanh">
-        <!-- aria-pressed="true" nghĩa là đang tắt tiếng, biểu tượng loa sẽ đổi theo -->
-        <button type="button" id="btn-mute" class="audio-mute-button" aria-pressed="false" aria-label="Tắt tiếng"
-            title="Tắt / bật tiếng">
-            <svg class="audio-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
-                <path class="audio-icon-speaker" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
-                <g class="audio-icon-waves">
-                    <path d="M15.5 9.2a4.2 4.2 0 0 1 0 5.6" />
-                    <path d="M18.2 6.6a8 8 0 0 1 0 10.8" />
-                </g>
-                <g class="audio-icon-cross">
-                    <path d="M15.5 9.5l5 5" />
-                    <path d="M20.5 9.5l-5 5" />
-                </g>
-            </svg>
-        </button>
-        <input type="range" id="volume-slider" class="audio-volume-slider" min="0" max="100" step="1" value="70"
-            aria-label="Âm lượng">
-        <output id="volume-value" class="audio-volume-value" for="volume-slider">70%</output>
-    </div>
-
     <!-- Đường dẫn chuẩn tới JavaScript -->
     <script type="module" src="js/main.js"></script>
 </body>

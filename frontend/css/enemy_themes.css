@@ -147,11 +147,9 @@
 
 .bot-box.has-enemy-theme .arena-bot-hp-fill,
 .bot-box[data-enemy-variant] .arena-bot-hp-fill {
-    background: linear-gradient(
-        90deg,
-        color-mix(in srgb, var(--enemy-theme-color) 74%, #0f172a),
-        var(--enemy-theme-color)
-    );
+    background: linear-gradient(90deg,
+            color-mix(in srgb, var(--enemy-theme-color) 74%, #0f172a),
+            var(--enemy-theme-color));
     box-shadow: 0 0 12px var(--enemy-theme-glow);
 }
 
@@ -162,8 +160,7 @@
 .monster-avatar[data-enemy-variant]:not(.is-boss-avatar) {
     position: relative;
     filter:
-        drop-shadow(0 8px 14px rgba(0, 0, 0, 0.72))
-        drop-shadow(0 0 16px var(--enemy-theme-glow));
+        drop-shadow(0 8px 14px rgba(0, 0, 0, 0.72)) drop-shadow(0 0 16px var(--enemy-theme-glow));
     transition: filter 0.25s ease;
 }
 
@@ -183,14 +180,12 @@
  * -------------------------------------------------------------------------- */
 .enemy-hud.has-enemy-theme:not(.is-boss),
 .enemy-hud[data-enemy-variant]:not(.is-boss) {
-    background: radial-gradient(
-        ellipse at 84% 26%,
-        var(--enemy-theme-soft) 0%,
-        rgba(13, 14, 22, 0.62) 58%,
-        transparent 100%
-    );
-    border-right: 3px solid var(--enemy-theme-color);
-    box-shadow: inset -14px 0 24px -18px var(--enemy-theme-glow-strong);
+    background: radial-gradient(ellipse at 84% 26%,
+            var(--enemy-theme-soft) 0%,
+            rgba(13, 14, 22, 0.62) 58%,
+            transparent 100%);
+    border: 1px solid color-mix(in srgb, var(--enemy-theme-color) 55%, transparent);
+    box-shadow: inset -12px 0 22px -18px var(--enemy-theme-glow-strong);
     transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
@@ -295,6 +290,7 @@
  * 6. Responsive & giảm chuyển động theo cấu hình hệ thống
  * -------------------------------------------------------------------------- */
 @media (max-width: 900px) {
+
     .bot-box.has-enemy-theme,
     .bot-box[data-enemy-variant] {
         padding: 10px 10px 8px;
@@ -306,6 +302,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+
     .battle-arena.has-enemy-theme,
     .battle-arena[data-enemy-variant],
     .bot-box.has-enemy-theme,

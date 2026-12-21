@@ -15,7 +15,7 @@ body {
     display: flex;
     justify-content: center;
     align-items: center;
-    padding: 20px;
+    padding: 10px 16px;
 }
 
 /* 
@@ -41,6 +41,10 @@ body {
     padding-bottom: 16px;
     margin-bottom: 20px;
     border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.select-audio-slot {
+    align-self: flex-start;
 }
 
 .game-title {
@@ -434,37 +438,53 @@ body {
     display: none !important;
 }
 
-.stage-hud {
-    position: fixed;
-    top: 0;
-    left: 50%;
-    transform: translateX(-50%);
+.battle-topbar {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    padding: 6px 12px;
+    border-radius: 16px;
+    background: linear-gradient(160deg, rgba(22, 24, 58, 0.92) 0%, rgba(12, 13, 34, 0.95) 100%);
+    border: 1px solid rgba(0, 210, 255, 0.28);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    position: relative;
     z-index: 20;
-    pointer-events: none;
+}
+
+.battle-topbar-left {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-self: start;
+    min-width: 0;
+}
+
+.stage-hud {
+    justify-self: center;
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
+    min-width: 0;
 }
 
-.stage-hud .battle-exit-button {
-    position: absolute;
-    top: 12px;
-    right: calc(100% + 12px);
-    padding: 7px 12px;
+.btn.battle-exit-button {
+    padding: 7px 11px;
     border: 1px solid rgba(185, 156, 107, 0.65);
     border-radius: 8px;
     background: #181922;
     color: #efe9d8;
-    font-size: 0.8rem;
+    font-size: 0.76rem;
     white-space: nowrap;
-    pointer-events: auto;
 }
 
 .stage-frame-wrap {
     position: relative;
-    width: 240px;
-    height: 76px;
+    width: 196px;
+    height: 52px;
     display: flex;
     align-items: flex-start;
     justify-content: center;
@@ -482,11 +502,11 @@ body {
 .stage-label {
     position: relative;
     z-index: 1;
-    margin-top: 15px;
+    margin-top: 9px;
     font-family: Georgia, "Times New Roman", serif;
-    font-size: 16px;
+    font-size: 14px;
     font-weight: 600;
-    letter-spacing: 2.2px;
+    letter-spacing: 2px;
     color: #efe9d8;
     text-transform: uppercase;
     text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
@@ -496,16 +516,16 @@ body {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    margin-top: -2px;
-    padding: 4px 11px;
+    margin-top: -4px;
+    padding: 3px 10px;
     border: 1px solid rgba(255, 234, 167, 0.65);
     border-radius: 999px;
     background: linear-gradient(135deg, rgba(22, 24, 58, 0.96), rgba(8, 10, 28, 0.96));
     box-shadow: 0 3px 12px rgba(0, 0, 0, 0.55), 0 0 12px rgba(243, 156, 18, 0.2);
     color: #ffeaa7;
-    font-size: 0.68rem;
+    font-size: 0.64rem;
     font-weight: 900;
-    letter-spacing: 1px;
+    letter-spacing: 0.9px;
     line-height: 1.2;
     text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
     white-space: nowrap;
@@ -524,35 +544,31 @@ body {
 }
 
 .enemy-hud {
-    position: fixed;
-    top: 0;
-    right: 0;
-    z-index: 20;
-    padding: 12px 18px 20px 42px;
+    justify-self: end;
     display: flex;
     align-items: center;
-    gap: 14px;
-    background: radial-gradient(
-        ellipse at 85% 25%,
-        rgba(20, 22, 30, 0.85) 0%,
-        rgba(13, 14, 19, 0.45) 60%,
-        transparent 100%
-    );
+    gap: 10px;
+    padding: 6px 12px;
+    border-radius: 12px;
+    min-width: 0;
+    max-width: 100%;
+    background: radial-gradient(ellipse at 85% 25%,
+            rgba(20, 22, 30, 0.85) 0%,
+            rgba(13, 14, 19, 0.45) 60%,
+            transparent 100%);
     transition: background 0.25s ease;
 }
 
 .enemy-hud.is-boss {
-    background: radial-gradient(
-        ellipse at 82% 28%,
-        rgba(135, 18, 28, 0.65) 0%,
-        rgba(75, 10, 16, 0.35) 52%,
-        transparent 80%
-    );
+    background: radial-gradient(ellipse at 82% 28%,
+            rgba(135, 18, 28, 0.65) 0%,
+            rgba(75, 10, 16, 0.35) 52%,
+            transparent 80%);
 }
 
 .boss-pentagram {
-    width: 44px;
-    height: 44px;
+    width: 34px;
+    height: 34px;
     flex-shrink: 0;
     filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.75));
 }
@@ -561,32 +577,34 @@ body {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    gap: 5px;
-    min-width: 265px;
+    gap: 2px;
+    min-width: 0;
 }
 
 .enemy-title-row {
     display: flex;
     align-items: baseline;
     justify-content: flex-end;
-    gap: 7px;
+    flex-wrap: wrap;
+    gap: 6px;
     font-family: Georgia, "Times New Roman", serif;
-    letter-spacing: 0.9px;
+    letter-spacing: 0.8px;
     text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
 }
 
 .boss-tag {
     color: #ef4444;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 700;
     letter-spacing: 1px;
 }
 
 .enemy-name {
     color: #f8fafc;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 700;
     text-transform: uppercase;
+    overflow-wrap: anywhere;
 }
 
 .stat-bars {
@@ -664,30 +682,48 @@ body {
 7. MÀN HÌNH SÂN ĐẤU 1V1, BATTLE LOG & NÚT ĐIỀU KHIỂN (SB-8, SB-9, SB-10)
    */
 #battle-screen {
-    width: 100%;
-    padding-top: 92px;
+    width: 960px;
+    max-width: 100%;
+    padding-top: 0;
     display: flex;
+    flex-direction: column;
     justify-content: center;
-    align-items: center;
+    align-items: stretch;
+    gap: 8px;
 }
 
-@media (max-width: 1000px) {
-    .stage-hud .battle-exit-button {
-        position: static;
-        margin-top: 6px;
+@media (max-width: 1010px) {
+    .battle-topbar {
+        grid-template-columns: 1fr auto;
+        grid-template-areas:
+            "center right"
+            "left left";
+        gap: 8px;
     }
 
-    #battle-screen {
-        padding-top: 134px;
+    .battle-topbar-left {
+        grid-area: left;
+        justify-self: stretch;
+        justify-content: space-between;
+    }
+
+    .stage-hud {
+        grid-area: center;
+        justify-self: start;
+    }
+
+    .enemy-hud {
+        grid-area: right;
+        justify-self: end;
     }
 }
 
 .game-container {
-    width: 960px;
+    width: 100%;
     max-width: 100%;
     background: linear-gradient(160deg, rgba(22, 24, 58, 0.95) 0%, rgba(12, 13, 34, 0.98) 100%);
-    border-radius: 22px;
-    padding: 24px 30px;
+    border-radius: 20px;
+    padding: 14px 22px;
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85), 0 0 35px rgba(0, 210, 255, 0.25);
     border: 1px solid rgba(0, 210, 255, 0.35);
 }
@@ -703,9 +739,9 @@ body {
         radial-gradient(circle at 20% 75%, rgba(0, 210, 255, 0.28) 0%, transparent 48%),
         radial-gradient(circle at 80% 75%, rgba(255, 0, 85, 0.28) 0%, transparent 48%),
         linear-gradient(135deg, #0c2442 0%, #1d1642 50%, #3a0d26 100%);
-    border-radius: 18px;
-    padding: 24px 34px;
-    margin-bottom: 18px;
+    border-radius: 16px;
+    padding: 14px 24px;
+    margin-bottom: 10px;
     border: 1.5px solid rgba(116, 185, 255, 0.35);
     box-shadow:
         inset 0 0 40px rgba(0, 0, 0, 0.65),
@@ -735,8 +771,10 @@ body {
 .fighter-name-row {
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin-bottom: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 6px;
 }
 
 .fighter-name-row .fighter-name {
@@ -744,10 +782,10 @@ body {
 }
 
 .fighter-name {
-    font-size: 1.2rem;
+    font-size: 1.08rem;
     font-weight: 800;
-    margin-bottom: 10px;
-    letter-spacing: 0.8px;
+    margin-bottom: 6px;
+    letter-spacing: 0.6px;
     text-align: center;
 }
 
@@ -779,10 +817,10 @@ body {
 
 .stat-bar {
     width: 100%;
-    height: 20px;
+    height: 17px;
     background-color: rgba(8, 10, 24, 0.85);
     border-radius: 10px;
-    margin-bottom: 8px;
+    margin-bottom: 5px;
     position: relative;
     overflow: hidden;
     border: 1px solid rgba(255, 255, 255, 0.2);
@@ -846,8 +884,19 @@ body {
 }
 
 .stickman-avatar {
-    margin-top: 6px;
+    margin-top: 4px;
+    max-width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
     filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.7));
+}
+
+.stickman-avatar svg {
+    height: clamp(115px, 20vh, 170px);
+    width: auto;
+    max-width: 100%;
+    display: block;
 }
 
 .stickman-avatar.is-boss-avatar {
@@ -858,8 +907,8 @@ body {
 /* NHẬT KÝ TRẬN ĐẤU (BATTLE LOG) */
 .battle-log-panel {
     position: relative;
-    margin-bottom: 16px;
-    padding: 18px 12px 10px 14px;
+    margin-bottom: 10px;
+    padding: 14px 12px 8px 14px;
     background: rgba(8, 10, 28, 0.78);
     border: 1px solid rgba(0, 210, 255, 0.28);
     border-radius: 14px;
@@ -883,7 +932,7 @@ body {
 
 .battle-log-list {
     list-style: none;
-    height: 105px;
+    height: clamp(74px, 12vh, 100px);
     overflow-y: auto;
     overscroll-behavior: contain;
     display: flex;
@@ -974,6 +1023,7 @@ body {
         opacity: 0;
         transform: translateY(6px);
     }
+
     to {
         opacity: 1;
         transform: translateY(0);
@@ -994,10 +1044,10 @@ body {
 }
 
 .btn {
-    padding: 12px 10px;
+    padding: 10px 10px;
     border: none;
     border-radius: 10px;
-    font-size: 0.88rem;
+    font-size: 0.86rem;
     font-weight: bold;
     cursor: pointer;
     color: #ffffff;
@@ -1414,6 +1464,7 @@ dialog::backdrop {
 @media (max-width: 760px) {
     .action-controls {
         grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
     }
 
     .upgrade-points-bar {
@@ -1474,14 +1525,10 @@ dialog::backdrop {
 9. ĐIỀU KHIỂN ÂM THANH: NÚT TẮT/BẬT TIẾNG & THANH ÂM LƯỢNG (SB-67 [FE-4])
    */
 .audio-controls {
-    position: fixed;
-    top: 12px;
-    left: 12px;
-    z-index: 30;
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 8px;
-    padding: 5px 14px 5px 5px;
+    gap: 6px;
+    padding: 4px 10px 4px 4px;
     border: 1px solid rgba(0, 210, 255, 0.45);
     border-radius: 999px;
     background: linear-gradient(135deg, rgba(22, 24, 58, 0.94), rgba(8, 10, 28, 0.94));
@@ -1493,8 +1540,8 @@ dialog::backdrop {
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    width: 36px;
-    height: 36px;
+    width: 32px;
+    height: 32px;
     padding: 0;
     border: 1px solid rgba(0, 242, 254, 0.5);
     border-radius: 50%;
@@ -1551,7 +1598,7 @@ dialog::backdrop {
 }
 
 .audio-volume-slider {
-    width: 110px;
+    width: 84px;
     height: 20px;
     margin: 0;
     cursor: pointer;
@@ -1560,9 +1607,9 @@ dialog::backdrop {
 }
 
 .audio-volume-value {
-    min-width: 40px;
+    min-width: 36px;
     text-align: right;
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     font-weight: 800;
     letter-spacing: 0.5px;
     font-variant-numeric: tabular-nums;
@@ -1577,13 +1624,11 @@ dialog::backdrop {
 
 @media (max-width: 760px) {
     .audio-controls {
-        top: 8px;
-        left: 8px;
-        padding-right: 10px;
+        padding-right: 8px;
     }
 
     .audio-volume-slider {
-        width: 76px;
+        width: 72px;
     }
 
     .audio-volume-value {
