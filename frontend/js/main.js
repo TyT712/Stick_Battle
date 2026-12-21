@@ -825,15 +825,19 @@ function resolveHighestStageCleared(state) {
             ? state.highest_stage_cleared
             : null;
 
-    const saved = Number.parseInt(
-        localStorage.getItem(HIGHEST_STAGE_STORAGE_KEY) || "0",
-        10
-    );
-    const previousHighest = Number.isNaN(saved) ? 0 : saved;
+    try {
+        const saved = Number.parseInt(
+            globalThis.localStorage.getItem(HIGHEST_STAGE_STORAGE_KEY) || "0",
+            10
+        );
+        const previousHighest = Number.isNaN(saved) ? 0 : saved;
 
-    const highest = Math.max(previousHighest, backendHighest ?? clearedThisRun);
-    localStorage.setItem(HIGHEST_STAGE_STORAGE_KEY, String(highest));
-    return { clearedThisRun, highest };
+        const highest = Math.max(previousHighest, backendHighest ?? clearedThisRun);
+        globalThis.localStorage.setItem(HIGHEST_STAGE_STORAGE_KEY, String(highest));
+        return { clearedThisRun, highest };
+    } catch {
+        return { clearedThisRun, highest: clearedThisRun };
+    }
 }
 
 function showResultPopup(status, state = currentBattleState) {
