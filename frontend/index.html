@@ -292,12 +292,6 @@
 
         <!-- KHUNG SÂN ĐẤU 1V1, BATTLE LOG & NÚT ĐIỀU KHIỂN -->
         <div class="game-container">
-            <div id="boss-skill-warning" class="boss-skill-warning" role="alert" aria-live="assertive"
-                aria-hidden="true" hidden>
-                <span class="boss-skill-warning__icon" aria-hidden="true">⚠</span>
-                <span>BOSS SẮP TUNG CHIÊU CUỐI Ở LƯỢT TỚI!</span>
-            </div>
-
             <main class="battle-arena" id="battle-arena">
                 <!-- PHE NGƯỜI CHƠI -->
                 <div class="fighter-box player-box">
@@ -460,6 +454,15 @@
                     tabindex="0"></ul>
             </section>
 
+            <!-- SLOT CẢNH BÁO CHIÊU CUỐI BOSS CỐ ĐỊNH CHIỀU CAO (TRÁNH GIẬT BỐ CỤC) -->
+            <div class="boss-skill-warning-slot">
+                <div id="boss-skill-warning" class="boss-skill-warning" role="alert" aria-live="assertive"
+                    aria-hidden="true" hidden>
+                    <span class="boss-skill-warning__icon" aria-hidden="true">⚠</span>
+                    <span>BOSS SẮP TUNG CHIÊU CUỐI Ở LƯỢT TỚI!</span>
+                </div>
+            </div>
+
             <!-- CỤM NÚT ĐIỀU KHIỂN -->
             <footer class="action-controls">
                 <button type="button" class="btn btn-attack" id="btn-attack">⚔️ Đánh thường</button>
@@ -475,98 +478,106 @@
     <!-- Popup Nâng Cấp Giữa Màn (SB-13) -->
     <dialog id="upgrade-dialog" class="upgrade-dialog" aria-labelledby="upgrade-title">
         <div class="upgrade-dialog-scroll">
-        <h1 id="upgrade-title" class="upgrade-title">🎉 VƯỢT MÀN <span id="upgrade-cleared-stage">1</span>!</h1>
-        <p id="upgrade-reward-summary" class="upgrade-reward-summary"></p>
+            <h1 id="upgrade-title" class="upgrade-title">🎉 VƯỢT MÀN <span id="upgrade-cleared-stage">1</span>!</h1>
+            <p id="upgrade-reward-summary" class="upgrade-reward-summary"></p>
 
-        <div class="upgrade-points-bar">
-            <div class="points-pill">
-                <span>Điểm Tiềm Năng còn lại:</span>
-                <strong id="upgrade-points-remaining">3</strong>
+            <div class="upgrade-points-bar">
+                <div class="points-pill">
+                    <span>Điểm Tiềm Năng còn lại:</span>
+                    <strong id="upgrade-points-remaining">3</strong>
+                </div>
+                <div class="points-pill skill-pill">
+                    <span>Điểm Kỹ Năng:</span>
+                    <strong id="upgrade-skill-points-remaining">0</strong>
+                </div>
             </div>
-            <div class="points-pill skill-pill">
-                <span>Điểm Kỹ Năng:</span>
-                <strong id="upgrade-skill-points-remaining">0</strong>
+
+            <div class="upgrade-stat-list">
+                <div class="upgrade-stat-row">
+                    <div class="upgrade-stat-info">
+                        <span class="upgrade-stat-label">❤️ Max HP <small>(+15 / điểm)</small></span>
+                        <span class="upgrade-stat-preview" id="upgrade-hp-preview">120 → 120</span>
+                    </div>
+                    <div class="upgrade-stepper">
+                        <button type="button" class="btn-step" id="upgrade-hp-minus"
+                            aria-label="Giảm điểm HP">−</button>
+                        <span class="step-value" id="upgrade-hp-allocated">0</span>
+                        <button type="button" class="btn-step" id="upgrade-hp-plus" aria-label="Tăng điểm HP">+</button>
+                    </div>
+                </div>
+
+                <div class="upgrade-stat-row">
+                    <div class="upgrade-stat-info">
+                        <span class="upgrade-stat-label">⚔️ ATK <small>(+3 / điểm)</small></span>
+                        <span class="upgrade-stat-preview" id="upgrade-atk-preview">18 → 18</span>
+                    </div>
+                    <div class="upgrade-stepper">
+                        <button type="button" class="btn-step" id="upgrade-atk-minus"
+                            aria-label="Giảm điểm ATK">−</button>
+                        <span class="step-value" id="upgrade-atk-allocated">0</span>
+                        <button type="button" class="btn-step" id="upgrade-atk-plus"
+                            aria-label="Tăng điểm ATK">+</button>
+                    </div>
+                </div>
+
+                <div class="upgrade-stat-row">
+                    <div class="upgrade-stat-info">
+                        <span class="upgrade-stat-label">🛡️ DEF <small>(+2 / điểm)</small></span>
+                        <span class="upgrade-stat-preview" id="upgrade-def-preview">8 → 8</span>
+                    </div>
+                    <div class="upgrade-stepper">
+                        <button type="button" class="btn-step" id="upgrade-def-minus"
+                            aria-label="Giảm điểm DEF">−</button>
+                        <span class="step-value" id="upgrade-def-allocated">0</span>
+                        <button type="button" class="btn-step" id="upgrade-def-plus"
+                            aria-label="Tăng điểm DEF">+</button>
+                    </div>
+                </div>
+
+                <div class="upgrade-stat-row">
+                    <div class="upgrade-stat-info">
+                        <span class="upgrade-stat-label">💧 Max MP <small>(+10 / điểm)</small></span>
+                        <span class="upgrade-stat-preview" id="upgrade-mp-preview">50 → 50</span>
+                    </div>
+                    <div class="upgrade-stepper">
+                        <button type="button" class="btn-step" id="upgrade-mp-minus"
+                            aria-label="Giảm điểm MP">−</button>
+                        <span class="step-value" id="upgrade-mp-allocated">0</span>
+                        <button type="button" class="btn-step" id="upgrade-mp-plus" aria-label="Tăng điểm MP">+</button>
+                    </div>
+                </div>
             </div>
+
+            <section id="relic-choice-section" class="relic-choice-section" aria-labelledby="relic-choice-title" hidden>
+                <div class="relic-choice-heading">
+                    <h2 id="relic-choice-title">CHỌN 1 CỔ VẬT</h2>
+                    <p>Chọn một Cổ vật để mang theo xuyên suốt lượt chơi</p>
+                </div>
+                <div id="relic-choice-list" class="relic-choice-list" role="radiogroup"
+                    aria-label="Ba Cổ vật Boss để chọn">
+                    <article class="relic-card" data-relic-slot="1" role="radio" aria-checked="false" tabindex="0">
+                        <span class="relic-card-placeholder">Cổ vật 1</span>
+                    </article>
+                    <article class="relic-card" data-relic-slot="2" role="radio" aria-checked="false" tabindex="0">
+                        <span class="relic-card-placeholder">Cổ vật 2</span>
+                    </article>
+                    <article class="relic-card" data-relic-slot="3" role="radio" aria-checked="false" tabindex="0">
+                        <span class="relic-card-placeholder">Cổ vật 3</span>
+                    </article>
+                </div>
+            </section>
+
+            <div class="upgrade-skill-box">
+                <button type="button" id="btn-upgrade-skill" class="btn btn-upgrade-skill" disabled>
+                    ⚡ Nâng cấp Skill (<span id="upgrade-skill-level-preview">Lv.1 → Lv.2</span>)
+                </button>
+                <p id="upgrade-skill-hint" class="upgrade-skill-hint">Chỉ mở khóa khi đánh bại Boss (Màn 3, 6, 9...).
+                </p>
+            </div>
+
+
         </div>
-
-        <div class="upgrade-stat-list">
-            <div class="upgrade-stat-row">
-                <div class="upgrade-stat-info">
-                    <span class="upgrade-stat-label">❤️ Max HP <small>(+15 / điểm)</small></span>
-                    <span class="upgrade-stat-preview" id="upgrade-hp-preview">120 → 120</span>
-                </div>
-                <div class="upgrade-stepper">
-                    <button type="button" class="btn-step" id="upgrade-hp-minus" aria-label="Giảm điểm HP">−</button>
-                    <span class="step-value" id="upgrade-hp-allocated">0</span>
-                    <button type="button" class="btn-step" id="upgrade-hp-plus" aria-label="Tăng điểm HP">+</button>
-                </div>
-            </div>
-
-            <div class="upgrade-stat-row">
-                <div class="upgrade-stat-info">
-                    <span class="upgrade-stat-label">⚔️ ATK <small>(+3 / điểm)</small></span>
-                    <span class="upgrade-stat-preview" id="upgrade-atk-preview">18 → 18</span>
-                </div>
-                <div class="upgrade-stepper">
-                    <button type="button" class="btn-step" id="upgrade-atk-minus" aria-label="Giảm điểm ATK">−</button>
-                    <span class="step-value" id="upgrade-atk-allocated">0</span>
-                    <button type="button" class="btn-step" id="upgrade-atk-plus" aria-label="Tăng điểm ATK">+</button>
-                </div>
-            </div>
-
-            <div class="upgrade-stat-row">
-                <div class="upgrade-stat-info">
-                    <span class="upgrade-stat-label">🛡️ DEF <small>(+2 / điểm)</small></span>
-                    <span class="upgrade-stat-preview" id="upgrade-def-preview">8 → 8</span>
-                </div>
-                <div class="upgrade-stepper">
-                    <button type="button" class="btn-step" id="upgrade-def-minus" aria-label="Giảm điểm DEF">−</button>
-                    <span class="step-value" id="upgrade-def-allocated">0</span>
-                    <button type="button" class="btn-step" id="upgrade-def-plus" aria-label="Tăng điểm DEF">+</button>
-                </div>
-            </div>
-
-            <div class="upgrade-stat-row">
-                <div class="upgrade-stat-info">
-                    <span class="upgrade-stat-label">💧 Max MP <small>(+10 / điểm)</small></span>
-                    <span class="upgrade-stat-preview" id="upgrade-mp-preview">50 → 50</span>
-                </div>
-                <div class="upgrade-stepper">
-                    <button type="button" class="btn-step" id="upgrade-mp-minus" aria-label="Giảm điểm MP">−</button>
-                    <span class="step-value" id="upgrade-mp-allocated">0</span>
-                    <button type="button" class="btn-step" id="upgrade-mp-plus" aria-label="Tăng điểm MP">+</button>
-                </div>
-            </div>
-        </div>
-
-        <section id="relic-choice-section" class="relic-choice-section" aria-labelledby="relic-choice-title" hidden>
-            <div class="relic-choice-heading">
-                <h2 id="relic-choice-title">CHỌN 1 CỔ VẬT</h2>
-                <p>Chọn một Cổ vật để mang theo xuyên suốt lượt chơi</p>
-            </div>
-            <div id="relic-choice-list" class="relic-choice-list" role="radiogroup" aria-label="Ba Cổ vật Boss để chọn">
-                <article class="relic-card" data-relic-slot="1" role="radio" aria-checked="false" tabindex="0">
-                    <span class="relic-card-placeholder">Cổ vật 1</span>
-                </article>
-                <article class="relic-card" data-relic-slot="2" role="radio" aria-checked="false" tabindex="0">
-                    <span class="relic-card-placeholder">Cổ vật 2</span>
-                </article>
-                <article class="relic-card" data-relic-slot="3" role="radio" aria-checked="false" tabindex="0">
-                    <span class="relic-card-placeholder">Cổ vật 3</span>
-                </article>
-            </div>
-        </section>
-
-        <div class="upgrade-skill-box">
-            <button type="button" id="btn-upgrade-skill" class="btn btn-upgrade-skill" disabled>
-                ⚡ Nâng cấp Skill (<span id="upgrade-skill-level-preview">Lv.1 → Lv.2</span>)
-            </button>
-            <p id="upgrade-skill-hint" class="upgrade-skill-hint">Chỉ mở khóa khi đánh bại Boss (Màn 3, 6, 9...).</p>
-        </div>
-
-        
-        </div>
-        <p id="upgrade-confirm-hint" class="upgrade-confirm-hint hidden" role = "status"></p>
+        <p id="upgrade-confirm-hint" class="upgrade-confirm-hint hidden" role="status"></p>
         <p id="upgrade-error" class="upgrade-error hidden" role="alert"></p>
         <button type="button" id="btn-confirm-upgrade" class="btn btn-confirm-upgrade" autofocus>
             ✨ Xác nhận &amp; Sang Màn tiếp theo
