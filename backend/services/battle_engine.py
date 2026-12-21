@@ -358,6 +358,7 @@ def _execute_bot_turn(
         apply_boss_skill_effect,
         apply_boss_turn_end_passive,
         apply_boss_turn_start_passive,
+        does_skill_pierce_defense,
         get_boss_damage_multiplier,
         get_boss_skill_damage_multiplier,
         get_boss_skill_name,
@@ -425,7 +426,11 @@ def _execute_bot_turn(
         skill_atk = int(bot["atk"] * skill_mult)
         target_def = get_effective_target_def(bot, player["def_"], is_skill=True)
         damage = calculate_damage(skill_atk, target_def)
-        damage = int(damage * effective_multiplier)
+        skill_multiplier = effective_multiplier
+        if player.get("is_defending", False) and does_skill_pierce_defense(bot):
+            # Áp Lực Trì Trệ xóa buff phòng thủ trước khi tính sát thương: bỏ mức giảm 50%
+            skill_multiplier = boss_dmg_mult
+        damage = int(damage * skill_multiplier)
         damage, is_crit, crit_msg = apply_normal_enemy_crit_passive(bot, damage)
         player["hp"] = max(0, player["hp"] - damage)
         bot_result["damage"] = damage
@@ -953,9 +958,10 @@ def process_player_action(battle_id: str, action: str) -> dict:
     damage_multiplier = (
         BOT_DEFEND_DAMAGE_MULTIPLIER if player.get("is_defending", False) else 1.0
     )
-    player["is_defending"] = False
 
+    # Giữ cờ phòng thủ trong lúc Máy hành động để Boss (Tham Lam, Lười Biếng) còn nhìn thấy
     bot_result = _execute_bot_turn(bot, player, damage_multiplier=damage_multiplier)
+    player["is_defending"] = False
     logs.append(bot_result["message"])
 
     reward = None
