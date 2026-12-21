@@ -1,5 +1,4 @@
 import json
-import uuid
 from pathlib import Path
 from fastapi import APIRouter, HTTPException
 
@@ -7,15 +6,16 @@ from models.battle_models import (
     ActionRequest,
     ActionResponse,
     StartBattleRequest,
+    StartBattleResponse,
     UpgradeRequest,
     UpgradeResponse,
 )
 from services.battle_engine import (
-    BATTLE_SESSIONS,
     BattleError,
     build_battle_response,
-    create_enemy_for_stage,
+    load_character_config,
     process_player_action,
+    start_new_battle,
     upgrade_battle_and_advance,
 )
 
@@ -36,80 +36,24 @@ def get_characters():
         return json.load(file)
 
 
-@router.post("/battle/start")
+@router.post("/battle/start", response_model=StartBattleResponse)
 def start_battle(payload: StartBattleRequest):
     """API Khởi tạo trận đấu Màn 1 dựa trên character_type người chơi chọn"""
-    
-    # 1. Kiểm tra sự tồn tại của file characters.json
-    if not CHARACTERS_FILE.exists():
-        raise HTTPException(
-            status_code=404, 
-            detail=f"Không tìm thấy file dữ liệu tại: {CHARACTERS_FILE}"
-        )
-
     try:
-        with open(CHARACTERS_FILE, "r", encoding="utf-8") as f:
-            characters = json.load(f)
-    except Exception as e:
-        raise HTTPException(
-            status_code=500,
-            detail=f"Lỗi cấu trúc file characters.json: {str(e)}"
+        selected_character = load_character_config(payload.character_type)
+        battle_state = start_new_battle(payload, selected_character=selected_character)
+        enemy_name = battle_state["bot"].get("name", "Kẻ địch")
+        return build_battle_response(
+            battle_state,
+            logs=[
+                f"Trận đấu bắt đầu! Bạn đã chọn "
+                f"{selected_character.get('name', 'Chiến binh')} "
+                f"({selected_character.get('class_name', 'Chiến binh')}).",
+                f"Đối thủ của bạn ở Màn 1 là {enemy_name}.",
+            ],
         )
-
-   
-    selected_char = next((c for c in characters if c.get("id") == payload.character_type), None)
-
-    if not selected_char:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Character type '{payload.character_type}' không hợp lệ! Vui lòng chọn warrior, archer hoặc mage."
-        )
-
- 
-    stats = selected_char.get("stats", {})
-    skill = selected_char.get("skill", {})
-    battle_id = str(uuid.uuid4())
-
-    battle_state = {
-        "battle_id": battle_id,
-        "stage": 1,
-        "difficulty": payload.difficulty,
-        "status": "ongoing",
-        "turn": "player",
-        "player": {
-            "name": f"{payload.player_name} ({selected_char.get('name', 'Chiến binh')})",
-            "character_type": payload.character_type,
-            "relics": [],
-            "status_effects": [],
-            "is_defending": False,
-            "burn_damage": 0,
-            "burn_turns": 0,
-            "sloth_slow_turns": 0,
-            "rage": 0,
-            "max_rage": 100,
-            "hp": stats.get("hp", 120),
-            "max_hp": stats.get("max_hp", 120),
-            "potions": stats.get("potions", 1),
-            "atk": stats.get("atk", 18),
-            "def_": stats.get("def_", stats.get("def", 5)),
-            "mp": stats.get("mp", 50),
-            "max_mp": stats.get("max_mp", 50),
-            "skill_mp_cost": skill.get("mp_cost", 25),
-            "skill_level": 1,
-            "is_boss": False,
-        },
-        "bot": create_enemy_for_stage(1, payload.difficulty),
-    }
-
-    BATTLE_SESSIONS[battle_id] = battle_state
-
-    return build_battle_response(
-        battle_state,
-        logs=[
-            f"Trận đấu bắt đầu! Bạn đã chọn {selected_char.get('name', 'Chiến binh')} ({selected_char.get('class_name', 'Kiếm sĩ')}).",
-            "Đối thủ của bạn ở Màn 1 là Quái Thường.",
-        ],
-    )
+    except BattleError as error:
+        raise HTTPException(status_code=error.status_code, detail=error.message)
 
 
 @router.post("/battle/action", response_model=ActionResponse)

@@ -1,5 +1,9 @@
 import random
 import uuid
+import json
+from copy import deepcopy
+from functools import lru_cache
+from pathlib import Path
 from typing import Optional
 from models.battle_models import StartBattleRequest
 from services.stage_generator import (
@@ -27,6 +31,8 @@ from services.relic_engine import (
 )
 # Bộ nhớ tạm lưu trữ trạng thái các trận đấu trên server theo battle_id
 BATTLE_SESSIONS = {}
+
+CHARACTERS_FILE = Path(__file__).resolve().parent.parent / "data" / "characters.json"
 
 HP_PER_POTENTIAL_POINT = 15
 ATK_PER_POTENTIAL_POINT = 3
@@ -272,6 +278,43 @@ def create_initial_fighter(character_type: str, name: str) -> dict:
             "skill_level": 1,
         }
 
+
+@lru_cache(maxsize=1)
+def _load_characters(characters_file: Path) -> list[dict]:
+    if not characters_file.exists():
+        raise BattleError(
+            f"Không tìm thấy file dữ liệu tại: {characters_file}",
+            status_code=404,
+        )
+
+    try:
+        with open(characters_file, "r", encoding="utf-8") as file:
+            return json.load(file)
+    except Exception as error:
+        raise BattleError(
+            f"Lỗi cấu trúc file characters.json: {str(error)}",
+            status_code=500,
+        )
+
+
+def load_character_config(character_type: str) -> dict:
+    characters = _load_characters(CHARACTERS_FILE.resolve())
+    characters = deepcopy(characters)
+    selected = next(
+        (character for character in characters if character.get("id") == character_type),
+        None,
+    )
+    if not selected:
+        raise BattleError(
+            f"Character type '{character_type}' không hợp lệ! Vui lòng chọn warrior, archer hoặc mage.",
+            status_code=400,
+        )
+    return selected
+
+
+load_character_config.cache_clear = _load_characters.cache_clear
+
+
 def create_enemy_for_stage(
     stage: int,
     difficulty: Difficulty = "normal",
@@ -301,9 +344,31 @@ def create_enemy_for_stage(
     return enemy
 
 
-def start_new_battle(request: StartBattleRequest) -> dict:
+def start_new_battle(
+    request: StartBattleRequest,
+    selected_character: Optional[dict] = None,
+) -> dict:
+    if selected_character is None:
+        selected_character = load_character_config(request.character_type)
     battle_id = str(uuid.uuid4())
-    player_data = create_initial_fighter(request.character_type, request.player_name)
+    stats = selected_character.get("stats", {})
+    skill = selected_character.get("skill", {})
+    player_data = create_initial_fighter(
+        request.character_type,
+        f"{request.player_name} ({selected_character.get('name', 'Chiến binh')})",
+    )
+    player_data.update(
+        {
+            "hp": stats.get("hp", player_data["hp"]),
+            "max_hp": stats.get("max_hp", player_data["max_hp"]),
+            "potions": stats.get("potions", player_data["potions"]),
+            "atk": stats.get("atk", player_data["atk"]),
+            "def_": stats.get("def_", stats.get("def", player_data["def_"])),
+            "mp": stats.get("mp", player_data["mp"]),
+            "max_mp": stats.get("max_mp", player_data["max_mp"]),
+            "skill_mp_cost": skill.get("mp_cost", player_data["skill_mp_cost"]),
+        }
+    )
     bot_data = create_enemy_for_stage(1, request.difficulty)
 
     battle_state = {

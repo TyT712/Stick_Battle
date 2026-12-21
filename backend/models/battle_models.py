@@ -90,6 +90,10 @@ class ActionResponse(BattleStateResponse):
     reward: Optional[StageReward] = None
 
 
+class StartBattleResponse(BattleStateResponse):
+    logs: List[str]
+
+
 class UpgradeRequest(BaseModel):
     battle_id: str
     selected_relic_id: Optional[str] = None

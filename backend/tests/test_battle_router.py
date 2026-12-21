@@ -43,6 +43,18 @@ def test_start_battle_returns_ongoing_and_saves_session():
     assert data["bot"]["hp"] == expected_bot["hp"]
 
 
+def test_start_battle_log_uses_generated_enemy_name():
+    response = client.post(
+        "/api/battle/start",
+        json={"player_name": "Kiếm Sĩ", "character_type": "warrior"},
+    )
+
+    assert response.status_code == 200
+    data = response.json()
+    assert "Quái Thường" not in "\n".join(data["logs"])
+    assert f"Đối thủ của bạn ở Màn 1 là {data['bot']['name']}." in data["logs"]
+
+
 def test_start_battle_saves_selected_difficulty_for_later_responses():
     response = client.post(
         "/api/battle/start",
