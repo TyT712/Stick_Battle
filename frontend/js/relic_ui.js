@@ -209,7 +209,8 @@ export function renderOwnedRelics(relics) {
         ownedRelicList.append(icon);
     }
 
-    ownedRelicList.closest(".owned-relic-bar").hidden = owned.length === 0;
+    const bar = ownedRelicList.closest(".owned-relic-bar");
+    if (bar) bar.hidden = owned.length === 0;
 }
 
 export function getSelectedRelicId() {

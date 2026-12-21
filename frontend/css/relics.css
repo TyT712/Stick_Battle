@@ -186,7 +186,8 @@
     font-weight: 700;
 }
 
-.owned-relic-bar {
+/* BUG-C5: chỉ dùng flex khi không có [hidden], để thuộc tính hidden luôn ẩn được thanh */
+.owned-relic-bar:not([hidden]) {
     display: flex;
     width: 100%;
     min-height: 38px;
@@ -199,6 +200,10 @@
     border: 1px solid rgba(212, 180, 124, 0.2);
     border-radius: 10px;
     background: rgba(7, 10, 25, 0.58);
+}
+
+.owned-relic-bar[hidden] {
+    display: none;
 }
 
 .owned-relic-title {
