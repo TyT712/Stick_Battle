@@ -167,6 +167,12 @@ def calculate_boss_turns_until_skill(bot: dict) -> Optional[int]:
     if not bot.get("is_boss", False):
         return None
 
+    # Phẫn Nộ đầy Nộ sẽ tự bùng nổ chiêu ở lượt kế, kể cả khi hết MP
+    from services.boss_sins import should_trigger_wrath_burst
+
+    if should_trigger_wrath_burst(bot):
+        return 1
+
     try:
         current_mp = int(bot.get("mp", 0))
         skill_mp_cost = int(bot.get("skill_mp_cost", DEFAULT_SKILL_MP_COST))
