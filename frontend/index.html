@@ -292,12 +292,6 @@
 
         <!-- KHUNG SÂN ĐẤU 1V1, BATTLE LOG & NÚT ĐIỀU KHIỂN -->
         <div class="game-container">
-            <div id="boss-skill-warning" class="boss-skill-warning" role="alert" aria-live="assertive"
-                aria-hidden="true" hidden>
-                <span class="boss-skill-warning__icon" aria-hidden="true">⚠</span>
-                <span>BOSS SẮP TUNG CHIÊU CUỐI Ở LƯỢT TỚI!</span>
-            </div>
-
             <main class="battle-arena" id="battle-arena">
                 <!-- PHE NGƯỜI CHƠI -->
                 <div class="fighter-box player-box">
@@ -459,6 +453,15 @@
                 <ul class="battle-log-list" id="battle-log" aria-label="Diễn biến trận đấu" aria-live="polite"
                     tabindex="0"></ul>
             </section>
+
+            <!-- SLOT CẢNH BÁO CHIÊU CUỐI BOSS CỐ ĐỊNH CHIỀU CAO (TRÁNH GIẬT BỐ CỤC) -->
+            <div class="boss-skill-warning-slot">
+                <div id="boss-skill-warning" class="boss-skill-warning" role="alert" aria-live="assertive"
+                    aria-hidden="true" hidden>
+                    <span class="boss-skill-warning__icon" aria-hidden="true">⚠</span>
+                    <span>BOSS SẮP TUNG CHIÊU CUỐI Ở LƯỢT TỚI!</span>
+                </div>
+            </div>
 
             <!-- CỤM NÚT ĐIỀU KHIỂN -->
             <footer class="action-controls">
