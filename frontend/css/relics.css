@@ -301,6 +301,7 @@
     }
 
     .relic-choice-list {
+        grid-template-columns: 1fr;
         gap: 6px;
     }
 

@@ -1267,6 +1267,7 @@ dialog::backdrop {
 .upgrade-dialog[open] {
     margin: auto;
     width: min(500px, 94vw);
+    max-height: calc(100dvh - 24px);
     padding: 26px 26px 22px;
     border-radius: 20px;
     border: 1.5px solid rgba(46, 204, 113, 0.6);
@@ -1276,6 +1277,18 @@ dialog::backdrop {
     display: flex;
     flex-direction: column;
     gap: 14px;
+    overflow: hidden;
+}
+
+.upgrade-dialog-scroll {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    padding-right: 4px;
 }
 
 .upgrade-title {
@@ -1440,6 +1453,7 @@ dialog::backdrop {
 }
 
 .btn-confirm-upgrade {
+    flex: 0 0 auto;
     width: 100%;
     padding: 13px 16px;
     font-size: 0.96rem;
@@ -1457,7 +1471,6 @@ dialog::backdrop {
         grid-template-columns: 1fr;
     }
 }
-
 @media (max-width: 720px) {
     body {
         padding: 8px;
@@ -1545,6 +1558,39 @@ dialog::backdrop {
 
     .stickman-avatar svg {
         height: clamp(88px, 16vh, 120px);
+    }
+}
+
+@media (max-height: 700px) {
+    .upgrade-dialog[open] {
+        max-height: calc(100dvh - 16px);
+        padding: 14px 18px 12px;
+        gap: 8px;
+    }
+
+    .upgrade-dialog-scroll {
+        gap: 8px;
+    }
+
+    .upgrade-title {
+        font-size: 1.25rem;
+    }
+
+    .upgrade-stat-list {
+        gap: 6px;
+    }
+
+    .upgrade-stat-row {
+        padding: 7px 10px;
+    }
+
+    .upgrade-skill-box,
+    .relic-choice-section:not([hidden]) {
+        padding: 8px 10px;
+    }
+
+    .btn-confirm-upgrade {
+        padding: 10px 12px;
     }
 }
 
