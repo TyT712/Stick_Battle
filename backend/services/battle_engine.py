@@ -14,7 +14,17 @@ from services.normal_enemies import (
     clear_player_normal_enemy_debuffs,
     generate_normal_enemy_for_stage,
 )
-from services.relic_engine import roll_boss_relics
+from services.relic_engine import (
+    apply_armor_penetration,
+    apply_turn_end_regeneration,
+    calculate_damage_reflect,
+    calculate_lifesteal,
+    get_critical_chance_bonus,
+    get_effective_skill_mp_cost,
+    get_extra_potions,
+    get_relic,
+    roll_boss_relics,
+)
 # Bộ nhớ tạm lưu trữ trạng thái các trận đấu trên server theo battle_id
 BATTLE_SESSIONS = {}
 
@@ -165,11 +175,20 @@ def calculate_boss_turns_until_skill(bot: dict) -> Optional[int]:
 
 
 def build_battle_response(battle: dict, **extra_fields) -> dict:
-    return {
+    response = {
         **battle,
         **extra_fields,
         "boss_turns_until_skill": calculate_boss_turns_until_skill(battle["bot"]),
     }
+    # Ngọc Giảm MP Skill: trả về MP kỹ năng thực tế để nút Kỹ năng sáng đúng ngưỡng.
+    # Chỉ sửa bản sao gửi cho client, giữ nguyên chỉ số gốc trong phiên đấu.
+    player = battle.get("player") or {}
+    base_cost = player.get("skill_mp_cost")
+    if base_cost is not None:
+        effective_cost = get_effective_skill_mp_cost(player, base_cost)
+        if effective_cost != base_cost:
+            response["player"] = {**player, "skill_mp_cost": effective_cost}
+    return response
 
 
 def _calculate_win_reward(battle: dict, player: dict) -> dict:
@@ -444,6 +463,17 @@ def _execute_bot_turn(
             f'{bot["name"]} phòng thủ, giảm 50% sát thương từ đòn đánh kế tiếp.'
         )
 
+    # Giáp Gai: phản lại một phần sát thương người chơi vừa nhận
+    if action in ("attack", "skill"):
+        reflect_damage = calculate_damage_reflect(player, bot_result.get("damage", 0))
+        if reflect_damage > 0:
+            bot["hp"] = max(0, bot["hp"] - reflect_damage)
+            bot_result["reflect_damage"] = reflect_damage
+            bot_result["message"] = (
+                f'{bot_result["message"]} Giáp Gai phản lại {reflect_damage} sát thương '
+                f'lên {bot["name"]}!'
+            )
+
     extra_notes = []
     if start_passive_msg:
         extra_notes.append(start_passive_msg)
@@ -482,6 +512,40 @@ def _apply_damage_to_bot(bot: dict, raw_damage: int) -> tuple[int, str]:
     return damage, "".join(notes)
 
 
+def _roll_player_crit(
+    player: dict, bot: dict, raw_damage: int, base_crit_chance: float = 0.0
+) -> tuple[int, bool, bool]:
+    """Tung chí mạng cho người chơi (tỷ lệ gốc + Bùa Chí Mạng).
+
+    Trả về (sát thương, có chí mạng không, chí mạng có bị Boss Lười Biếng vô hiệu hóa không).
+    """
+    from services.boss_sins import is_crit_nullified_by_boss
+
+    crit_chance = min(
+        ARCHER_MAX_CRIT_CHANCE, base_crit_chance + get_critical_chance_bonus(player)
+    )
+    if crit_chance <= 0:
+        return raw_damage, False, False
+    if is_crit_nullified_by_boss(bot):
+        return raw_damage, False, True
+    if random.random() < crit_chance:
+        return round(raw_damage * ARCHER_CRIT_DAMAGE_MULTIPLIER), True, False
+    return raw_damage, False, False
+
+
+def _apply_player_lifesteal(player: dict, damage_dealt: int) -> tuple[int, str]:
+    """Nhẫn Hút Máu: hồi HP theo sát thương gây ra (không vượt max_hp)."""
+    lifesteal = calculate_lifesteal(player, damage_dealt)
+    if lifesteal <= 0:
+        return 0, ""
+    max_hp = player.get("max_hp", player.get("hp", 0))
+    healed = min(lifesteal, max(0, max_hp - player.get("hp", 0)))
+    if healed <= 0:
+        return 0, ""
+    player["hp"] = player.get("hp", 0) + healed
+    return healed, f" Nhẫn Hút Máu hồi {healed} HP."
+
+
 def _handle_attack_action(battle_state: dict) -> dict:
     """Thực hiện đánh thường của người chơi và ghi log chuẩn hóa."""
     from services.boss_sins import (
@@ -492,12 +556,23 @@ def _handle_attack_action(battle_state: dict) -> dict:
     player = battle_state["player"]
     bot = battle_state["bot"]
 
-    raw_damage = calculate_damage(player["atk"], bot["def_"])
+    target_def = apply_armor_penetration(player, bot["def_"])
+    raw_damage = calculate_damage(player["atk"], target_def)
     raw_damage, slow_message = apply_sloth_slow_to_player_damage(player, raw_damage)
+    raw_damage, is_crit, crit_nullified = _roll_player_crit(player, bot, raw_damage)
     damage, defend_message = _apply_damage_to_bot(bot, raw_damage)
+    lifesteal_healed, lifesteal_message = _apply_player_lifesteal(player, damage)
     recoil_damage, recoil_message = apply_lust_betrayal_recoil(player, damage)
 
     effects = [{"type": "damage", "target": "bot", "amount": damage}]
+    crit_message = ""
+    if is_crit:
+        crit_message = " Đòn đánh chí mạng!"
+        effects.append({"type": "crit", "target": "bot", "amount": damage})
+    elif crit_nullified:
+        crit_message = f' Chậm Lại Đi của {bot["name"]} vô hiệu hóa chí mạng!'
+    if lifesteal_healed > 0:
+        effects.append({"type": "heal", "target": "player", "amount": lifesteal_healed})
     if recoil_damage > 0:
         effects.append({"type": "recoil", "target": "player", "amount": recoil_damage})
 
@@ -507,7 +582,8 @@ def _handle_attack_action(battle_state: dict) -> dict:
         "action": "attack",
         "message": (
             f'{player["name"]} đánh thường, gây {damage} sát thương.'
-            f"{slow_message}{defend_message}{recoil_message}"
+            f"{slow_message}{defend_message}{crit_message}"
+            f"{lifesteal_message}{recoil_message}"
         ),
         "effects": effects,
     }
@@ -607,6 +683,8 @@ def handle_skill_action(battle_state: dict, skill_name: Optional[str] = None) ->
     else:
         cost = skill_costs.get(skill_name, DEFAULT_SKILL_MP_COST)
 
+    cost = get_effective_skill_mp_cost(player, cost)
+
     current_mp = player.get("mp", 0)
     if current_mp < cost:
         battle_state["error"] = "NOT_ENOUGH_MP"
@@ -622,7 +700,6 @@ def handle_skill_action(battle_state: dict, skill_name: Optional[str] = None) ->
             apply_lust_betrayal_recoil,
             apply_sloth_slow_to_player_damage,
             is_boss_immune_to_debuff,
-            is_crit_nullified_by_boss,
         )
 
         char_type = _resolve_character_type(player)
@@ -630,31 +707,38 @@ def handle_skill_action(battle_state: dict, skill_name: Optional[str] = None) ->
         multiplier = calculate_skill_multiplier(char_type, skill_level)
         skill_atk = int(player["atk"] * multiplier)
 
-        target_def = 0 if char_type == "archer" else bot.get("def_", 0)
+        target_def = (
+            0
+            if char_type == "archer"
+            else apply_armor_penetration(player, bot.get("def_", 0))
+        )
         raw_damage = calculate_damage(skill_atk, target_def)
         raw_damage, slow_message = apply_sloth_slow_to_player_damage(player, raw_damage)
         if slow_message:
             extra_messages.append(slow_message)
 
-        is_crit = False
+        archer_crit_chance = 0.0
         if char_type == "archer" and skill_level >= 2:
-            if is_crit_nullified_by_boss(bot):
-                extra_messages.append(
-                    f' Chậm Lại Đi của {bot["name"]} vô hiệu hóa chí mạng!'
-                )
-            else:
-                crit_chance = min(
-                    ARCHER_MAX_CRIT_CHANCE,
-                    ARCHER_CRIT_CHANCE_PER_LEVEL * (skill_level - 1),
-                )
-                if random.random() < crit_chance:
-                    raw_damage = round(raw_damage * ARCHER_CRIT_DAMAGE_MULTIPLIER)
-                    is_crit = True
+            archer_crit_chance = ARCHER_CRIT_CHANCE_PER_LEVEL * (skill_level - 1)
+        raw_damage, is_crit, crit_nullified = _roll_player_crit(
+            player, bot, raw_damage, archer_crit_chance
+        )
+        if crit_nullified:
+            extra_messages.append(
+                f' Chậm Lại Đi của {bot["name"]} vô hiệu hóa chí mạng!'
+            )
 
         damage, defend_message = _apply_damage_to_bot(bot, raw_damage)
         if is_crit:
             extra_messages.append(" Đòn đánh chí mạng!")
             extra_effects.append({"type": "crit", "target": "bot", "amount": damage})
+
+        lifesteal_healed, lifesteal_message = _apply_player_lifesteal(player, damage)
+        if lifesteal_healed > 0:
+            extra_messages.append(lifesteal_message)
+            extra_effects.append(
+                {"type": "heal", "target": "player", "amount": lifesteal_healed}
+            )
 
         if char_type == "mage":
             if is_boss_immune_to_debuff(bot):
@@ -874,15 +958,28 @@ def process_player_action(battle_id: str, action: str) -> dict:
     bot_result = _execute_bot_turn(bot, player, damage_multiplier=damage_multiplier)
     logs.append(bot_result["message"])
 
-    # 4. Nếu Người chơi bị hạ gục thì Máy thắng
+    reward = None
     if player["hp"] <= 0:
+        # 4. Người chơi bị hạ gục thì Máy thắng (ưu tiên khi cả hai cùng gục)
         player["hp"] = 0
         battle["status"] = "bot_win"
         logs.append(f'{player["name"]} đã bị hạ gục. {bot["name"]} chiến thắng!')
+    elif bot["hp"] <= 0:
+        # 4.1. Máy gục do Giáp Gai phản đòn: Người chơi thắng và nhận thưởng
+        bot["hp"] = 0
+        battle["status"] = "player_win"
+        reward = _calculate_win_reward(battle, player)
+        battle["reward"] = reward
+        logs.append(f'{bot["name"]} đã bị hạ gục. {player["name"]} chiến thắng!')
+    else:
+        # 4.2. Cổ vật hồi HP/MP cuối lượt khi trận còn tiếp tục
+        logs.extend(apply_turn_end_regeneration(player))
 
     battle["turn"] = "player"
     battle["turn_count"] = turn_number
     sync_battle_status_effects(battle)
+    if reward is not None:
+        return build_battle_response(battle, logs=logs, reward=reward)
     return build_battle_response(battle, logs=logs)
 
 
@@ -964,7 +1061,7 @@ def upgrade_battle_and_advance(
 
     player["hp"] = player["max_hp"]
     player["mp"] = player["max_mp"]
-    player["potions"] = DEFAULT_PLAYER_POTIONS
+    player["potions"] = DEFAULT_PLAYER_POTIONS + get_extra_potions(player)
     clear_player_boss_debuffs(player)
     clear_player_normal_enemy_debuffs(player)
     player["is_defending"] = False
@@ -1009,6 +1106,11 @@ def upgrade_battle_and_advance(
         logs.append(f'{player["name"]} đã nâng cấp chỉ số: {", ".join(stat_changes)}.')
     if upgrade_skill:
         logs.append(f'{player["name"]} đã nâng cấp Kỹ năng lên Lv.{player["skill_level"]}.')
+    if selected_relic_id is not None:
+        relic = get_relic(selected_relic_id)
+        relic_name = relic["name"] if relic else selected_relic_id
+        relic_note = f': {relic["description"]}' if relic else "."
+        logs.append(f'{player["name"]} đã nhận Cổ vật {relic_name}{relic_note}')
     logs.append(f'Bước sang Màn {next_stage}! Đối thủ mới: {next_enemy["name"]}.')
 
     return build_battle_response(battle, logs=logs)
