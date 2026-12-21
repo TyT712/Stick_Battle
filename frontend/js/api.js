@@ -88,9 +88,10 @@ export async function sendAction(battleId, action) {
 }
 
 // POST /api/battle/upgrade - Nâng cấp chỉ số/kỹ năng và sang màn tiếp theo
-export async function upgradeBattle(payload) {
+export async function upgradeBattle(payload, signal) {
     const response = await fetch(`${API_BASE_URL}/battle/upgrade`, {
         method: "POST",
+        signal,
         headers: {
             "Content-Type": "application/json",
         },

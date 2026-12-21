@@ -60,6 +60,7 @@ let currentBattleId = null;
 let currentBattleState = null;
 let isRequestPending = false;
 let pendingBattleStart = null;
+let pendingBattleUpgrade = null;
 const relicCatalog = new Map();
 
 let upgradeState = {
@@ -155,6 +156,7 @@ const elements = {
     upgradeConfirmHint: document.getElementById("upgrade-confirm-hint"),
     upgradeError: document.getElementById("upgrade-error"),
     btnConfirmUpgrade: document.getElementById("btn-confirm-upgrade"),
+    btnExitUpgrade: document.getElementById("btn-exit-upgrade"),
 
     // Popup kết quả Thắng / Thua
     resultDialog: document.getElementById("result-dialog"),
@@ -182,12 +184,12 @@ const elements = {
 const startGameControls = {
     button: elements.btnStartGame,
     status: elements.startGameStatus,
-    label: elements.btnStartGame?.textContent,
+    errorBanner: document.getElementById("start-game-error"),
 };
 const replayControls = {
     button: elements.btnReplay,
     status: elements.replayStatus,
-    label: elements.btnReplay?.textContent,
+    errorBanner: document.getElementById("replay-error"),
 };
 
 const actionButtons = [
@@ -753,7 +755,7 @@ async function handleConfirmUpgrade() {
         : [];
     const relicSelectionRequired = upgradeState.reward.is_boss
         && relicChoices.length > 0
-        && !getSelectedRelicId()
+        && !getSelectedRelicId();
     const skillUpgradeRequired =
         (upgradeState.reward.skill_points || 0) > 0 && !upgradeState.upgradeSkill;
 
@@ -762,6 +764,8 @@ async function handleConfirmUpgrade() {
         return;
     }
 
+    const controller = new AbortController();
+    pendingBattleUpgrade = controller;
     setBattleRequestPending(true);
     if (elements.upgradeError) {
         elements.upgradeError.textContent = "";
@@ -778,7 +782,9 @@ async function handleConfirmUpgrade() {
             mp_points: upgradeState.mp,
             upgrade_skill: upgradeState.upgradeSkill,
             selected_relic_id: getSelectedRelicId() ?? undefined,
-        });
+        }, controller.signal);
+
+        if (controller.signal.aborted) return;
 
         currentBattleState = nextStageState;
         // Nâng cấp xong, sang màn mới: phát tiếng nâng cấp (SB-67 [FE-5])
@@ -790,17 +796,21 @@ async function handleConfirmUpgrade() {
         renderBattleState(nextStageState);
         renderBattleLogs(nextStageState.logs, nextStageState);
     } catch (error) {
+        if (controller.signal.aborted) return;
         console.error("Lỗi khi nâng cấp và sang màn tiếp theo:", error);
         if (elements.upgradeError) {
             elements.upgradeError.textContent = getErrorText(error);
             elements.upgradeError.classList.remove("hidden");
         }
     } finally {
-        setBattleRequestPending(false);
-        if (elements.upgradeDialog?.open) {
-            renderUpgradeDialog();
+        if (pendingBattleUpgrade === controller) {
+            pendingBattleUpgrade = null;
+            setBattleRequestPending(false);
+            if (elements.upgradeDialog?.open) {
+                renderUpgradeDialog();
+            }
+            updateActionButtons(currentBattleState);
         }
-        updateActionButtons(currentBattleState);
     }
 }
 
@@ -1026,23 +1036,21 @@ function getErrorText(error) {
     return error?.message || "Đã xảy ra lỗi không xác định.";
 }
 
-function setBattleStartStatus(status, message, isError = false) {
-    if (!status) return;
-    status.textContent = message;
-    status.classList.toggle("is-error", isError);
+function setBattleStartError(banner, message = "") {
+    if (!banner) return;
+    banner.classList.toggle("hidden", !message);
+    banner.querySelector(".battle-start-error-message").textContent = message;
 }
 
 function resetBattleStartControls() {
-    for (const { button, status, label } of [startGameControls, replayControls]) {
-        if (button) {
-            button.disabled = false;
-            button.textContent = label;
-        }
-        setBattleStartStatus(status, "");
+    for (const { button, status, errorBanner } of [startGameControls, replayControls]) {
+        if (button) button.disabled = false;
+        if (status) status.textContent = "";
+        setBattleStartError(errorBanner);
     }
 }
 
-async function initBattle({ button, status }) {
+async function initBattle({ button, status, errorBanner }) {
     if (pendingBattleStart || isRequestPending) return;
 
     const controller = new AbortController();
@@ -1050,21 +1058,22 @@ async function initBattle({ button, status }) {
     const name = elements.playerNameInput?.value.trim() || "Stickman";
     const charType = selectedCharacterId || "warrior";
     if (button) button.disabled = true;
-    setBattleStartStatus(status, "Đang tạo trận mới...");
+    if (status) status.textContent = "Đang tạo trận mới...";
+    setBattleStartError(errorBanner);
 
     let battleState;
     try {
         battleState = await startBattle(name, charType, selectedDifficulty, controller.signal);
     } catch (error) {
         if (!controller.signal.aborted) {
-            setBattleStartStatus(status, `Không thể tạo trận mới. ${getErrorText(error)}`, true);
-            if (button) button.textContent = "Thử lại";
+            setBattleStartError(errorBanner, `Không thể tạo trận mới. ${getErrorText(error)}`);
         }
         return;
     } finally {
         if (pendingBattleStart === controller) {
             pendingBattleStart = null;
             if (button) button.disabled = false;
+            if (status) status.textContent = "";
         }
     }
 
@@ -1173,7 +1182,13 @@ async function handleAction(action) {
 }
 
 function returnToCharacterSelect() {
-    if (isRequestPending) return;
+    if (isRequestPending && !pendingBattleUpgrade) return;
+
+    if (pendingBattleUpgrade) {
+        pendingBattleUpgrade.abort();
+        pendingBattleUpgrade = null;
+        setBattleRequestPending(false);
+    }
 
     pendingBattleStart?.abort();
     pendingBattleStart = null;
@@ -1195,6 +1210,29 @@ function returnToCharacterSelect() {
     }
     syncAudioControlsPlacement(false);
     elements.btnStartGame?.focus();
+}
+
+function requestBattleExit() {
+    if ((isRequestPending && !pendingBattleUpgrade) || !elements.exitBattleDialog) return;
+
+    elements.exitBattleDialog.returnValue = "";
+    elements.exitBattleDialog.showModal();
+}
+
+function handleBattleDialogCancel(event) {
+    event.preventDefault();
+    requestBattleExit();
+}
+
+function bindBattleStartControls(controls) {
+    const { button, errorBanner } = controls;
+    const start = () => initBattle(controls);
+    button?.addEventListener("click", start);
+    errorBanner?.querySelector("[data-retry-start]")?.addEventListener("click", start);
+    errorBanner?.querySelector("[data-dismiss-start-error]")?.addEventListener("click", () => {
+        setBattleStartError(errorBanner);
+        button?.focus();
+    });
 }
 
 function bindCharacterSelectEvents() {
@@ -1221,7 +1259,7 @@ function bindCharacterSelectEvents() {
         });
     }
 
-    elements.btnStartGame?.addEventListener("click", () => initBattle(startGameControls));
+    bindBattleStartControls(startGameControls);
 }
 
 // Đặt cụm điều khiển âm thanh vào thanh đỉnh của màn đang hiển thị
@@ -1295,29 +1333,22 @@ function bindBattleEvents() {
     });
 
     elements.btnConfirmUpgrade?.addEventListener("click", handleConfirmUpgrade);
+    elements.btnExitUpgrade?.addEventListener("click", returnToCharacterSelect);
 
     elements.leaderboardSaveForm?.addEventListener("submit", handleSaveLeaderboard);
 
-    elements.upgradeDialog?.addEventListener("cancel", (event) => {
-        event.preventDefault();
-    });
+    elements.upgradeDialog?.addEventListener("cancel", handleBattleDialogCancel);
 
     // Sự kiện Popup Kết quả (Thua / Chơi lại)
-    elements.btnReplay?.addEventListener("click", () => initBattle(replayControls));
+    bindBattleStartControls(replayControls);
 
     elements.btnBackSelect?.addEventListener("click", returnToCharacterSelect);
-    elements.btnExitBattle?.addEventListener("click", () => {
-        if (isRequestPending || !elements.exitBattleDialog) return;
-        elements.exitBattleDialog.returnValue = "";
-        elements.exitBattleDialog.showModal();
-    });
+    elements.btnExitBattle?.addEventListener("click", requestBattleExit);
     elements.exitBattleDialog?.addEventListener("close", () => {
         if (elements.exitBattleDialog.returnValue === "exit") returnToCharacterSelect();
     });
 
-    elements.resultDialog?.addEventListener("cancel", (event) => {
-        event.preventDefault();
-    });
+    elements.resultDialog?.addEventListener("cancel", handleBattleDialogCancel);
 }
 
 async function loadCharactersOnInit() {
