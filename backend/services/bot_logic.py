@@ -1,6 +1,7 @@
 import random
 
 from services.battle_engine import calculate_damage
+from services.boss_sins import should_trigger_wrath_burst
 
 DEFAULT_HEAL_HP_PERCENT = 0.30
 DEFAULT_SKILL_CHANCE = 0.40
@@ -77,9 +78,17 @@ def bot_take_turn(
             "message": "Bot không thể tấn công khi một bên đã bị hạ gục.",
         }
 
+    is_boss = bool(bot.get("is_boss", False))
+    if is_boss and should_trigger_wrath_burst(bot):
+        return {
+            "action": "skill",
+            "damage": 0,
+            "message": f'{bot["name"]} đầy Nộ, tự động bùng nổ kỹ năng!',
+        }
+
     current_turn = turn_count if turn_count is not None else bot.get("turn_count", 0)
     if (
-        bot.get("is_boss", False)
+        is_boss
         and current_turn > 0
         and current_turn % 3 == 0
         and bot["mp"] >= bot["skill_mp_cost"]
@@ -107,7 +116,12 @@ def bot_take_turn(
             "message": f'{bot["name"]} chọn hồi máu.',
         }
 
-    if bot["mp"] >= bot["skill_mp_cost"] and random.random() < skill_chance:
+    # Boss chỉ tung chiêu theo chu kỳ 3 lượt (đã xử lý ở trên) để cảnh báo luôn đúng
+    if (
+        not is_boss
+        and bot["mp"] >= bot["skill_mp_cost"]
+        and random.random() < skill_chance
+    ):
         return {
             "action": "skill",
             "damage": 0,
