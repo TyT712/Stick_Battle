@@ -151,6 +151,7 @@ const elements = {
     btnUpgradeSkill: document.getElementById("btn-upgrade-skill"),
     upgradeSkillLevelPreview: document.getElementById("upgrade-skill-level-preview"),
     upgradeSkillHint: document.getElementById("upgrade-skill-hint"),
+    upgradeConfirmHint: document.getElementById("upgrade-confirm-hint"),
     upgradeError: document.getElementById("upgrade-error"),
     btnConfirmUpgrade: document.getElementById("btn-confirm-upgrade"),
 
@@ -663,20 +664,26 @@ function renderUpgradeDialog() {
             && relicChoices.length > 0
             && !getSelectedRelicId();
         const pointsRemain = remainingPotential > 0;
-        elements.btnConfirmUpgrade.disabled = lockAll || relicSelectionRequired || pointsRemain;
+        const skillUpgradeRequired = hasSkillPoint && !upgradeState.upgradeSkill;
+        elements.btnConfirmUpgrade.disabled =
+            lockAll || relicSelectionRequired || pointsRemain || skillUpgradeRequired;
 
-        if (elements.upgradeError) {
+        if (elements.upgradeConfirmHint) {
             if (relicSelectionRequired) {
-                elements.upgradeError.textContent =
+                elements.upgradeConfirmHint.textContent =
                     "Hãy chọn 1 Cổ vật trước khi xác nhận sang màn tiếp theo.";
-                elements.upgradeError.classList.remove("hidden");
+                elements.upgradeConfirmHint.classList.remove("hidden");
             } else if (pointsRemain) {
-                elements.upgradeError.textContent =
+                elements.upgradeConfirmHint.textContent =
                     `Còn ${remainingPotential} Điểm Tiềm Năng chưa phân bổ.`;
-                elements.upgradeError.classList.remove("hidden");
+                elements.upgradeConfirmHint.classList.remove("hidden");
+            } else if (skillUpgradeRequired) {
+                elements.upgradeConfirmHint.textContent =
+                    "Bạn có 1 Điểm Kỹ Năng từ Boss — hãy bấm nâng cấp Skill trước khi tiếp tục.";
+                elements.upgradeConfirmHint.classList.remove("hidden");
             } else {
-                elements.upgradeError.textContent = "";
-                elements.upgradeError.classList.add("hidden");
+                elements.upgradeConfirmHint.textContent = "";
+                elements.upgradeConfirmHint.classList.add("hidden");
             }
         }
     }
@@ -744,15 +751,12 @@ async function handleConfirmUpgrade() {
         : [];
     const relicSelectionRequired = upgradeState.reward.is_boss
         && relicChoices.length > 0
-        && !getSelectedRelicId();
+        && !getSelectedRelicId()
+    const skillUpgradeRequired =
+        (upgradeState.reward.skill_points || 0) > 0 && !upgradeState.upgradeSkill;
 
-    if (remainingPotential > 0 || relicSelectionRequired) {
-        if (elements.upgradeError) {
-            elements.upgradeError.textContent = relicSelectionRequired
-                ? "Hãy chọn 1 Cổ vật trước khi xác nhận sang màn tiếp theo."
-                : `Còn ${remainingPotential} Điểm Tiềm Năng chưa phân bổ.`;
-            elements.upgradeError.classList.remove("hidden");
-        }
+    if (remainingPotential > 0 || relicSelectionRequired || skillUpgradeRequired) {
+        renderUpgradeDialog();
         return;
     }
 

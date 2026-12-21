@@ -1471,6 +1471,95 @@ dialog::backdrop {
         grid-template-columns: 1fr;
     }
 }
+@media (max-width: 720px) {
+    body {
+        padding: 8px;
+        align-items: flex-start;
+    }
+
+    .select-audio-slot {
+        align-self: center;
+    }
+
+    .battle-topbar {
+        grid-template-columns: 1fr;
+        grid-template-areas:
+            "center"
+            "right"
+            "left";
+        justify-items: center;
+        padding: 8px 10px;
+        gap: 6px;
+    }
+
+    .stage-hud {
+        justify-self: center;
+    }
+
+    .enemy-hud {
+        justify-self: center;
+        width: 100%;
+        justify-content: center;
+        padding: 6px 10px;
+    }
+
+    .enemy-info {
+        align-items: center;
+    }
+
+    .enemy-title-row,
+    .enemy-stats-row {
+        justify-content: center;
+    }
+
+    .battle-topbar-left {
+        justify-content: center;
+    }
+
+    .game-container {
+        padding: 12px 10px;
+        border-radius: 16px;
+    }
+
+    .battle-arena {
+        padding: 12px 8px;
+        gap: 6px;
+        margin-bottom: 10px;
+    }
+
+    .fighter-box {
+        width: auto;
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    .fighter-name {
+        font-size: 0.92rem;
+    }
+
+    .stat-bar {
+        height: 16px;
+        margin-bottom: 5px;
+    }
+
+    .stat-text {
+        font-size: 0.68rem;
+    }
+
+    .fighter-meta-stats {
+        font-size: 0.68rem;
+        gap: 4px;
+    }
+
+    .vs-badge {
+        font-size: 1.35rem;
+        flex: 0 0 auto;
+    }
+
+    .stickman-avatar svg {
+        height: clamp(88px, 16vh, 120px);
+    }
+}
 
 @media (max-height: 700px) {
     .upgrade-dialog[open] {
