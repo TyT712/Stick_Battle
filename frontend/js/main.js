@@ -518,13 +518,15 @@ function buildStageReward(state) {
     const hasHighHpBonus = hp * 10 > maxHp * 7;
     const basePotential = isBoss ? 5 : 3;
     const hpBonus = hasHighHpBonus ? 1 : 0;
+    const nightmareBonus = isBoss && state?.difficulty === "nightmare" ? 1 : 0;
 
     return {
         stage,
         is_boss: isBoss,
         base_potential_points: basePotential,
         hp_bonus_potential_points: hpBonus,
-        potential_points: basePotential + hpBonus,
+        difficulty_bonus_potential_points: nightmareBonus,
+        potential_points: basePotential + hpBonus + nightmareBonus,
         skill_points: isBoss ? 1 : 0,
         has_high_hp_bonus: hasHighHpBonus,
     };
@@ -563,6 +565,12 @@ function renderUpgradeDialog() {
         ];
         if (reward.has_high_hp_bonus) {
             parts.push(`Thưởng còn >70% HP (+${reward.hp_bonus_potential_points} Tiềm Năng)`);
+        }
+        const nightmareBonus = Number(reward.difficulty_bonus_potential_points ?? (
+            reward.is_boss && currentBattleState?.difficulty === "nightmare" ? 1 : 0
+        ));
+        if (nightmareBonus > 0) {
+            parts.push(`Thưởng Ác Mộng (+${nightmareBonus} Tiềm Năng)`);
         }
         elements.upgradeRewardSummary.textContent = parts.join(" · ");
     }
@@ -645,7 +653,29 @@ function renderUpgradeDialog() {
     }
 
     if (elements.btnConfirmUpgrade) {
-        elements.btnConfirmUpgrade.disabled = lockAll;
+        const relicChoices = Array.isArray(reward.relic_choices)
+            ? reward.relic_choices
+            : [];
+        const relicSelectionRequired = reward.is_boss
+            && relicChoices.length > 0
+            && !getSelectedRelicId();
+        const pointsRemain = remainingPotential > 0;
+        elements.btnConfirmUpgrade.disabled = lockAll || relicSelectionRequired || pointsRemain;
+
+        if (elements.upgradeError) {
+            if (relicSelectionRequired) {
+                elements.upgradeError.textContent =
+                    "Hãy chọn 1 Cổ vật trước khi xác nhận sang màn tiếp theo.";
+                elements.upgradeError.classList.remove("hidden");
+            } else if (pointsRemain) {
+                elements.upgradeError.textContent =
+                    `Còn ${remainingPotential} Điểm Tiềm Năng chưa phân bổ.`;
+                elements.upgradeError.classList.remove("hidden");
+            } else {
+                elements.upgradeError.textContent = "";
+                elements.upgradeError.classList.add("hidden");
+            }
+        }
     }
 }
 
@@ -703,6 +733,25 @@ function adjustUpgradeStat(statKey, delta) {
 
 async function handleConfirmUpgrade() {
     if (isRequestPending || !currentBattleId || !upgradeState.reward) return;
+
+    const remainingPotential =
+        upgradeState.reward.potential_points - getSpentPotentialPoints();
+    const relicChoices = Array.isArray(upgradeState.reward.relic_choices)
+        ? upgradeState.reward.relic_choices
+        : [];
+    const relicSelectionRequired = upgradeState.reward.is_boss
+        && relicChoices.length > 0
+        && !getSelectedRelicId();
+
+    if (remainingPotential > 0 || relicSelectionRequired) {
+        if (elements.upgradeError) {
+            elements.upgradeError.textContent = relicSelectionRequired
+                ? "Hãy chọn 1 Cổ vật trước khi xác nhận sang màn tiếp theo."
+                : `Còn ${remainingPotential} Điểm Tiềm Năng chưa phân bổ.`;
+            elements.upgradeError.classList.remove("hidden");
+        }
+        return;
+    }
 
     setBattleRequestPending(true);
     if (elements.upgradeError) {
@@ -1194,6 +1243,17 @@ function bindBattleEvents() {
     elements.btnSkill?.addEventListener("click", () => handleAction("skill"));
     elements.btnDefend?.addEventListener("click", () => handleAction("defend"));
     elements.btnHeal?.addEventListener("click", () => handleAction("heal"));
+
+    const relicChoiceList = document.getElementById("relic-choice-list");
+    const refreshUpgradeAfterRelicChoice = () => {
+        queueMicrotask(() => {
+            if (elements.upgradeDialog?.open) {
+                renderUpgradeDialog();
+            }
+        });
+    };
+    relicChoiceList?.addEventListener("click", refreshUpgradeAfterRelicChoice);
+    relicChoiceList?.addEventListener("keydown", refreshUpgradeAfterRelicChoice);
 
     // Sự kiện Popup Nâng cấp giữa màn (SB-13)
     elements.upgradeHpMinus?.addEventListener("click", () => adjustUpgradeStat("hp", -1));
