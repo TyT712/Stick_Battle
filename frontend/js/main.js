@@ -825,19 +825,24 @@ function resolveHighestStageCleared(state) {
             ? state.highest_stage_cleared
             : null;
 
+    let previousHighest = 0;
     try {
         const saved = Number.parseInt(
             globalThis.localStorage.getItem(HIGHEST_STAGE_STORAGE_KEY) || "0",
             10
         );
-        const previousHighest = Number.isNaN(saved) ? 0 : saved;
-
-        const highest = Math.max(previousHighest, backendHighest ?? clearedThisRun);
-        globalThis.localStorage.setItem(HIGHEST_STAGE_STORAGE_KEY, String(highest));
-        return { clearedThisRun, highest };
+        previousHighest = Number.isNaN(saved) ? 0 : saved;
     } catch {
-        return { clearedThisRun, highest: clearedThisRun };
+        // Dùng 0 khi không đọc được kỷ lục đã lưu.
     }
+
+    const highest = Math.max(previousHighest, backendHighest ?? clearedThisRun);
+    try {
+        globalThis.localStorage.setItem(HIGHEST_STAGE_STORAGE_KEY, String(highest));
+    } catch {
+        // Vẫn hiển thị kỷ lục đã tính khi không ghi được.
+    }
+    return { clearedThisRun, highest };
 }
 
 function showResultPopup(status, state = currentBattleState) {
