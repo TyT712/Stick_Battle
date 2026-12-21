@@ -88,6 +88,13 @@ def is_boss_immune_to_debuff(bot: dict) -> bool:
     return bot.get("sin_id") == "pride"
 
 
+def does_skill_pierce_defense(bot: dict) -> bool:
+    """Lười Biếng (sloth): 'Áp Lực Trì Trệ' xóa buff phòng thủ trước khi tính sát thương, không bị giảm 50%."""
+    skill = bot.get("signature_skill")
+    skill_effect = skill.get("effect") if isinstance(skill, dict) else None
+    return bot.get("sin_id") == "sloth" or skill_effect == "nullify_buffs_and_slow"
+
+
 def is_crit_nullified_by_boss(bot: dict) -> bool:
     """Lười Biếng (sloth): Nội tại 'Chậm Lại Đi' vô hiệu hóa chí mạng của cả hai phe."""
     return bot.get("sin_id") == "sloth"
