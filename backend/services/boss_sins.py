@@ -15,6 +15,7 @@ GREED_STEAL_MP_AMOUNT = 20
 GREED_PASSIVE_SHIELD_GAIN = 15
 
 ENVY_MIRROR_DURATION = 2
+ENVY_PASSIVE_COOLDOWN = 3
 
 GLUTTONY_LIFESTEAL_RATIO = 0.30
 GLUTTONY_GROWTH_INTERVAL = 2
@@ -66,6 +67,7 @@ def init_boss_sin_combat_state(enemy: dict) -> dict:
         enemy.setdefault("shield", 0)
     elif sin_id == "envy":
         enemy.setdefault("envy_mirror_turns", 0)
+        enemy.setdefault("envy_passive_cooldown", 0)
     return enemy
 
 
@@ -231,6 +233,11 @@ def apply_boss_turn_start_passive(bot: dict, player: dict) -> str:
         )
 
     if sin_id == "envy":
+        # Sau khi hiệu ứng sao chép hết hạn, nội tại phải chờ vài lượt mới được kích hoạt lại
+        cooldown = int(bot.get("envy_passive_cooldown", 0))
+        if cooldown > 0:
+            bot["envy_passive_cooldown"] = cooldown - 1
+            return ""
         copied, turns = _mirror_higher_stats_for_envy(bot, player)
         if not copied:
             return ""
@@ -399,6 +406,7 @@ def apply_boss_turn_end_passive(bot: dict) -> str:
                 bot["atk"] = bot.pop("envy_base_atk")
             if "envy_base_def_" in bot:
                 bot["def_"] = bot.pop("envy_base_def_")
+            bot["envy_passive_cooldown"] = ENVY_PASSIVE_COOLDOWN
             return "Hiệu ứng sao chép chỉ số của Đố Kỵ đã hết, trở về chỉ số gốc."
 
     return ""
