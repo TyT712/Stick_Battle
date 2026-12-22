@@ -131,7 +131,6 @@ const elements = {
     btnSkill: document.getElementById("btn-skill"),
     btnDefend: document.getElementById("btn-defend"),
     btnHeal: document.getElementById("btn-heal"),
-    healStatus: document.getElementById("heal-status"),
 
     // Popup nâng cấp giữa màn (SB-13)
     upgradeDialog: document.getElementById("upgrade-dialog"),
@@ -237,10 +236,13 @@ function getPotionCount(state) {
     return Number.isNaN(parsed) ? 0 : parsed;
 }
 
-function setAllActionButtonsDisabled(disabled) {
-    for (const button of actionButtons) {
-        button.disabled = disabled;
-    }
+function setActionButtonState(button, { disabled = false, reason = "", hint = "" } = {}) {
+    if (!button) return;
+    button.disabled = disabled;
+    const control = button.parentElement;
+    const description = control?.querySelector(".action-lock-reason");
+    if (description) description.textContent = reason;
+    if (control) control.title = reason || hint;
 }
 
 function setBattleRequestPending(pending) {
@@ -251,17 +253,15 @@ function setBattleRequestPending(pending) {
 function updateActionButtons(state) {
     if (actionButtons.length === 0) return;
 
-    if (isRequestPending || !state || state.status !== "ongoing") {
-        setAllActionButtonsDisabled(true);
-        if (elements.healStatus) {
-            elements.healStatus.textContent = "";
-            elements.healStatus.hidden = true;
+    if (isRequestPending || state?.status !== "ongoing") {
+        const reason = isRequestPending ? "Đang xử lý lượt" : state ? "Trận đấu đã kết thúc" : "";
+        for (const button of actionButtons) {
+            setActionButtonState(button, { disabled: true, reason });
         }
         return;
     }
 
-    const playerMp = state.player?.mp ?? 0;
-    const skillMpCost = getSkillMpCost(state);
+    const missingMp = Math.max(0, getSkillMpCost(state) - (state.player?.mp ?? 0));
     const potions = getPotionCount(state);
     const playerHp = Number(state.player?.hp);
     const maxHp = Number(state.player?.max_hp);
@@ -270,44 +270,20 @@ function updateActionButtons(state) {
     const healDisabledReason = isHpFull
         ? "HP đã đầy"
         : potions <= 0
-            ? "Hết bình máu"
+            ? "Hết bình"
             : "";
 
-    if (elements.btnAttack) elements.btnAttack.disabled = false;
-    if (elements.btnDefend) elements.btnDefend.disabled = false;
-    if (elements.btnSkill) elements.btnSkill.disabled = playerMp < skillMpCost;
-    if (elements.btnHeal) {
-        elements.btnHeal.disabled = Boolean(healDisabledReason);
-        if (healDisabledReason) {
-            elements.btnHeal.title = healDisabledReason;
-        } else {
-            elements.btnHeal.removeAttribute("title");
-        }
-        const healAmount = Number(state?.heal_amount);
-        const healActionLabel = state?.heal_amount != null && healAmount > 0
-            ? `Hồi máu +${healAmount} HP`
-            : "Hồi máu";
-        elements.btnHeal.setAttribute(
-            "aria-label",
-            healDisabledReason
-                ? `${healActionLabel} — ${healDisabledReason}`
-                : healActionLabel
-        );
-        if (state?.heal_amount != null && healAmount > 0) {
-            let healAmountLabel = elements.btnHeal.querySelector(".heal-amount-label");
-            if (!healAmountLabel) {
-                healAmountLabel = document.createElement("span");
-                healAmountLabel.className = "heal-amount-label";
-                elements.btnHeal.append(document.createTextNode(" "));
-                elements.btnHeal.append(healAmountLabel);
-            }
-            healAmountLabel.textContent = `(+${healAmount} HP)`;
-        }
-    }
-    if (elements.healStatus) {
-        elements.healStatus.textContent = healDisabledReason;
-        elements.healStatus.hidden = !healDisabledReason;
-    }
+    setActionButtonState(elements.btnAttack);
+    setActionButtonState(elements.btnDefend);
+    setActionButtonState(elements.btnSkill, {
+        disabled: missingMp > 0,
+        reason: missingMp > 0 ? `Thiếu ${missingMp} MP` : "",
+    });
+    setActionButtonState(elements.btnHeal, {
+        disabled: Boolean(healDisabledReason),
+        reason: healDisabledReason,
+        hint: state.heal_amount > 0 ? `Hồi tối đa ${state.heal_amount} HP` : "",
+    });
 }
 
 function waitForCombatBeat(milliseconds) {
@@ -495,8 +471,6 @@ async function playLegacyTurnEffects(action, previousState, nextState) {
 
     if (playerHpLost > 0) {
         playDamageEffect(elements.playerAvatarWrap, `-${playerHpLost}`, botCrit);
-    } else if (action === "defend") {
-        playCombatEffect(elements.playerAvatarWrap, "shield-glow");
     }
 }
 
@@ -1264,6 +1238,49 @@ async function initBattle({ button, status, errorBanner }) {
     updateActionButtons(battleState);
 }
 
+function recordTurnStats(previousState, nextState) {
+    runStats.totalTurns += 1;
+    if (Array.isArray(nextState.events)) {
+        const hp = { player: previousState.player?.hp ?? 0, bot: previousState.bot?.hp ?? 0 };
+        for (const { target, type, amount } of nextState.events) {
+            if (type === "heal") {
+                hp[target] += amount;
+                if (target === "player") runStats.totalHpHealed += amount;
+            } else if (type === "damage" || type === "burn" || type === "recoil") {
+                const hpLost = Math.min(hp[target], amount);
+                hp[target] -= hpLost;
+                if (target === "player") runStats.totalDamageTaken += hpLost;
+                else runStats.totalDamageDealt += hpLost;
+            }
+        }
+        return;
+    }
+
+    const previousBotHp = previousState.bot?.hp;
+    const previousPlayerHp = previousState.player?.hp;
+    if (typeof previousBotHp === "number" && typeof nextState.bot?.hp === "number") {
+        runStats.totalDamageDealt += Math.max(0, previousBotHp - nextState.bot.hp);
+    }
+    if (typeof previousPlayerHp === "number" && typeof nextState.player?.hp === "number") {
+        let loggedHealing = 0;
+        if (Array.isArray(nextState.logs)) {
+            for (const message of nextState.logs) {
+                if (typeof message !== "string") continue;
+                for (const match of message.matchAll(/hồi\s+phục\s+(\d+)\s*HP/giu)) {
+                    loggedHealing += Number.parseInt(match[1], 10);
+                }
+            }
+        }
+        runStats.totalDamageTaken += Math.max(
+            0,
+            previousPlayerHp + loggedHealing - nextState.player.hp
+        );
+        runStats.totalHpHealed += loggedHealing > 0
+            ? loggedHealing
+            : Math.max(0, nextState.player.hp - previousPlayerHp);
+    }
+}
+
 async function handleAction(action) {
     if (
         isRequestPending ||
@@ -1274,40 +1291,16 @@ async function handleAction(action) {
     }
 
     setBattleRequestPending(true);
-    setAllActionButtonsDisabled(true);
+    updateActionButtons(currentBattleState);
     // Phát tiếng ngay khi bấm nút hành động (SB-67 [FE-5])
     playSound(action);
     const previousState = currentBattleState;
-    const previousPlayerHp = previousState.player?.hp;
-    const previousBotHp = previousState.bot?.hp;
 
     try {
         const nextState = await sendAction(currentBattleId, action);
         await playTurnEffects(action, previousState, nextState);
         currentBattleState = nextState;
-        runStats.totalTurns += 1;
-
-        if (typeof previousBotHp === "number" && typeof nextState.bot?.hp === "number") {
-            runStats.totalDamageDealt += Math.max(0, previousBotHp - nextState.bot.hp);
-        }
-        if (typeof previousPlayerHp === "number" && typeof nextState.player?.hp === "number") {
-            let loggedHealing = 0;
-            if (Array.isArray(nextState.logs)) {
-                for (const message of nextState.logs) {
-                    if (typeof message !== "string") continue;
-                    for (const match of message.matchAll(/hồi\s+phục\s+(\d+)\s*HP/giu)) {
-                        loggedHealing += Number.parseInt(match[1], 10);
-                    }
-                }
-            }
-            runStats.totalDamageTaken += Math.max(
-                0,
-                previousPlayerHp + loggedHealing - nextState.player.hp
-            );
-            runStats.totalHpHealed += loggedHealing > 0
-                ? loggedHealing
-                : Math.max(0, nextState.player.hp - previousPlayerHp);
-        }
+        recordTurnStats(previousState, nextState);
 
         if (nextState.status === "player_win") {
             const clearedStage = nextState.stage ?? currentBattleState.stage ?? 1;

@@ -468,13 +468,29 @@
 
             <!-- CỤM NÚT ĐIỀU KHIỂN -->
             <footer class="action-controls">
-                <button type="button" class="btn btn-attack" id="btn-attack">⚔️ Đánh thường</button>
-                <button type="button" class="btn btn-skill" id="btn-skill">🔥 Kỹ năng (<span id="skill-btn-label">Chém
-                        Xoáy · 25 MP</span>)</button>
-                <button type="button" class="btn btn-defend" id="btn-defend">🛡️ Phòng thủ (+20 MP)</button>
-                <button type="button" class="btn btn-heal" id="btn-heal">🧪 Hồi máu (Bình: <span
-                        id="potion-count">1</span>)</button>
-                <p id="heal-status" class="heal-status" role="status" aria-live="polite" hidden></p>
+                <div class="action-control">
+                    <button type="button" class="btn btn-attack" id="btn-attack"
+                        aria-describedby="attack-status">⚔️ Đánh thường</button>
+                    <p id="attack-status" class="action-lock-reason"></p>
+                </div>
+                <div class="action-control">
+                    <button type="button" class="btn btn-skill" id="btn-skill" aria-describedby="skill-status">
+                        🔥 Kỹ năng (<span id="skill-btn-label">Chém Xoáy · 25 MP</span>)
+                    </button>
+                    <p id="skill-status" class="action-lock-reason"></p>
+                </div>
+                <div class="action-control">
+                    <button type="button" class="btn btn-defend" id="btn-defend" aria-describedby="defend-status">
+                        🛡️ Phòng thủ (+20 MP)
+                    </button>
+                    <p id="defend-status" class="action-lock-reason"></p>
+                </div>
+                <div class="action-control">
+                    <button type="button" class="btn btn-heal" id="btn-heal" aria-describedby="heal-status">
+                        🧪 Hồi máu +35% HP (Bình: <span id="potion-count">1</span>)
+                    </button>
+                    <p id="heal-status" class="action-lock-reason"></p>
+                </div>
             </footer>
         </div>
     </div>
