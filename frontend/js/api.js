@@ -8,12 +8,18 @@ function normalizeBaseUrl(rawUrl) {
 }
 
 function readConfiguredApiBaseUrl(doc = globalThis.document, env = globalThis) {
-    const globalOverride = normalizeBaseUrl(env?.STICK_BATTLE_API_BASE_URL);
+    const globalOverride =
+        normalizeBaseUrl(env?.STICK_BATTLE_API_BASE) ||
+        normalizeBaseUrl(env?.STICK_BATTLE_API_BASE_URL);
     if (globalOverride) return globalOverride;
 
-    const metaContent = doc
-        ?.querySelector?.('meta[name="stick-battle-api-base-url"]')
-        ?.getAttribute?.("content");
+    const metaContent =
+        doc
+            ?.querySelector?.('meta[name="stick-battle-api-base"]')
+            ?.getAttribute?.("content") ||
+        doc
+            ?.querySelector?.('meta[name="stick-battle-api-base-url"]')
+            ?.getAttribute?.("content");
     const metaOverride = normalizeBaseUrl(metaContent);
     if (metaOverride) return metaOverride;
 
@@ -22,7 +28,7 @@ function readConfiguredApiBaseUrl(doc = globalThis.document, env = globalThis) {
 
 /**
  * Xác định API base URL linh hoạt theo cấu hình hoặc origin hiện tại:
- * 1. window.STICK_BATTLE_API_BASE_URL hoặc thẻ <meta name="stick-battle-api-base-url">
+ * 1. window.STICK_BATTLE_API_BASE (hoặc fallback STICK_BATTLE_API_BASE_URL / thẻ <meta>)
  * 2. Production / reverse proxy / cùng port 8000 -> `${origin}/api`
  * 3. Dev server khác port (Live Server, http.server, LAN IP) -> `${protocol}//${hostname}:8000/api`
  * 4. Mở trực tiếp qua file:// hoặc môi trường không có location -> fallback localhost:8000/api
