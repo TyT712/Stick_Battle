@@ -1188,7 +1188,9 @@ async function handleSaveLeaderboard(event) {
     };
 
     try {
+        const battleId = currentBattleId || state.battle_id || undefined;
         const response = await submitLeaderboard({
+            battle_id: battleId,
             player_name: playerName,
             character_type:
                 state.player?.character_type ?? selectedCharacterId ?? "warrior",

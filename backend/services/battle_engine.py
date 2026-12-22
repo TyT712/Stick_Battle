@@ -3,6 +3,7 @@ import threading
 import time
 import uuid
 import json
+from contextlib import contextmanager
 from copy import deepcopy
 from functools import lru_cache
 from pathlib import Path
@@ -237,6 +238,67 @@ def calculate_boss_turns_until_skill(bot: dict) -> Optional[int]:
     return 3 - (turn_count % 3)
 
 
+def _create_initial_run_stats() -> dict:
+    return {
+        "total_damage_dealt": 0,
+        "total_damage_taken": 0,
+        "total_hp_healed": 0,
+        "bosses_defeated": 0,
+        "total_turns": 0,
+    }
+
+
+def _ensure_run_stats(battle: dict) -> dict:
+    run_stats = battle.get("run_stats")
+    if not isinstance(run_stats, dict):
+        run_stats = _create_initial_run_stats()
+        battle["run_stats"] = run_stats
+    else:
+        for key, default_value in _create_initial_run_stats().items():
+            run_stats.setdefault(key, default_value)
+    battle.setdefault("highest_stage_cleared", 0)
+    battle.setdefault("leaderboard_submitted", False)
+    return run_stats
+
+
+def _record_turn_run_stats(
+    battle: dict,
+    combat_events: list[dict],
+    *,
+    stage_cleared: bool = False,
+    boss_defeated: bool = False,
+) -> None:
+    """Cập nhật thống kê chuẩn phía server sau mỗi lượt đánh từ danh sách combat_events."""
+    run_stats = _ensure_run_stats(battle)
+    run_stats["total_turns"] += 1
+
+    for event in combat_events:
+        target = event.get("target")
+        event_type = event.get("type")
+        amount = int(event.get("amount", 0))
+
+        if target == "bot":
+            if event_type in ("damage", "burn", "recoil") and amount > 0:
+                run_stats["total_damage_dealt"] += amount
+            elif event_type == "shield" and amount < 0:
+                # Sát thương bị khiên Boss Tham Lam hấp thụ vẫn tính là sát thương người chơi gây ra
+                run_stats["total_damage_dealt"] += -amount
+        elif target == "player":
+            if event_type in ("damage", "burn", "recoil") and amount > 0:
+                run_stats["total_damage_taken"] += amount
+            elif event_type == "heal" and amount > 0:
+                run_stats["total_hp_healed"] += amount
+
+    if stage_cleared:
+        cleared_stage = max(1, int(battle.get("stage", 1)))
+        battle["highest_stage_cleared"] = max(
+            int(battle.get("highest_stage_cleared", 0)),
+            cleared_stage,
+        )
+        if boss_defeated:
+            run_stats["bosses_defeated"] += 1
+
+
 def build_battle_response(battle: dict, **extra_fields) -> dict:
     if "heal_amount" not in extra_fields:
         player = battle.get("player") or {}
@@ -244,12 +306,16 @@ def build_battle_response(battle: dict, **extra_fields) -> dict:
             extra_fields["heal_amount"] = calculate_player_heal_amount(
                 int(player.get("max_hp", 0))
             )
+    run_stats = _ensure_run_stats(battle)
     response = {
         **battle,
         **extra_fields,
         "boss_turns_until_skill": calculate_boss_turns_until_skill(battle["bot"]),
+        "highest_stage_cleared": int(battle.get("highest_stage_cleared", 0)),
+        "run_stats": dict(run_stats),
     }
     response.pop("last_accessed_at", None)
+    response.pop("leaderboard_submitted", None)
     if "events" in response:
         # Đòn của Bot vẫn diễn ra khi phòng thủ làm sát thương về 0.
         response["events"] = [
@@ -410,6 +476,20 @@ def _release_battle_lock(battle_id: str, lock: threading.Lock) -> None:
                 BATTLE_LOCKS.pop(battle_id, None)
 
 
+@contextmanager
+def lock_battle_session(battle_id: str):
+    """Khóa độc quyền phiên đấu theo battle_id để đọc/cập nhật an toàn đa luồng."""
+    lock = _acquire_battle_lock(battle_id)
+    try:
+        with _SESSIONS_META_LOCK:
+            battle = BATTLE_SESSIONS.get(battle_id)
+        if battle is not None:
+            _touch_battle_session(battle)
+        yield battle
+    finally:
+        _release_battle_lock(battle_id, lock)
+
+
 def _touch_battle_session(battle: dict) -> None:
     battle["last_accessed_at"] = time.time()
 
@@ -511,6 +591,9 @@ def start_new_battle(
         "stage": 1,
         "difficulty": request.difficulty,
         "last_normal_enemy_id": bot_data.get("enemy_id"),
+        "highest_stage_cleared": 0,
+        "run_stats": _create_initial_run_stats(),
+        "leaderboard_submitted": False,
         "last_accessed_at": time.time(),
     }
 
@@ -1334,6 +1417,12 @@ def _process_player_action_unlocked(battle_id: str, action: str) -> dict:
         battle["turn_count"] = turn_number
         reward = _calculate_win_reward(battle, player)
         battle["reward"] = reward
+        _record_turn_run_stats(
+            battle,
+            combat_events,
+            stage_cleared=True,
+            boss_defeated=bool(bot.get("is_boss") or reward.get("is_boss")),
+        )
         logs.append(f'{bot["name"]} đã bị hạ gục. {player["name"]} chiến thắng!')
         sync_battle_status_effects(battle)
         return build_battle_response(
@@ -1348,6 +1437,7 @@ def _process_player_action_unlocked(battle_id: str, action: str) -> dict:
         battle["status"] = "bot_win"
         battle["turn"] = "player"
         battle["turn_count"] = turn_number
+        _record_turn_run_stats(battle, combat_events)
         logs.append(f'{player["name"]} đã bị hạ gục. {bot["name"]} chiến thắng!')
         sync_battle_status_effects(battle)
         return build_battle_response(battle, **turn_details)
@@ -1371,6 +1461,12 @@ def _process_player_action_unlocked(battle_id: str, action: str) -> dict:
             battle["turn_count"] = turn_number
             reward = _calculate_win_reward(battle, player)
             battle["reward"] = reward
+            _record_turn_run_stats(
+                battle,
+                combat_events,
+                stage_cleared=True,
+                boss_defeated=bool(bot.get("is_boss") or reward.get("is_boss")),
+            )
             logs.append(f'{bot["name"]} đã bị hạ gục. {player["name"]} chiến thắng!')
             sync_battle_status_effects(battle)
             return build_battle_response(
@@ -1396,6 +1492,7 @@ def _process_player_action_unlocked(battle_id: str, action: str) -> dict:
             battle["status"] = "bot_win"
             battle["turn"] = "player"
             battle["turn_count"] = turn_number
+            _record_turn_run_stats(battle, combat_events)
             logs.append(f'{player["name"]} đã bị hạ gục. {bot["name"]} chiến thắng!')
             sync_battle_status_effects(battle)
             return build_battle_response(battle, **turn_details)
@@ -1454,6 +1551,15 @@ def _process_player_action_unlocked(battle_id: str, action: str) -> dict:
 
     battle["turn"] = "player"
     battle["turn_count"] = turn_number
+    stage_cleared = battle["status"] == "player_win"
+    _record_turn_run_stats(
+        battle,
+        combat_events,
+        stage_cleared=stage_cleared,
+        boss_defeated=bool(
+            stage_cleared and (bot.get("is_boss") or (reward and reward.get("is_boss")))
+        ),
+    )
     sync_battle_status_effects(battle)
     if reward is not None:
         turn_details["reward"] = reward
