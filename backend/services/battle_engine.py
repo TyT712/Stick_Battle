@@ -1,4 +1,6 @@
 import random
+import threading
+import time
 import uuid
 import json
 from copy import deepcopy
@@ -31,6 +33,11 @@ from services.relic_engine import (
 )
 # Bộ nhớ tạm lưu trữ trạng thái các trận đấu trên server theo battle_id
 BATTLE_SESSIONS = {}
+BATTLE_LOCKS: dict[str, threading.Lock] = {}
+_SESSIONS_META_LOCK = threading.Lock()
+_BATTLE_LOCK_REFS: dict[str, int] = {}
+SESSION_TTL_SECONDS = 2 * 60 * 60
+MAX_SESSIONS = 1000
 
 CHARACTERS_FILE = Path(__file__).resolve().parent.parent / "data" / "characters.json"
 
@@ -206,6 +213,7 @@ def build_battle_response(battle: dict, **extra_fields) -> dict:
         **extra_fields,
         "boss_turns_until_skill": calculate_boss_turns_until_skill(battle["bot"]),
     }
+    response.pop("last_accessed_at", None)
     if "events" in response:
         response["events"] = [
             event
@@ -341,6 +349,65 @@ def load_character_config(character_type: str) -> dict:
 load_character_config.cache_clear = _load_characters.cache_clear
 
 
+def _acquire_battle_lock(battle_id: str) -> threading.Lock:
+    with _SESSIONS_META_LOCK:
+        lock = BATTLE_LOCKS.get(battle_id)
+        if lock is None:
+            lock = threading.Lock()
+            BATTLE_LOCKS[battle_id] = lock
+        _BATTLE_LOCK_REFS[battle_id] = _BATTLE_LOCK_REFS.get(battle_id, 0) + 1
+    lock.acquire()
+    return lock
+
+
+def _release_battle_lock(battle_id: str, lock: threading.Lock) -> None:
+    lock.release()
+    with _SESSIONS_META_LOCK:
+        refs = _BATTLE_LOCK_REFS.get(battle_id, 1) - 1
+        if refs > 0:
+            _BATTLE_LOCK_REFS[battle_id] = refs
+        else:
+            _BATTLE_LOCK_REFS.pop(battle_id, None)
+            if BATTLE_LOCKS.get(battle_id) is lock:
+                BATTLE_LOCKS.pop(battle_id, None)
+
+
+def _touch_battle_session(battle: dict) -> None:
+    battle["last_accessed_at"] = time.time()
+
+
+def _cleanup_stale_sessions(now: float | None = None) -> None:
+    current_time = time.time() if now is None else now
+    with _SESSIONS_META_LOCK:
+        stale_ids = [
+            battle_id
+            for battle_id, battle in BATTLE_SESSIONS.items()
+            if current_time - float(battle.get("last_accessed_at", 0)) > SESSION_TTL_SECONDS
+        ]
+        for battle_id in stale_ids:
+            if _BATTLE_LOCK_REFS.get(battle_id, 0) == 0:
+                BATTLE_SESSIONS.pop(battle_id, None)
+                BATTLE_LOCKS.pop(battle_id, None)
+
+        overflow_count = len(BATTLE_SESSIONS) - MAX_SESSIONS
+        if overflow_count > 0:
+            removable_ids = [
+                battle_id
+                for battle_id in BATTLE_SESSIONS
+                if _BATTLE_LOCK_REFS.get(battle_id, 0) == 0
+            ]
+            oldest_ids = sorted(
+                removable_ids,
+                key=lambda battle_id: float(
+                    BATTLE_SESSIONS[battle_id].get("last_accessed_at", 0)
+                ),
+            )[:overflow_count]
+            for battle_id in oldest_ids:
+                if _BATTLE_LOCK_REFS.get(battle_id, 0) == 0:
+                    BATTLE_SESSIONS.pop(battle_id, None)
+                    BATTLE_LOCKS.pop(battle_id, None)
+
+
 def create_enemy_for_stage(
     stage: int,
     difficulty: Difficulty = "normal",
@@ -406,9 +473,12 @@ def start_new_battle(
         "stage": 1,
         "difficulty": request.difficulty,
         "last_normal_enemy_id": bot_data.get("enemy_id"),
+        "last_accessed_at": time.time(),
     }
 
-    BATTLE_SESSIONS[battle_id] = battle_state
+    with _SESSIONS_META_LOCK:
+        BATTLE_SESSIONS[battle_id] = battle_state
+    _cleanup_stale_sessions()
     # Trả về CHÍNH đối tượng đang lưu trong BATTLE_SESSIONS (không phải bản sao),
     # để sửa status/stage/reward trên kết quả trả về cũng sửa luôn phiên đấu.
     # Khi cần trả JSON cho client thì tầng router gọi build_battle_response().
@@ -1165,11 +1235,12 @@ PLAYER_ACTION_HANDLERS = {
 }
 
 
-def process_player_action(battle_id: str, action: str) -> dict:
+def _process_player_action_unlocked(battle_id: str, action: str) -> dict:
     """Xử lý 1 lượt: Người chơi hành động -> kiểm tra thắng/thua -> Máy đánh trả -> kiểm tra thắng/thua."""
     battle = BATTLE_SESSIONS.get(battle_id)
     if battle is None:
         raise BattleError("Không tìm thấy trận đấu.", 404)
+    _touch_battle_session(battle)
     if battle["status"] != "ongoing":
         raise BattleError("Trận đấu đã kết thúc.", 400)
 
@@ -1351,7 +1422,21 @@ def process_player_action(battle_id: str, action: str) -> dict:
     )
 
 
-def upgrade_battle_and_advance(
+def process_player_action(battle_id: str, action: str) -> dict:
+    lock = _acquire_battle_lock(battle_id)
+    try:
+        with _SESSIONS_META_LOCK:
+            battle = BATTLE_SESSIONS.get(battle_id)
+        if battle is None:
+            raise BattleError("Không tìm thấy trận đấu.", 404)
+        _touch_battle_session(battle)
+        _cleanup_stale_sessions()
+        return _process_player_action_unlocked(battle_id, action)
+    finally:
+        _release_battle_lock(battle_id, lock)
+
+
+def _upgrade_battle_and_advance_unlocked(
     battle_id: str,
     hp_points: int = 0,
     atk_points: int = 0,
@@ -1364,6 +1449,7 @@ def upgrade_battle_and_advance(
     battle = BATTLE_SESSIONS.get(battle_id)
     if battle is None:
         raise BattleError("Không tìm thấy trận đấu.", 404)
+    _touch_battle_session(battle)
     if battle.get("status") != "player_win":
         raise BattleError("Chỉ có thể nâng cấp sau khi chiến thắng màn hiện tại.", 400)
 
@@ -1482,3 +1568,33 @@ def upgrade_battle_and_advance(
     logs.append(f'Bước sang Màn {next_stage}! Đối thủ mới: {next_enemy["name"]}.')
 
     return build_battle_response(battle, logs=logs)
+
+
+def upgrade_battle_and_advance(
+    battle_id: str,
+    hp_points: int = 0,
+    atk_points: int = 0,
+    def_points: int = 0,
+    mp_points: int = 0,
+    upgrade_skill: bool = False,
+    selected_relic_id: Optional[str] = None,
+) -> dict:
+    lock = _acquire_battle_lock(battle_id)
+    try:
+        with _SESSIONS_META_LOCK:
+            battle = BATTLE_SESSIONS.get(battle_id)
+        if battle is None:
+            raise BattleError("Không tìm thấy trận đấu.", 404)
+        _touch_battle_session(battle)
+        _cleanup_stale_sessions()
+        return _upgrade_battle_and_advance_unlocked(
+            battle_id=battle_id,
+            hp_points=hp_points,
+            atk_points=atk_points,
+            def_points=def_points,
+            mp_points=mp_points,
+            upgrade_skill=upgrade_skill,
+            selected_relic_id=selected_relic_id,
+        )
+    finally:
+        _release_battle_lock(battle_id, lock)

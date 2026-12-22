@@ -1,10 +1,12 @@
 import pytest
+from concurrent.futures import ThreadPoolExecutor
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from models.battle_models import CombatEvent, StartBattleRequest
 from pydantic import ValidationError
 from routers.battle import router as battle_router
+from services import battle_engine
 from services.battle_engine import (
     BATTLE_SESSIONS,
     BattleError,
@@ -120,3 +122,95 @@ def test_start_endpoint_response_still_has_boss_turn_forecast_field():
     assert "boss_turns_until_skill" in data
     assert data["boss_turns_until_skill"] is None
     assert data["battle_id"] in BATTLE_SESSIONS
+
+
+def test_concurrent_upgrade_requests_apply_one_upgrade():
+    battle = start_new_battle(StartBattleRequest())
+    battle_id = battle["battle_id"]
+    battle["status"] = "player_win"
+    battle["reward"] = {
+        "potential_points": 3,
+        "skill_points": 0,
+        "is_boss": False,
+    }
+    battle["stage"] = 1
+    max_hp_before = battle["player"]["max_hp"]
+
+    def run_upgrade():
+        return upgrade_battle_and_advance(
+            battle_id,
+            hp_points=1,
+        )
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        futures = [executor.submit(run_upgrade) for _ in range(2)]
+        results = []
+        errors = []
+        for future in futures:
+            try:
+                results.append(future.result())
+            except BattleError as error:
+                errors.append(error)
+
+    session = BATTLE_SESSIONS[battle_id]
+    assert len(results) == 1
+    assert len(errors) == 1
+    assert session["stage"] == 2
+    assert session["player"]["max_hp"] == max_hp_before + 15
+
+
+def test_concurrent_action_requests_do_not_change_session_twice():
+    battle = start_new_battle(StartBattleRequest())
+    battle_id = battle["battle_id"]
+    battle["bot"]["hp"] = 1
+    battle["status"] = "ongoing"
+    max_hp_before = battle["player"]["max_hp"]
+
+    def run_action():
+        return process_player_action(battle_id, "attack")
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        futures = [executor.submit(run_action) for _ in range(2)]
+        outcomes = []
+        errors = []
+        for future in futures:
+            try:
+                outcomes.append(future.result())
+            except BattleError as error:
+                errors.append(error)
+
+    session = BATTLE_SESSIONS[battle_id]
+    assert len(outcomes) == 1
+    assert len(errors) == 1
+    assert session["status"] == "player_win"
+    assert session["player"]["max_hp"] == max_hp_before
+
+
+def test_cleanup_removes_ttl_expired_sessions_only():
+    now = 10_000.0
+    expired = {"last_accessed_at": now - battle_engine.SESSION_TTL_SECONDS - 1}
+    live = {"last_accessed_at": now - battle_engine.SESSION_TTL_SECONDS + 1}
+    battle_engine.BATTLE_SESSIONS["expired"] = expired
+    battle_engine.BATTLE_SESSIONS["live"] = live
+
+    battle_engine._cleanup_stale_sessions(now=now)
+
+    assert "expired" not in battle_engine.BATTLE_SESSIONS
+    assert "live" in battle_engine.BATTLE_SESSIONS
+
+
+def test_cleanup_keeps_lru_limit_1000_and_in_use_session():
+    battle_engine.BATTLE_SESSIONS.clear()
+    for index in range(1001):
+        battle_engine.BATTLE_SESSIONS[f"session-{index}"] = {
+            "last_accessed_at": float(index),
+        }
+
+    in_use_id = "session-1000"
+    lock = battle_engine._acquire_battle_lock(in_use_id)
+    try:
+        battle_engine._cleanup_stale_sessions(now=2000.0)
+        assert len(battle_engine.BATTLE_SESSIONS) == 1000
+        assert in_use_id in battle_engine.BATTLE_SESSIONS
+    finally:
+        battle_engine._release_battle_lock(in_use_id, lock)
