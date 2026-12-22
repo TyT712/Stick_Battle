@@ -1080,6 +1080,19 @@ body {
     gap: 12px;
 }
 
+.heal-status {
+    grid-column: 1 / -1;
+    margin: -4px 0 0;
+    color: #ffd166;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-align: center;
+}
+
+.heal-status[hidden] {
+    display: none;
+}
+
 .btn {
     padding: 10px 10px;
     border: none;

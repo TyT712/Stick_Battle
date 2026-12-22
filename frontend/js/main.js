@@ -127,6 +127,7 @@ const elements = {
     btnSkill: document.getElementById("btn-skill"),
     btnDefend: document.getElementById("btn-defend"),
     btnHeal: document.getElementById("btn-heal"),
+    healStatus: document.getElementById("heal-status"),
 
     // Popup nâng cấp giữa màn (SB-13)
     upgradeDialog: document.getElementById("upgrade-dialog"),
@@ -248,19 +249,46 @@ function updateActionButtons(state) {
 
     if (isRequestPending || !state || state.status !== "ongoing") {
         setAllActionButtonsDisabled(true);
+        if (elements.healStatus) {
+            elements.healStatus.textContent = "";
+            elements.healStatus.hidden = true;
+        }
         return;
     }
 
     const playerMp = state.player?.mp ?? 0;
     const skillMpCost = getSkillMpCost(state);
     const potions = getPotionCount(state);
+    const playerHp = Number(state.player?.hp);
+    const maxHp = Number(state.player?.max_hp);
+    const isHpFull = Number.isFinite(playerHp) && Number.isFinite(maxHp)
+        && maxHp > 0 && playerHp >= maxHp;
+    const healDisabledReason = isHpFull
+        ? "HP đã đầy"
+        : potions <= 0
+            ? "Hết bình máu"
+            : "";
 
     if (elements.btnAttack) elements.btnAttack.disabled = false;
     if (elements.btnDefend) elements.btnDefend.disabled = false;
     if (elements.btnSkill) elements.btnSkill.disabled = playerMp < skillMpCost;
     if (elements.btnHeal) {
-        elements.btnHeal.disabled = potions <= 0;
+        elements.btnHeal.disabled = Boolean(healDisabledReason);
+        if (healDisabledReason) {
+            elements.btnHeal.title = healDisabledReason;
+        } else {
+            elements.btnHeal.removeAttribute("title");
+        }
         const healAmount = Number(state?.heal_amount);
+        const healActionLabel = state?.heal_amount != null && healAmount > 0
+            ? `Hồi máu +${healAmount} HP`
+            : "Hồi máu";
+        elements.btnHeal.setAttribute(
+            "aria-label",
+            healDisabledReason
+                ? `${healActionLabel} — ${healDisabledReason}`
+                : healActionLabel
+        );
         if (state?.heal_amount != null && healAmount > 0) {
             let healAmountLabel = elements.btnHeal.querySelector(".heal-amount-label");
             if (!healAmountLabel) {
@@ -270,8 +298,11 @@ function updateActionButtons(state) {
                 elements.btnHeal.append(healAmountLabel);
             }
             healAmountLabel.textContent = `(+${healAmount} HP)`;
-            elements.btnHeal.setAttribute("aria-label", `Hồi máu +${healAmount} HP`);
         }
+    }
+    if (elements.healStatus) {
+        elements.healStatus.textContent = healDisabledReason;
+        elements.healStatus.hidden = !healDisabledReason;
     }
 }
 
