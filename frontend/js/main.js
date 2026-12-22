@@ -20,7 +20,10 @@ import {
     bindLeaderboardModalEvents,
     renderRunSummary,
 } from "./leaderboard_ui.js";
-import { playCombatEffect as playCombatVisual, showFloatingText } from "./combat_fx.js";
+import {
+    playCombatEffect as playCombatVisual,
+    showFloatingText as renderFloatingText,
+} from "./combat_fx.js";
 import { renderBattleStatusEffects } from "./status_ui.js";
 import { getPlayerAvatarSvg } from "./player_avatars.js";
 import {
@@ -316,8 +319,14 @@ function waitForCombatBeat(milliseconds) {
 
 // Mỗi lần chạy hiệu ứng rung khi trúng đòn ("hit-shake") thì phát luôn tiếng trúng đòn (SB-67 [FE-5])
 function playCombatEffect(target, ...effects) {
+    if (!target) return;
     if (effects.includes("hit-shake")) playSound("hit");
     playCombatVisual(target, ...effects);
+}
+
+function showFloatingText(target, ...args) {
+    if (!target) return;
+    renderFloatingText(target, ...args);
 }
 
 async function playTurnEffects(action, previousState, nextState) {
@@ -1290,14 +1299,43 @@ function bindBattleStartControls(controls) {
 }
 
 function bindCharacterSelectEvents() {
-    const cards = document.querySelectorAll(".character-card");
-    for (const card of cards) {
-        card.addEventListener("click", () => {
-            for (const item of cards) {
-                item.classList.remove("active");
+    const cards = Array.from(document.querySelectorAll(".character-card"));
+    const selectCard = (card) => {
+        for (const item of cards) {
+            const isSelected = item === card;
+            item.classList.toggle("active", isSelected);
+            item.setAttribute("aria-checked", String(isSelected));
+            item.tabIndex = isSelected ? 0 : -1;
+        }
+        selectedCharacterId = card.dataset.class || "warrior";
+    };
+
+    for (const [index, card] of cards.entries()) {
+        card.addEventListener("click", () => selectCard(card));
+        card.addEventListener("keydown", (event) => {
+            if (event.key === " " || event.key === "Enter") {
+                event.preventDefault();
+                selectCard(card);
+                return;
             }
-            card.classList.add("active");
-            selectedCharacterId = card.dataset.class || "warrior";
+
+            let nextIndex;
+            if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+                nextIndex = (index + 1) % cards.length;
+            } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+                nextIndex = (index - 1 + cards.length) % cards.length;
+            } else if (event.key === "Home") {
+                nextIndex = 0;
+            } else if (event.key === "End") {
+                nextIndex = cards.length - 1;
+            } else {
+                return;
+            }
+
+            event.preventDefault();
+            const nextCard = cards[nextIndex];
+            nextCard.focus();
+            selectCard(nextCard);
         });
     }
 
