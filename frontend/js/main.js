@@ -966,10 +966,25 @@ function showResultPopup(status, state = currentBattleState) {
     }
 }
 
+function setLeaderboardNavigationDisabled(disabled) {
+    const lockReplay = disabled || Boolean(pendingBattleStart);
+    if (elements.btnReplay) {
+        elements.btnReplay.disabled = lockReplay;
+    }
+    if (elements.btnBackSelect) {
+        elements.btnBackSelect.disabled = disabled;
+    }
+    const retryReplayButton = elements.replayError?.querySelector("[data-retry-start]");
+    if (retryReplayButton) {
+        retryReplayButton.disabled = lockReplay;
+    }
+}
+
 function resetLeaderboardSaveForm(playerName = "") {
     leaderboardRunToken += 1;
     isLeaderboardSubmitting = false;
     hasSavedLeaderboardEntry = false;
+    setLeaderboardNavigationDisabled(false);
     if (elements.leaderboardPlayerName) {
         elements.leaderboardPlayerName.value = playerName.slice(0, 20);
         elements.leaderboardPlayerName.disabled = false;
@@ -986,7 +1001,7 @@ function resetLeaderboardSaveForm(playerName = "") {
 
 async function handleSaveLeaderboard(event) {
     event.preventDefault();
-    if (isLeaderboardSubmitting || hasSavedLeaderboardEntry) return;
+    if (isLeaderboardSubmitting || hasSavedLeaderboardEntry || pendingBattleStart) return;
 
     const playerName = elements.leaderboardPlayerName?.value.trim() || "";
     if (!playerName) {
@@ -1009,6 +1024,7 @@ async function handleSaveLeaderboard(event) {
 
     const runToken = leaderboardRunToken;
     isLeaderboardSubmitting = true;
+    setLeaderboardNavigationDisabled(true);
     if (elements.btnSaveRecord) {
         elements.btnSaveRecord.disabled = true;
         elements.btnSaveRecord.textContent = "Đang lưu...";
@@ -1094,6 +1110,7 @@ async function handleSaveLeaderboard(event) {
     } finally {
         if (runToken === leaderboardRunToken) {
             isLeaderboardSubmitting = false;
+            setLeaderboardNavigationDisabled(false);
         }
     }
 }
@@ -1120,7 +1137,7 @@ function resetBattleStartControls() {
 }
 
 async function initBattle({ button, status, errorBanner }) {
-    if (pendingBattleStart || isRequestPending) return;
+    if (pendingBattleStart || isRequestPending || isLeaderboardSubmitting) return;
 
     const controller = new AbortController();
     pendingBattleStart = controller;
@@ -1141,7 +1158,7 @@ async function initBattle({ button, status, errorBanner }) {
     } finally {
         if (pendingBattleStart === controller) {
             pendingBattleStart = null;
-            if (button) button.disabled = false;
+            if (button) button.disabled = isLeaderboardSubmitting;
             if (status) status.textContent = "";
         }
     }
@@ -1251,7 +1268,7 @@ async function handleAction(action) {
 }
 
 function returnToCharacterSelect() {
-    if (isRequestPending && !pendingBattleUpgrade) return;
+    if ((isRequestPending && !pendingBattleUpgrade) || isLeaderboardSubmitting) return;
 
     if (pendingBattleUpgrade) {
         pendingBattleUpgrade.abort();
@@ -1282,7 +1299,13 @@ function returnToCharacterSelect() {
 }
 
 function requestBattleExit() {
-    if ((isRequestPending && !pendingBattleUpgrade) || !elements.exitBattleDialog) return;
+    if (
+        (isRequestPending && !pendingBattleUpgrade) ||
+        isLeaderboardSubmitting ||
+        !elements.exitBattleDialog
+    ) {
+        return;
+    }
 
     elements.exitBattleDialog.returnValue = "";
     elements.exitBattleDialog.showModal();

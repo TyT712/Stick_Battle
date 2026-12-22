@@ -12,22 +12,49 @@ function formatCount(value) {
 
 let leaderboardRequestToken = 0;
 
-function setLeaderboardState(state, message = "") {
+function setLeaderboardState(state, message = "", { showClearFilters = false } = {}) {
     const loading = document.getElementById("leaderboard-loading");
+    const emptyState = document.getElementById("leaderboard-empty-state");
     const empty = document.getElementById("leaderboard-empty");
+    const clearFiltersButton = document.getElementById("btn-clear-leaderboard-filters");
+    const errorState = document.getElementById("leaderboard-error-state");
     const error = document.getElementById("leaderboard-error");
     const tableWrap = document.getElementById("leaderboard-table-wrap");
 
     if (loading) loading.hidden = state !== "loading";
-    if (empty) {
-        empty.hidden = state !== "empty";
-        if (message) empty.textContent = message;
+
+    const isEmpty = state === "empty";
+    if (emptyState) {
+        emptyState.hidden = !isEmpty;
+    } else if (empty) {
+        empty.hidden = !isEmpty;
     }
-    if (error) {
-        error.hidden = state !== "error";
-        if (message) error.textContent = message;
+    if (isEmpty && empty && message) {
+        empty.textContent = message;
     }
+    if (clearFiltersButton) {
+        clearFiltersButton.hidden = !(isEmpty && showClearFilters);
+    }
+
+    const isError = state === "error";
+    if (errorState) {
+        errorState.hidden = !isError;
+    } else if (error) {
+        error.hidden = !isError;
+    }
+    if (isError && error && message) {
+        error.textContent = message;
+    }
+
     if (tableWrap) tableWrap.hidden = state !== "table";
+}
+
+function clearLeaderboardFilters() {
+    const difficultySelect = document.getElementById("leaderboard-filter-difficulty");
+    const characterSelect = document.getElementById("leaderboard-filter-character");
+    if (difficultySelect) difficultySelect.value = "";
+    if (characterSelect) characterSelect.value = "";
+    loadLeaderboard();
 }
 
 function getLeaderboardFilters() {
@@ -91,6 +118,7 @@ export async function loadLeaderboard() {
                 hasFilter
                     ? "Không có bản ghi nào phù hợp với bộ lọc."
                     : "Chưa có dữ liệu bảng xếp hạng.",
+                { showClearFilters: hasFilter },
             );
             return;
         }
@@ -120,6 +148,8 @@ export function bindLeaderboardModalEvents() {
     const closeButton = document.getElementById("btn-close-leaderboard");
     const difficultyFilter = document.getElementById("leaderboard-filter-difficulty");
     const characterFilter = document.getElementById("leaderboard-filter-character");
+    const retryButton = document.getElementById("btn-retry-leaderboard");
+    const clearFiltersButton = document.getElementById("btn-clear-leaderboard-filters");
     const openButtons = [
         document.getElementById("btn-open-leaderboard-select"),
         document.getElementById("btn-open-leaderboard-result"),
@@ -138,6 +168,8 @@ export function bindLeaderboardModalEvents() {
 
     difficultyFilter?.addEventListener("change", loadLeaderboard);
     characterFilter?.addEventListener("change", loadLeaderboard);
+    retryButton?.addEventListener("click", loadLeaderboard);
+    clearFiltersButton?.addEventListener("click", clearLeaderboardFilters);
 
     closeButton?.addEventListener("click", () => {
         if (dialog.open) {
