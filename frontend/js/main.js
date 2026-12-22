@@ -491,7 +491,8 @@ function renderBossSkillWarning(state) {
         elements.bossSkillWarningName.textContent = skillName || "CHIÊU CUỐI";
     }
 
-    const shouldShow = getBossSkillTurnsUntil(state) === 1;
+    const turns = getBossSkillTurnsUntil(state);
+    const shouldShow = state?.status === "ongoing" && state?.bot?.is_boss && turns === 1;
     warning.hidden = !shouldShow;
     warning.classList.toggle("is-active", shouldShow);
     warning.setAttribute("aria-hidden", String(!shouldShow));
