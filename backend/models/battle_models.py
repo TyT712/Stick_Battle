@@ -71,9 +71,9 @@ class BattleStateResponse(BaseModel):
 
 class CombatEvent(BaseModel):
     phase: Literal["player", "bot", "end_turn"]
-    target: str
+    target: Literal["player", "bot"]
     type: Literal["damage", "heal", "mp", "shield", "recoil", "burn", "defend"]
-    amount: float
+    amount: int
     is_crit: bool = False
 
 

@@ -2,7 +2,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from models.battle_models import StartBattleRequest
+from models.battle_models import CombatEvent, StartBattleRequest
+from pydantic import ValidationError
 from routers.battle import router as battle_router
 from services.battle_engine import (
     BATTLE_SESSIONS,
@@ -30,6 +31,25 @@ def test_start_new_battle_returns_the_stored_session():
     battle = start_new_battle(StartBattleRequest())
 
     assert battle is BATTLE_SESSIONS[battle["battle_id"]]
+
+
+def test_combat_event_schema_limits_targets_and_amount_type():
+    event = CombatEvent(
+        phase="bot",
+        target="bot",
+        type="shield",
+        amount=-15,
+        is_crit=False,
+    )
+    assert event.amount == -15
+
+    with pytest.raises(ValidationError):
+        CombatEvent(
+            phase="bot",
+            target="arena",
+            type="shield",
+            amount=-15,
+        )
 
 
 def test_character_config_returns_a_deep_copy_and_cache_can_be_cleared():

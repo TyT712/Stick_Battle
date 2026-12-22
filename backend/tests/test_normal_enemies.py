@@ -367,6 +367,13 @@ def test_vampire_bat_lifesteal_triggers_in_battle_engine(
     assert bot_result["normal_passive"]["hp_healed"] == expected_heal
     assert bat["hp"] == 50 + expected_heal
     assert f"hồi {expected_heal} HP" in bot_result["message"]
+    assert any(
+        event["phase"] == "bot"
+        and event["target"] == "bot"
+        and event["type"] == "heal"
+        and event["amount"] == expected_heal
+        for event in bot_result["events"]
+    )
 
 
 def test_shadow_assassin_crit_passive_threshold_15_percent():
