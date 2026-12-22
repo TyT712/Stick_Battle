@@ -1273,6 +1273,19 @@ PLAYER_ACTION_HANDLERS = {
 }
 
 
+def _capture_combat_hud(battle: dict) -> dict:
+    snapshot = {}
+    for side in ("player", "bot"):
+        fighter = battle[side]
+        snapshot[side] = {
+            "hp": fighter["hp"],
+            "mp": fighter.get("mp", 0),
+            "potions": fighter.get("potions", 0),
+            "status_effects": normalize_status_effects(fighter.copy()),
+        }
+    return snapshot
+
+
 def _process_player_action_unlocked(battle_id: str, action: str) -> dict:
     """Xử lý 1 lượt: Người chơi hành động -> kiểm tra thắng/thua -> Máy đánh trả -> kiểm tra thắng/thua."""
     battle = BATTLE_SESSIONS.get(battle_id)
@@ -1310,6 +1323,8 @@ def _process_player_action_unlocked(battle_id: str, action: str) -> dict:
 
     logs = [entry["message"] for entry in turn_state["logs"]]
     combat_events = list(turn_state.get("events", []))
+    hud_phases = {"player": _capture_combat_hud(battle)}
+    turn_details = {"logs": logs, "events": combat_events, "hud_phases": hud_phases}
 
     # 2. Nếu Máy bị hạ gục thì kết thúc luôn, Máy không được đánh trả
     if bot["hp"] <= 0:
@@ -1323,9 +1338,8 @@ def _process_player_action_unlocked(battle_id: str, action: str) -> dict:
         sync_battle_status_effects(battle)
         return build_battle_response(
             battle,
-            logs=logs,
             reward=reward,
-            events=combat_events,
+            **turn_details,
         )
 
     # 2.2. Nếu Người chơi gục ngã do sát thương dội ngược (ví dụ Ấn Ký Phản Bội)
@@ -1336,11 +1350,7 @@ def _process_player_action_unlocked(battle_id: str, action: str) -> dict:
         battle["turn_count"] = turn_number
         logs.append(f'{player["name"]} đã bị hạ gục. {bot["name"]} chiến thắng!')
         sync_battle_status_effects(battle)
-        return build_battle_response(
-            battle,
-            logs=logs,
-            events=combat_events,
-        )
+        return build_battle_response(battle, **turn_details)
 
     # 2.5. Xử lý sát thương thiêu đốt (nếu Máy đang bị dính hiệu ứng từ Pháp sư)
     burn_result = apply_burn_effect(bot)
@@ -1365,9 +1375,8 @@ def _process_player_action_unlocked(battle_id: str, action: str) -> dict:
             sync_battle_status_effects(battle)
             return build_battle_response(
                 battle,
-                logs=logs,
                 reward=reward,
-                events=combat_events,
+                **turn_details,
             )
 
     # 2.6. Xử lý sát thương thiêu đốt trên Người chơi (ví dụ nội tại Quỷ Lửa Nhỏ)
@@ -1389,11 +1398,10 @@ def _process_player_action_unlocked(battle_id: str, action: str) -> dict:
             battle["turn_count"] = turn_number
             logs.append(f'{player["name"]} đã bị hạ gục. {bot["name"]} chiến thắng!')
             sync_battle_status_effects(battle)
-            return build_battle_response(
-                battle,
-                logs=logs,
-                events=combat_events,
-            )
+            return build_battle_response(battle, **turn_details)
+
+    if burn_result is not None or player_burn_result is not None:
+        hud_phases["before_bot"] = _capture_combat_hud(battle)
 
     # 3. Lượt Máy: áp dụng giảm 50% sát thương nếu người chơi đang phòng thủ
     damage_multiplier = (
@@ -1405,6 +1413,7 @@ def _process_player_action_unlocked(battle_id: str, action: str) -> dict:
     combat_events.extend(bot_result.get("events", []))
     player["is_defending"] = False
     logs.append(bot_result["message"])
+    hud_phases["bot"] = _capture_combat_hud(battle)
 
     reward = None
     if player["hp"] <= 0:
@@ -1447,17 +1456,8 @@ def _process_player_action_unlocked(battle_id: str, action: str) -> dict:
     battle["turn_count"] = turn_number
     sync_battle_status_effects(battle)
     if reward is not None:
-        return build_battle_response(
-            battle,
-            logs=logs,
-            reward=reward,
-            events=combat_events,
-        )
-    return build_battle_response(
-        battle,
-        logs=logs,
-        events=combat_events,
-    )
+        turn_details["reward"] = reward
+    return build_battle_response(battle, **turn_details)
 
 
 def process_player_action(battle_id: str, action: str) -> dict:

@@ -240,6 +240,14 @@ def test_mage_skill_level_scaling_and_two_turn_burn(monkeypatch):
     turn1 = battle_engine.process_player_action(battle["battle_id"], "skill")
     assert turn1["bot"]["hp"] == 200 - 48 - 20
     assert turn1["bot"]["burn_turns"] == 1
+    after_hit = turn1["hud_phases"]["player"]["bot"]
+    after_burn = turn1["hud_phases"]["before_bot"]["bot"]
+    assert after_hit["hp"] == 200 - 48
+    assert after_burn["hp"] == 200 - 48 - 20
+    assert any(
+        effect["id"] == "burn" and effect["remaining_turns"] == 2
+        for effect in after_hit["status_effects"]
+    )
     assert any("thiêu đốt" in line.lower() for line in turn1["logs"])
     assert not any(
         event["phase"] == "player"
