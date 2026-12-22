@@ -926,6 +926,11 @@ body {
 
 .stickman-avatar.is-boss-avatar {
     filter: drop-shadow(0 0 20px rgba(255, 0, 68, 0.85));
+}
+
+/* BUG-M12: phóng to Boss ở SVG con, vì hit-shake / attack-lunge animate transform của wrapper
+ * và sẽ ghi đè scale nếu đặt trực tiếp trên .stickman-avatar. */
+.stickman-avatar.is-boss-avatar > svg {
     transform: scale(1.06);
 }
 

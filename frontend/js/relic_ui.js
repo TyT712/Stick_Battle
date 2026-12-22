@@ -14,6 +14,39 @@ let selectedRelicId = null;
 let relicChoicesById = new Map();
 let hasBoundChoiceEvents = false;
 
+// BUG-M12: .battle-arena có overflow: hidden nên tooltip ở mép bị cắt.
+// Đo tooltip so với khung chứa rồi dịch ngang vừa đủ để nằm trọn bên trong.
+const TOOLTIP_EDGE_GAP = 6;
+
+function fitOwnedRelicTooltip(event) {
+    const item = event.target instanceof Element
+        ? event.target.closest(".owned-relic-item")
+        : null;
+    const tooltip = item?.querySelector(".owned-relic-tooltip");
+    if (!tooltip) return;
+
+    const container = item.closest(".battle-arena") ?? document.documentElement;
+    tooltip.style.setProperty("--tooltip-shift", "0px");
+
+    const box = tooltip.getBoundingClientRect();
+    const bounds = container.getBoundingClientRect();
+    const minLeft = bounds.left + TOOLTIP_EDGE_GAP;
+    const maxRight = bounds.right - TOOLTIP_EDGE_GAP;
+
+    let shift = 0;
+    if (box.left < minLeft) {
+        shift = minLeft - box.left;
+    } else if (box.right > maxRight) {
+        shift = maxRight - box.right;
+    }
+    tooltip.style.setProperty("--tooltip-shift", `${Math.round(shift)}px`);
+}
+
+if (ownedRelicList) {
+    ownedRelicList.addEventListener("mouseover", fitOwnedRelicTooltip);
+    ownedRelicList.addEventListener("focusin", fitOwnedRelicTooltip);
+}
+
 function createCardElement(relic, index) {
     const card = document.createElement("article");
     card.className = "relic-card";

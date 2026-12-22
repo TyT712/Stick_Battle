@@ -145,13 +145,8 @@
     border-color: color-mix(in srgb, var(--enemy-theme-color) 42%, rgba(255, 255, 255, 0.14));
 }
 
-.bot-box.has-enemy-theme .arena-bot-hp-fill,
-.bot-box[data-enemy-variant] .arena-bot-hp-fill {
-    background: linear-gradient(90deg,
-            color-mix(in srgb, var(--enemy-theme-color) 74%, #0f172a),
-            var(--enemy-theme-color));
-    box-shadow: 0 0 12px var(--enemy-theme-glow);
-}
+/* BUG-M12: thanh HP địch luôn giữ màu đỏ (định nghĩa ở .arena-bot-hp-fill trong style.css),
+ * không đổi theo theme quái để không bị nhầm với thanh MP xanh dương/tím. */
 
 /* Phát sáng quanh tạo hình SVG quái thường (không ghi đè .is-boss-avatar) */
 .bot-box.has-enemy-theme .monster-avatar:not(.is-boss-avatar),
