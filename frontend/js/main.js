@@ -119,6 +119,7 @@ const elements = {
     arenaBotDef: document.getElementById("arena-bot-def"),
     arenaBotPotions: document.getElementById("arena-bot-potions"),
     botAvatarWrap: document.getElementById("bot-avatar-wrap"),
+    bossSkillWarningName: document.getElementById("boss-skill-warning-name"),
 
     // Nút điều khiển chiến đấu
     skillBtnLabel: document.getElementById("skill-btn-label"),
@@ -444,6 +445,11 @@ function getBossSkillTurnsUntil(state) {
 function renderBossSkillWarning(state) {
     const warning = elements.bossSkillWarning;
     if (!warning) return;
+
+    const skillName = state?.bot?.signature_skill?.name;
+    if (elements.bossSkillWarningName) {
+        elements.bossSkillWarningName.textContent = skillName || "CHIÊU CUỐI";
+    }
 
     const shouldShow = getBossSkillTurnsUntil(state) === 1;
     warning.hidden = !shouldShow;
