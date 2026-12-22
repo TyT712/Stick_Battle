@@ -77,7 +77,7 @@ def test_generate_enemy_applies_boss_sin_metadata_and_multipliers():
     assert boss_stage_3["hp"] == round(108 * 1.45)
     assert boss_stage_3["atk"] == round(16 * 1.25)
     assert boss_stage_3["def_"] == round(4 * 1.15)
-    assert boss_stage_3["potions"] == 2
+    assert boss_stage_3["potions"] == 1
     assert boss_stage_3["skill_mp_cost"] == 30
 
 
@@ -90,9 +90,12 @@ def test_cycle_2_keeps_exponential_scaling_for_same_sin():
     assert valkov_cycle_2["cycle"] == 2
     assert "(Vòng 2)" in valkov_cycle_2["name"]
 
-    expected_base_hp_24 = round(75 * (1.20 ** 23))
-    expected_base_atk_24 = round(12 * (1.16 ** 23))
-    expected_base_def_24 = round(3 * (1.15 ** 23))
+    stage_9_hp = round(75 * (1.20 ** 8))
+    stage_9_atk = round(12 * (1.16 ** 8))
+    stage_9_def = round(3 * (1.15 ** 8))
+    expected_base_hp_24 = round(stage_9_hp * (1.10 ** 15))
+    expected_base_atk_24 = round(stage_9_atk * (1.08 ** 15))
+    expected_base_def_24 = round(stage_9_def * (1.08 ** 15))
 
     assert valkov_cycle_2["hp"] == round(expected_base_hp_24 * 1.45)
     assert valkov_cycle_2["atk"] == round(expected_base_atk_24 * 1.25)

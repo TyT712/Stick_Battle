@@ -51,7 +51,7 @@ def test_generate_enemy_applies_difficulty_to_boss_stats(difficulty, multiplier)
         (4, round(75 * (1.20 ** 3)), round(12 * (1.16 ** 3)), round(3 * (1.15 ** 3)), 70, 1),
         (5, round(75 * (1.20 ** 4)), round(12 * (1.16 ** 4)), round(3 * (1.15 ** 4)), 80, 1),
         (7, round(75 * (1.20 ** 6)), round(12 * (1.16 ** 6)), round(3 * (1.15 ** 6)), 100, 2),
-        (10, round(75 * (1.20 ** 9)), round(12 * (1.16 ** 9)), round(3 * (1.15 ** 9)), 130, 2),
+        (10, round(round(75 * (1.20 ** 8)) * (1.10 ** 1)), round(round(12 * (1.16 ** 8)) * (1.08 ** 1)), round(round(3 * (1.15 ** 8)) * (1.08 ** 1)), 130, 2),
     ],
 )
 def test_generate_enemy_normal_stages(
@@ -92,9 +92,9 @@ def test_generate_enemy_invalid_difficulty_raises():
 @pytest.mark.parametrize(
     "stage, expected_sin_id, expected_name, expected_hp, expected_atk, expected_def, expected_mp, expected_potions",
     [
-        (3, "pride", "Valkov - Đại Tội Kiêu Ngạo", 157, 20, 5, 60, 2),
-        (6, "wrath", "Malakor - Đại Tội Phẫn Nộ", 252, 36, 6, 90, 3),
-        (9, "greed", "Avalon - Đại Tội Tham Lam", 467, 45, 11, 120, 4),
+        (3, "pride", "Valkov - Đại Tội Kiêu Ngạo", 157, 20, 5, 60, 1),
+        (6, "wrath", "Malakor - Đại Tội Phẫn Nộ", 252, 36, 6, 90, 1),
+        (9, "greed", "Avalon - Đại Tội Tham Lam", 467, 45, 11, 120, 1),
     ],
 )
 def test_generate_enemy_boss_stages(

@@ -39,7 +39,10 @@ ATK_PER_POTENTIAL_POINT = 3
 DEF_PER_POTENTIAL_POINT = 2
 MP_PER_POTENTIAL_POINT = 10
 DEFAULT_PLAYER_POTIONS = 1
-DEFAULT_HEAL_AMOUNT = 30
+PLAYER_MIN_HEAL_AMOUNT = 30
+PLAYER_HEAL_PERCENT = 0.35
+NORMAL_BOT_HEAL_PERCENT = 0.30
+BOSS_HEAL_PERCENT = 0.15
 PLAYER_DEFEND_MP_RECOVERY = 20
 PLAYER_SKILL_DAMAGE_MULTIPLIER = 1.8
 SKILL_LEVEL_BONUS_PER_LEVEL = 0.25
@@ -54,7 +57,6 @@ MAGE_SKILL_BASE_MULTIPLIER = 1.90
 MAGE_BURN_DAMAGE_PER_LEVEL = 10
 MAGE_BURN_DURATION = 2
 DEFAULT_SKILL_MP_COST = 25
-BOT_HEAL_PERCENT = 0.30
 BOT_SKILL_DAMAGE_MULTIPLIER = 1.8
 BOT_DEFEND_DAMAGE_MULTIPLIER = 0.5
 
@@ -63,6 +65,12 @@ ACTION_ERROR_MESSAGES = {
     "OUT_OF_POTIONS": "Bạn đã hết bình máu.",
     "HP_ALREADY_FULL": "HP đã đầy, không thể hồi máu.",
 }
+
+
+def calculate_player_heal_amount(max_hp: int) -> int:
+    """Lượng hồi của bình máu người chơi; ít nhất 30 HP và không vượt max_hp."""
+    max_hp = max(0, int(max_hp))
+    return min(max_hp, max(PLAYER_MIN_HEAL_AMOUNT, round(max_hp * PLAYER_HEAL_PERCENT)))
 
 
 STATUS_EFFECT_DEFINITIONS = {
@@ -187,6 +195,12 @@ def calculate_boss_turns_until_skill(bot: dict) -> Optional[int]:
 
 
 def build_battle_response(battle: dict, **extra_fields) -> dict:
+    if "heal_amount" not in extra_fields:
+        player = battle.get("player") or {}
+        if "max_hp" in player:
+            extra_fields["heal_amount"] = calculate_player_heal_amount(
+                int(player.get("max_hp", 0))
+            )
     response = {
         **battle,
         **extra_fields,
@@ -514,7 +528,8 @@ def _execute_bot_turn(
             "is_crit": bool(bot_result.get("is_crit", False)),
         })
     elif action == "heal":
-        heal_amount = max(1, int(bot["max_hp"] * BOT_HEAL_PERCENT))
+        heal_percent = BOSS_HEAL_PERCENT if bot.get("is_boss", False) else NORMAL_BOT_HEAL_PERCENT
+        heal_amount = max(1, round(bot["max_hp"] * heal_percent))
         hp_recovered = min(heal_amount, bot["max_hp"] - bot["hp"])
         bot["hp"] += hp_recovered
         bot["potions"] -= 1
@@ -1110,8 +1125,9 @@ def handle_heal_action(battle_state: dict) -> dict:
         battle_state["error"] = "HP_ALREADY_FULL"
         return battle_state
 
-    # 3. Hồi HP cố định nhưng không vượt quá max_hp
-    new_hp = min(max_hp, current_hp + DEFAULT_HEAL_AMOUNT)
+    # 3. Hồi HP theo công thức chung của người chơi, không vượt quá max_hp
+    heal_amount = calculate_player_heal_amount(max_hp)
+    new_hp = min(max_hp, current_hp + heal_amount)
     actual_healed = new_hp - current_hp
 
     player["hp"] = new_hp
@@ -1185,6 +1201,17 @@ def process_player_action(battle_id: str, action: str) -> dict:
 
     logs = [entry["message"] for entry in turn_state["logs"]]
     combat_events = list(turn_state.get("events", []))
+    response_heal_amount = None
+    if action == "heal":
+        for event in combat_events:
+            if (
+                event.get("phase") == "player"
+                and event.get("target") == "player"
+                and event.get("type") == "heal"
+                and int(event.get("amount", 0)) > 0
+            ):
+                response_heal_amount = int(event["amount"])
+                break
 
     # 2. Nếu Máy bị hạ gục thì kết thúc luôn, Máy không được đánh trả
     if bot["hp"] <= 0:
@@ -1197,7 +1224,11 @@ def process_player_action(battle_id: str, action: str) -> dict:
         logs.append(f'{bot["name"]} đã bị hạ gục. {player["name"]} chiến thắng!')
         sync_battle_status_effects(battle)
         return build_battle_response(
-            battle, logs=logs, reward=reward, events=combat_events
+            battle,
+            logs=logs,
+            reward=reward,
+            events=combat_events,
+            heal_amount=response_heal_amount,
         )
 
     # 2.2. Nếu Người chơi gục ngã do sát thương dội ngược (ví dụ Ấn Ký Phản Bội)
@@ -1208,7 +1239,12 @@ def process_player_action(battle_id: str, action: str) -> dict:
         battle["turn_count"] = turn_number
         logs.append(f'{player["name"]} đã bị hạ gục. {bot["name"]} chiến thắng!')
         sync_battle_status_effects(battle)
-        return build_battle_response(battle, logs=logs, events=combat_events)
+        return build_battle_response(
+            battle,
+            logs=logs,
+            events=combat_events,
+            heal_amount=response_heal_amount,
+        )
 
     # 2.5. Xử lý sát thương thiêu đốt (nếu Máy đang bị dính hiệu ứng từ Pháp sư)
     burn_result = apply_burn_effect(bot)
@@ -1232,7 +1268,11 @@ def process_player_action(battle_id: str, action: str) -> dict:
             logs.append(f'{bot["name"]} đã bị hạ gục. {player["name"]} chiến thắng!')
             sync_battle_status_effects(battle)
             return build_battle_response(
-                battle, logs=logs, reward=reward, events=combat_events
+                battle,
+                logs=logs,
+                reward=reward,
+                events=combat_events,
+                heal_amount=response_heal_amount,
             )
 
     # 2.6. Xử lý sát thương thiêu đốt trên Người chơi (ví dụ nội tại Quỷ Lửa Nhỏ)
@@ -1255,7 +1295,10 @@ def process_player_action(battle_id: str, action: str) -> dict:
             logs.append(f'{player["name"]} đã bị hạ gục. {bot["name"]} chiến thắng!')
             sync_battle_status_effects(battle)
             return build_battle_response(
-                battle, logs=logs, events=combat_events
+                battle,
+                logs=logs,
+                events=combat_events,
+                heal_amount=response_heal_amount,
             )
 
     # 3. Lượt Máy: áp dụng giảm 50% sát thương nếu người chơi đang phòng thủ
@@ -1311,9 +1354,18 @@ def process_player_action(battle_id: str, action: str) -> dict:
     sync_battle_status_effects(battle)
     if reward is not None:
         return build_battle_response(
-            battle, logs=logs, reward=reward, events=combat_events
+            battle,
+            logs=logs,
+            reward=reward,
+            events=combat_events,
+            heal_amount=response_heal_amount,
         )
-    return build_battle_response(battle, logs=logs, events=combat_events)
+    return build_battle_response(
+        battle,
+        logs=logs,
+        events=combat_events,
+        heal_amount=response_heal_amount,
+    )
 
 
 def upgrade_battle_and_advance(

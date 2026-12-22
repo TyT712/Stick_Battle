@@ -10,6 +10,10 @@ HP_GROWTH = 1.20
 ATK_GROWTH = 1.16
 DEF_GROWTH = 1.15
 
+LATE_HARD_HP_GROWTH = 1.10
+LATE_HARD_ATK_GROWTH = 1.08
+LATE_HARD_DEF_GROWTH = 1.08
+
 BOSS_HP_MULTIPLIER = 1.45
 BOSS_ATK_MULTIPLIER = 1.20
 BOSS_DEF_MULTIPLIER = 1.20
@@ -44,6 +48,28 @@ def _get_difficulty_multiplier(difficulty: Difficulty) -> float:
         raise ValueError(f"Độ khó không hợp lệ: {difficulty}.") from exc
 
 
+def _get_base_enemy_stats(stage: int) -> tuple[int, int, int]:
+    if stage <= 9:
+        exponent = stage - 1
+        hp = round(BASE_ENEMY_HP * (HP_GROWTH ** exponent))
+        atk = round(BASE_ENEMY_ATK * (ATK_GROWTH ** exponent))
+        def_val = round(BASE_ENEMY_DEF * (DEF_GROWTH ** exponent))
+        return hp, atk, def_val
+
+    stage_9_hp = round(BASE_ENEMY_HP * (HP_GROWTH ** 8))
+    stage_9_atk = round(BASE_ENEMY_ATK * (ATK_GROWTH ** 8))
+    stage_9_def = round(BASE_ENEMY_DEF * (DEF_GROWTH ** 8))
+    exponent = stage - 9
+    hp = round(stage_9_hp * (LATE_HARD_HP_GROWTH ** exponent))
+    atk = round(stage_9_atk * (LATE_HARD_ATK_GROWTH ** exponent))
+    def_val = round(stage_9_def * (LATE_HARD_DEF_GROWTH ** exponent))
+    return hp, atk, def_val
+
+
+def _get_boss_potions(sin_id: str) -> int:
+    return 2 if sin_id == "sloth" else 1
+
+
 def generate_enemy(stage: int, difficulty: Difficulty = "normal") -> dict:
     """Sinh chỉ số quái thường/Boss màn n và áp hệ số theo độ khó."""
     if stage < 1:
@@ -51,9 +77,7 @@ def generate_enemy(stage: int, difficulty: Difficulty = "normal") -> dict:
 
     difficulty_multiplier = _get_difficulty_multiplier(difficulty)
     exponent = stage - 1
-    hp = round(BASE_ENEMY_HP * (HP_GROWTH ** exponent))
-    atk = round(BASE_ENEMY_ATK * (ATK_GROWTH ** exponent))
-    def_val = round(BASE_ENEMY_DEF * (DEF_GROWTH ** exponent))
+    hp, atk, def_val = _get_base_enemy_stats(stage)
     mp = BASE_ENEMY_MP + 10 * exponent
     potions = _get_enemy_potions(stage)
 
@@ -64,7 +88,7 @@ def generate_enemy(stage: int, difficulty: Difficulty = "normal") -> dict:
         hp = round(hp * multipliers["hp"])
         atk = round(atk * multipliers["atk"])
         def_val = round(def_val * multipliers["def_"])
-        potions += multipliers.get("bonus_potions", 1)
+        potions = _get_boss_potions(sin["id"])
 
         cycle = sin["cycle"]
         cycle_suffix = f" (Vòng {cycle})" if cycle > 1 else ""
