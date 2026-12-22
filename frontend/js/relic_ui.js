@@ -4,7 +4,7 @@ const ownedRelicList = document.getElementById("owned-relic-list");
 
 const rarityLabels = {
     common: "THƯỜNG",
-    uncommon: "KHÔNG THƯỜNG",
+    uncommon: "ÍT GẶP",
     rare: "HIẾM",
     epic: "SỬ THI",
     legendary: "HUYỀN THOẠI",

@@ -379,6 +379,13 @@ body {
     gap: 12px;
 }
 
+/* BUG-UX5: chuyển từ leaderboard.css về đây, cùng file với định nghĩa gốc của .start-action-wrap */
+@media (max-width: 600px) {
+    .start-action-wrap {
+        flex-direction: column;
+    }
+}
+
 .battle-start-status {
     color: #dce9ff;
     font-size: 0.9rem;
@@ -1111,13 +1118,14 @@ body {
     box-shadow: 0 4px 12px rgba(155, 89, 182, 0.4);
 }
 
+/* BUG-UX5: nền đủ đậm để chữ trắng đạt tương phản >= 4.5:1 (cả khi hover brightness 1.15) */
 .btn-defend {
-    background: linear-gradient(135deg, #d35400, #f39c12);
+    background: linear-gradient(135deg, #7a3200, #9a3d00);
     box-shadow: 0 4px 12px rgba(243, 156, 18, 0.4);
 }
 
 .btn-heal {
-    background: linear-gradient(135deg, #27ae60, #2ecc71);
+    background: linear-gradient(135deg, #07562a, #0a6f35);
     box-shadow: 0 4px 12px rgba(46, 204, 113, 0.4);
 }
 

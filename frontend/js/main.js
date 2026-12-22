@@ -359,7 +359,7 @@ async function playTurnEffects(action, previousState, nextState) {
         playCombatEffect(elements.battleArena, "arena-shake");
         showFloatingText(elements.botAvatarWrap, `-${botHpLost}`, "damage");
         if (playerCrit) {
-            showFloatingText(elements.botAvatarWrap, "CRIT!", "crit", { offsetX: 12, offsetY: -24 });
+            showFloatingText(elements.botAvatarWrap, "CHÍ MẠNG!", "crit", { offsetX: 12, offsetY: -24 });
         }
     }
 
@@ -369,7 +369,7 @@ async function playTurnEffects(action, previousState, nextState) {
             playCombatEffect(elements.battleArena, "arena-shake");
             showFloatingText(elements.playerAvatarWrap, `-${playerHpLost}`, "damage");
             if (botCrit) {
-                showFloatingText(elements.playerAvatarWrap, "CRIT!", "crit", { offsetX: 12, offsetY: -24 });
+                showFloatingText(elements.playerAvatarWrap, "CHÍ MẠNG!", "crit", { offsetX: 12, offsetY: -24 });
             }
         }
         return;
@@ -384,7 +384,7 @@ async function playTurnEffects(action, previousState, nextState) {
         playCombatEffect(elements.battleArena, "arena-shake");
         showFloatingText(elements.playerAvatarWrap, `-${playerHpLost}`, "damage");
         if (botCrit) {
-            showFloatingText(elements.playerAvatarWrap, "CRIT!", "crit", { offsetX: 12, offsetY: -24 });
+            showFloatingText(elements.playerAvatarWrap, "CHÍ MẠNG!", "crit", { offsetX: 12, offsetY: -24 });
         }
     } else if (action === "defend") {
         playCombatEffect(elements.playerAvatarWrap, "shield-glow");

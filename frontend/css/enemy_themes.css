@@ -156,18 +156,10 @@
     position: relative;
     filter:
         drop-shadow(0 8px 14px rgba(0, 0, 0, 0.72)) drop-shadow(0 0 16px var(--enemy-theme-glow));
+    /* BUG-UX5: quầng sáng theme vẽ bằng background của chính khung quái (không dùng ::before/::after)
+     * để không đè lên vệt đòn / hiệu ứng FX trong animations.css vốn dùng ::before và ::after. */
+    background: radial-gradient(ellipse 39% 40% at 50% 53%, var(--enemy-theme-soft) 0%, transparent 100%) no-repeat;
     transition: filter 0.25s ease;
-}
-
-.bot-box.has-enemy-theme .monster-avatar:not(.is-boss-avatar)::before,
-.bot-box[data-enemy-variant] .monster-avatar:not(.is-boss-avatar)::before {
-    content: "";
-    position: absolute;
-    inset: 14% 12% 8%;
-    border-radius: 50%;
-    background: radial-gradient(circle, var(--enemy-theme-soft) 0%, transparent 72%);
-    pointer-events: none;
-    z-index: -1;
 }
 
 /* --------------------------------------------------------------------------
