@@ -492,7 +492,7 @@ function renderBossSkillWarning(state) {
     }
 
     const turns = getBossSkillTurnsUntil(state);
-    const shouldShow = state?.status === "ongoing" && state?.bot?.is_boss && turns === 1;
+    const shouldShow = Boolean(state?.status === "ongoing" && state?.bot?.is_boss && turns === 1);
     warning.hidden = !shouldShow;
     warning.classList.toggle("is-active", shouldShow);
     warning.setAttribute("aria-hidden", String(!shouldShow));
