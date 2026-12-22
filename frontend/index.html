@@ -484,6 +484,7 @@
         <div class="upgrade-dialog-scroll">
         <h1 id="upgrade-title" class="upgrade-title" tabindex="-1" autofocus>🎉 VƯỢT MÀN <span id="upgrade-cleared-stage">1</span>!</h1>
         <p id="upgrade-reward-summary" class="upgrade-reward-summary"></p>
+        <p id="upgrade-nightmare-bonus" class="upgrade-nightmare-bonus hidden"></p>
 
         <div class="upgrade-points-bar">
             <div class="points-pill">
@@ -573,14 +574,17 @@
 
         
         </div>
-        <p id="upgrade-confirm-hint" class="upgrade-confirm-hint hidden" role = "status"></p>
-        <p id="upgrade-error" class="upgrade-error hidden" role="alert"></p>
-        <button type="button" id="btn-confirm-upgrade" class="btn btn-confirm-upgrade">
-            ✨ Xác nhận &amp; Sang Màn tiếp theo
-        </button>
-        <button type="button" id="btn-exit-upgrade" class="btn btn-upgrade-exit">
-            Thoát về Chọn nhân vật
-        </button>
+        <footer class="upgrade-dialog-actions">
+            <p id="upgrade-confirm-hint" class="upgrade-confirm-hint hidden" role="status"></p>
+            <p id="upgrade-error" class="upgrade-error hidden" role="alert"></p>
+            <button type="button" id="btn-confirm-upgrade" class="btn btn-confirm-upgrade"
+                aria-describedby="upgrade-confirm-hint">
+                ✨ Xác nhận &amp; Sang Màn tiếp theo
+            </button>
+            <button type="button" id="btn-exit-upgrade" class="btn btn-upgrade-exit">
+                Thoát về Chọn nhân vật
+            </button>
+        </footer>
     </dialog>
 
     <!-- Popup thông báo kết quả Thắng / Thua -->
