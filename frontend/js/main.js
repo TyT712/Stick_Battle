@@ -578,7 +578,7 @@ function renderUpgradeDialog() {
             reward.is_boss && currentBattleState?.difficulty === "nightmare" ? 1 : 0
         ));
         if (nightmareBonus > 0) {
-            parts.push(`Thưởng Ác Mộng (+${nightmareBonus} Tiềm Năng)`);
+            parts.push(`+${nightmareBonus} thưởng Ác Mộng (Tiềm Năng)`);
         }
         elements.upgradeRewardSummary.textContent = parts.join(" · ");
     }
@@ -675,7 +675,7 @@ function renderUpgradeDialog() {
         if (elements.upgradeConfirmHint) {
             if (relicSelectionRequired) {
                 elements.upgradeConfirmHint.textContent =
-                    "Hãy chọn 1 Cổ vật trước khi xác nhận sang màn tiếp theo.";
+                    "Hãy chọn 1 Cổ vật trước khi tiếp tục";
                 elements.upgradeConfirmHint.classList.remove("hidden");
             } else if (pointsRemain) {
                 elements.upgradeConfirmHint.textContent =

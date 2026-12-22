@@ -148,6 +148,7 @@ def calculate_stage_reward(
         "is_boss": is_boss,
         "base_potential_points": base_potential_points,
         "hp_bonus_potential_points": hp_bonus_potential_points,
+        "difficulty_bonus_potential_points": difficulty_bonus_potential_points,
         "potential_points": (
             base_potential_points
             + hp_bonus_potential_points
