@@ -486,10 +486,12 @@
                     <p id="defend-status" class="action-lock-reason"></p>
                 </div>
                 <div class="action-control">
-                    <button type="button" class="btn btn-heal" id="btn-heal" aria-describedby="heal-status">
+                    <button type="button" class="btn btn-heal" id="btn-heal"
+                        aria-label="Hồi máu +35% HP" aria-describedby="heal-status">
                         🧪 Hồi máu +35% HP (Bình: <span id="potion-count">1</span>)
+                        <span id="heal-amount-label" class="heal-amount-label" hidden></span>
                     </button>
-                    <p id="heal-status" class="action-lock-reason"></p>
+                    <p id="heal-status" class="action-lock-reason" role="status" aria-live="polite"></p>
                 </div>
             </footer>
         </div>

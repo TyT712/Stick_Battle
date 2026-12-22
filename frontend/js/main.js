@@ -131,6 +131,7 @@ const elements = {
     btnSkill: document.getElementById("btn-skill"),
     btnDefend: document.getElementById("btn-defend"),
     btnHeal: document.getElementById("btn-heal"),
+    healAmountLabel: document.getElementById("heal-amount-label"),
 
     // Popup nâng cấp giữa màn (SB-13)
     upgradeDialog: document.getElementById("upgrade-dialog"),
@@ -241,13 +242,25 @@ function setActionButtonState(button, { disabled = false, reason = "", hint = ""
     button.disabled = disabled;
     const control = button.parentElement;
     const description = control?.querySelector(".action-lock-reason");
-    if (description) description.textContent = reason;
+    if (description && description.textContent !== reason) description.textContent = reason;
     if (control) control.title = reason || hint;
 }
 
 function setBattleRequestPending(pending) {
     isRequestPending = pending;
     if (elements.btnExitBattle) elements.btnExitBattle.disabled = pending;
+}
+
+function updateHealButtonLabel(state, reason) {
+    const healAmount = Number(state?.heal_amount);
+    const amount = Number.isFinite(healAmount) && healAmount > 0 ? `(+${healAmount} HP)` : "";
+    if (elements.healAmountLabel) {
+        elements.healAmountLabel.textContent = amount;
+        elements.healAmountLabel.hidden = !amount;
+    }
+
+    const label = amount ? `Hồi máu +35% HP ${amount}` : "Hồi máu +35% HP";
+    elements.btnHeal?.setAttribute("aria-label", reason ? `${label} — ${reason}` : label);
 }
 
 function updateActionButtons(state) {
@@ -258,6 +271,7 @@ function updateActionButtons(state) {
         for (const button of actionButtons) {
             setActionButtonState(button, { disabled: true, reason });
         }
+        updateHealButtonLabel(state, reason);
         return;
     }
 
@@ -284,6 +298,7 @@ function updateActionButtons(state) {
         reason: healDisabledReason,
         hint: state.heal_amount > 0 ? `Hồi tối đa ${state.heal_amount} HP` : "",
     });
+    updateHealButtonLabel(state, healDisabledReason);
 }
 
 function waitForCombatBeat(milliseconds) {
@@ -427,7 +442,7 @@ async function playLegacyTurnEffects(action, previousState, nextState) {
             (message) =>
                 typeof message === "string" &&
                 message.includes(botName) &&
-                /(đánh thường|dùng kỹ năng|tung kỹ năng)/iu.test(message)
+                /(đánh thường|dùng kỹ năng|tung kỹ năng|bùng nổ kỹ năng)/iu.test(message)
         )
     );
 
@@ -1238,49 +1253,6 @@ async function initBattle({ button, status, errorBanner }) {
     updateActionButtons(battleState);
 }
 
-function recordTurnStats(previousState, nextState) {
-    runStats.totalTurns += 1;
-    if (Array.isArray(nextState.events)) {
-        const hp = { player: previousState.player?.hp ?? 0, bot: previousState.bot?.hp ?? 0 };
-        for (const { target, type, amount } of nextState.events) {
-            if (type === "heal") {
-                hp[target] += amount;
-                if (target === "player") runStats.totalHpHealed += amount;
-            } else if (type === "damage" || type === "burn" || type === "recoil") {
-                const hpLost = Math.min(hp[target], amount);
-                hp[target] -= hpLost;
-                if (target === "player") runStats.totalDamageTaken += hpLost;
-                else runStats.totalDamageDealt += hpLost;
-            }
-        }
-        return;
-    }
-
-    const previousBotHp = previousState.bot?.hp;
-    const previousPlayerHp = previousState.player?.hp;
-    if (typeof previousBotHp === "number" && typeof nextState.bot?.hp === "number") {
-        runStats.totalDamageDealt += Math.max(0, previousBotHp - nextState.bot.hp);
-    }
-    if (typeof previousPlayerHp === "number" && typeof nextState.player?.hp === "number") {
-        let loggedHealing = 0;
-        if (Array.isArray(nextState.logs)) {
-            for (const message of nextState.logs) {
-                if (typeof message !== "string") continue;
-                for (const match of message.matchAll(/hồi\s+phục\s+(\d+)\s*HP/giu)) {
-                    loggedHealing += Number.parseInt(match[1], 10);
-                }
-            }
-        }
-        runStats.totalDamageTaken += Math.max(
-            0,
-            previousPlayerHp + loggedHealing - nextState.player.hp
-        );
-        runStats.totalHpHealed += loggedHealing > 0
-            ? loggedHealing
-            : Math.max(0, nextState.player.hp - previousPlayerHp);
-    }
-}
-
 async function handleAction(action) {
     if (
         isRequestPending ||
@@ -1295,12 +1267,36 @@ async function handleAction(action) {
     // Phát tiếng ngay khi bấm nút hành động (SB-67 [FE-5])
     playSound(action);
     const previousState = currentBattleState;
+    const previousPlayerHp = previousState.player?.hp;
+    const previousBotHp = previousState.bot?.hp;
 
     try {
         const nextState = await sendAction(currentBattleId, action);
         await playTurnEffects(action, previousState, nextState);
         currentBattleState = nextState;
-        recordTurnStats(previousState, nextState);
+        runStats.totalTurns += 1;
+
+        if (typeof previousBotHp === "number" && typeof nextState.bot?.hp === "number") {
+            runStats.totalDamageDealt += Math.max(0, previousBotHp - nextState.bot.hp);
+        }
+        if (typeof previousPlayerHp === "number" && typeof nextState.player?.hp === "number") {
+            let loggedHealing = 0;
+            if (Array.isArray(nextState.logs)) {
+                for (const message of nextState.logs) {
+                    if (typeof message !== "string") continue;
+                    for (const match of message.matchAll(/hồi\s+phục\s+(\d+)\s*HP/giu)) {
+                        loggedHealing += Number.parseInt(match[1], 10);
+                    }
+                }
+            }
+            runStats.totalDamageTaken += Math.max(
+                0,
+                previousPlayerHp + loggedHealing - nextState.player.hp
+            );
+            runStats.totalHpHealed += loggedHealing > 0
+                ? loggedHealing
+                : Math.max(0, nextState.player.hp - previousPlayerHp);
+        }
 
         if (nextState.status === "player_win") {
             const clearedStage = nextState.stage ?? currentBattleState.stage ?? 1;
