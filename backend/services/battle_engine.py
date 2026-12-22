@@ -506,15 +506,6 @@ def _execute_bot_turn(
             bot_result["message"] = (
                 f'{bot_result["message"]} {normal_passive_result["effect_message"]}'
             )
-        normal_hp_healed = int(normal_passive_result.get("hp_healed", 0) or 0)
-        if normal_hp_healed > 0:
-            bot_result_events.append({
-                "phase": "bot",
-                "target": "bot",
-                "type": "heal",
-                "amount": normal_hp_healed,
-                "is_crit": False,
-            })
         bot_result_events.append({
             "phase": "bot",
             "target": "player",
