@@ -136,8 +136,10 @@ const elements = {
 
     // Popup nâng cấp giữa màn (SB-13)
     upgradeDialog: document.getElementById("upgrade-dialog"),
+    upgradeDialogScroll: document.querySelector("#upgrade-dialog .upgrade-dialog-scroll"),
     upgradeClearedStage: document.getElementById("upgrade-cleared-stage"),
     upgradeRewardSummary: document.getElementById("upgrade-reward-summary"),
+    upgradeNightmareBonus: document.getElementById("upgrade-nightmare-bonus"),
     upgradePointsRemaining: document.getElementById("upgrade-points-remaining"),
     upgradeSkillPointsRemaining: document.getElementById("upgrade-skill-points-remaining"),
     upgradeHpPreview: document.getElementById("upgrade-hp-preview"),
@@ -728,6 +730,19 @@ function getSpentPotentialPoints() {
     return upgradeState.hp + upgradeState.atk + upgradeState.def + upgradeState.mp;
 }
 
+function getUpgradeConfirmationHint(reward, remainingPotential) {
+    const hints = [];
+    if (Array.isArray(reward.relic_choices) && reward.relic_choices.length > 0 && !getSelectedRelicId()) {
+        hints.push("Hãy chọn 1 Cổ vật trước khi tiếp tục");
+    }
+    if (remainingPotential > 0) {
+        hints.push(`Còn ${remainingPotential} Điểm Tiềm Năng chưa phân bổ. Hãy cộng hết điểm trước khi xác nhận.`);
+    } else if (reward.skill_points > 0 && !upgradeState.upgradeSkill) {
+        hints.push("Hãy nâng cấp Kỹ năng trước khi xác nhận.");
+    }
+    return hints.join("\n");
+}
+
 function formatStatPreview(baseValue, points, gainPerPoint) {
     const added = points * gainPerPoint;
     if (added <= 0) return `${baseValue}`;
@@ -758,13 +773,14 @@ function renderUpgradeDialog() {
         if (reward.has_high_hp_bonus) {
             parts.push(`Thưởng còn >70% HP (+${reward.hp_bonus_potential_points} Tiềm Năng)`);
         }
-        const nightmareBonus = Number(reward.difficulty_bonus_potential_points ?? (
-            reward.is_boss && currentBattleState?.difficulty === "nightmare" ? 1 : 0
-        ));
-        if (nightmareBonus > 0) {
-            parts.push(`+${nightmareBonus} thưởng Ác Mộng (Tiềm Năng)`);
-        }
         elements.upgradeRewardSummary.textContent = parts.join(" · ");
+    }
+    if (elements.upgradeNightmareBonus) {
+        const nightmareBonus = reward.difficulty_bonus_potential_points ??
+            (reward.is_boss && currentBattleState?.difficulty === "nightmare" ? 1 : 0);
+        elements.upgradeNightmareBonus.textContent =
+            nightmareBonus > 0 ? `+${nightmareBonus} thưởng Ác Mộng (Điểm Tiềm Năng)` : "";
+        elements.upgradeNightmareBonus.classList.toggle("hidden", !(nightmareBonus > 0));
     }
 
     if (elements.upgradePointsRemaining) {
@@ -844,36 +860,13 @@ function renderUpgradeDialog() {
         }
     }
 
+    const confirmationHint = getUpgradeConfirmationHint(reward, remainingPotential);
     if (elements.btnConfirmUpgrade) {
-        const relicChoices = Array.isArray(reward.relic_choices)
-            ? reward.relic_choices
-            : [];
-        const relicSelectionRequired = reward.is_boss
-            && relicChoices.length > 0
-            && !getSelectedRelicId();
-        const pointsRemain = remainingPotential > 0;
-        const skillUpgradeRequired = hasSkillPoint && !upgradeState.upgradeSkill;
-        elements.btnConfirmUpgrade.disabled =
-            lockAll || relicSelectionRequired || pointsRemain || skillUpgradeRequired;
-
-        if (elements.upgradeConfirmHint) {
-            if (relicSelectionRequired) {
-                elements.upgradeConfirmHint.textContent =
-                    "Hãy chọn 1 Cổ vật trước khi tiếp tục";
-                elements.upgradeConfirmHint.classList.remove("hidden");
-            } else if (pointsRemain) {
-                elements.upgradeConfirmHint.textContent =
-                    `Còn ${remainingPotential} Điểm Tiềm Năng chưa phân bổ.`;
-                elements.upgradeConfirmHint.classList.remove("hidden");
-            } else if (skillUpgradeRequired) {
-                elements.upgradeConfirmHint.textContent =
-                    "Bạn có 1 Điểm Kỹ Năng từ Boss — hãy bấm nâng cấp Skill trước khi tiếp tục.";
-                elements.upgradeConfirmHint.classList.remove("hidden");
-            } else {
-                elements.upgradeConfirmHint.textContent = "";
-                elements.upgradeConfirmHint.classList.add("hidden");
-            }
-        }
+        elements.btnConfirmUpgrade.disabled = lockAll || Boolean(confirmationHint);
+    }
+    if (elements.upgradeConfirmHint) {
+        elements.upgradeConfirmHint.textContent = confirmationHint;
+        elements.upgradeConfirmHint.classList.toggle("hidden", !confirmationHint);
     }
 }
 
@@ -911,6 +904,7 @@ function openUpgradeDialog(state) {
 
     if (!elements.upgradeDialog.open) {
         elements.upgradeDialog.showModal();
+        if (elements.upgradeDialogScroll) elements.upgradeDialogScroll.scrollTop = 0;
         // Vượt màn: phát tiếng thắng (SB-67 [FE-5])
         playSound("win");
     }
@@ -934,16 +928,7 @@ async function handleConfirmUpgrade() {
 
     const remainingPotential =
         upgradeState.reward.potential_points - getSpentPotentialPoints();
-    const relicChoices = Array.isArray(upgradeState.reward.relic_choices)
-        ? upgradeState.reward.relic_choices
-        : [];
-    const relicSelectionRequired = upgradeState.reward.is_boss
-        && relicChoices.length > 0
-        && !getSelectedRelicId();
-    const skillUpgradeRequired =
-        (upgradeState.reward.skill_points || 0) > 0 && !upgradeState.upgradeSkill;
-
-    if (remainingPotential > 0 || relicSelectionRequired || skillUpgradeRequired) {
+    if (getUpgradeConfirmationHint(upgradeState.reward, remainingPotential)) {
         renderUpgradeDialog();
         return;
     }

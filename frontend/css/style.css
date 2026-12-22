@@ -1332,7 +1332,7 @@ dialog::backdrop {
 .upgrade-dialog[open] {
     margin: auto;
     width: min(500px, 94vw);
-    max-height: calc(100dvh - 24px);
+    max-height: 90dvh;
     padding: 26px 26px 22px;
     border-radius: 20px;
     border: 1.5px solid rgba(46, 204, 113, 0.6);
@@ -1342,7 +1342,7 @@ dialog::backdrop {
     display: flex;
     flex-direction: column;
     gap: 14px;
-    overflow: hidden;
+    overflow-y: auto;
 }
 
 .upgrade-dialog-scroll {
@@ -1354,6 +1354,21 @@ dialog::backdrop {
     overscroll-behavior: contain;
     scrollbar-gutter: stable;
     padding-right: 4px;
+}
+
+.upgrade-dialog-actions {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.upgrade-confirm-hint {
+    color: #ffe3a3;
+    font-size: 0.82rem;
+    text-align: center;
+    line-height: 1.35;
+    white-space: pre-line;
 }
 
 .upgrade-title {
@@ -1370,6 +1385,18 @@ dialog::backdrop {
     color: #d0d8ff;
     text-align: center;
     line-height: 1.4;
+}
+
+.upgrade-nightmare-bonus {
+    align-self: center;
+    padding: 4px 10px;
+    border: 1px solid #bd659d;
+    border-radius: 8px;
+    background: #422740;
+    color: #ffd1ed;
+    font-size: 0.84rem;
+    font-weight: 700;
+    text-align: center;
 }
 
 .upgrade-points-bar {
@@ -1644,7 +1671,6 @@ dialog::backdrop {
 
 @media (max-height: 700px) {
     .upgrade-dialog[open] {
-        max-height: calc(100dvh - 16px);
         padding: 14px 18px 12px;
         gap: 8px;
     }
