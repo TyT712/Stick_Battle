@@ -27,7 +27,8 @@
     box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
 }
 
-.status-badge__turns {
+.status-badge__turns,
+.status-badge__value {
     margin-left: 5px;
     padding-left: 5px;
     border-left: 1px solid currentColor;
@@ -68,6 +69,24 @@
     color: #fee2e2;
     background: linear-gradient(135deg, rgba(185, 28, 28, 0.88), rgba(220, 38, 38, 0.72));
     border-color: #fca5a5;
+}
+
+.status-badge--shield {
+    color: #dbeafe;
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.78), rgba(14, 165, 233, 0.72));
+    border-color: #93c5fd;
+}
+
+.status-badge--betrayal_mark {
+    color: #ffe4e6;
+    background: linear-gradient(135deg, rgba(159, 18, 57, 0.84), rgba(190, 24, 93, 0.72));
+    border-color: #fda4af;
+}
+
+.status-badge--envy_mirror {
+    color: #e0e7ff;
+    background: linear-gradient(135deg, rgba(67, 56, 202, 0.84), rgba(79, 70, 229, 0.72));
+    border-color: #a5b4fc;
 }
 
 @media (max-width: 720px) {

@@ -236,8 +236,13 @@
     color: var(--relic-accent);
     font-size: 1rem;
     line-height: 1;
-    cursor: help;
+    cursor: pointer;
     transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.owned-relic-item {
+    padding: 0;
+    font: inherit;
 }
 
 .owned-relic-item:hover,
@@ -294,6 +299,7 @@
 .owned-relic-icon:focus-visible::after,
 .owned-relic-item:hover .owned-relic-tooltip,
 .owned-relic-item:focus-visible .owned-relic-tooltip,
+.owned-relic-item.is-tooltip-open .owned-relic-tooltip,
 .owned-relic-icon:hover .owned-relic-tooltip,
 .owned-relic-icon:focus-visible .owned-relic-tooltip {
     opacity: 1;

@@ -3,7 +3,7 @@ import json
 from services import relic_engine
 
 
-VALID_RARITIES = {"common", "uncommon", "rare", "epic", "legendary"}
+VALID_RARITIES = {"common", "rare", "epic", "legendary"}
 
 
 def _load_relics() -> list[dict]:

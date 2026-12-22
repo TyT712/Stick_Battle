@@ -3,6 +3,9 @@ const STATUS_LABELS = {
     defend: "Phòng thủ",
     weaken: "Suy yếu",
     rage: "Cuồng nộ",
+    shield: "Khiên",
+    betrayal_mark: "Ấn Ký",
+    envy_mirror: "Phản Chiếu",
 };
 
 const STATUS_KINDS = {
@@ -10,6 +13,9 @@ const STATUS_KINDS = {
     defend: "buff",
     weaken: "debuff",
     rage: "buff",
+    shield: "buff",
+    betrayal_mark: "debuff",
+    envy_mirror: "buff",
 };
 
 function toContainer(containerOrId) {
@@ -35,7 +41,11 @@ function normalizeStatusEffects(fighter) {
             if (!id) continue;
 
             const remainingTurns = positiveTurns(rawEffect.remaining_turns);
-            if (remainingTurns <= 0) continue;
+            const value = rawEffect.value == null ? null : positiveTurns(rawEffect.value);
+            const maxValue = rawEffect.max_value == null
+                ? null
+                : positiveTurns(rawEffect.max_value);
+            if (remainingTurns <= 0 && (value === null || value <= 0)) continue;
 
             const kind = rawEffect.kind === "buff" || rawEffect.kind === "debuff"
                 ? rawEffect.kind
@@ -44,7 +54,13 @@ function normalizeStatusEffects(fighter) {
                 || STATUS_LABELS[id]
                 || id;
 
-            effects.set(id, { id, label, kind, remaining_turns: remainingTurns });
+            effects.set(id, {
+                id,
+                label,
+                kind,
+                remaining_turns: remainingTurns,
+                ...(value !== null ? { value, max_value: maxValue } : {}),
+            });
         }
     }
 
@@ -52,12 +68,43 @@ function normalizeStatusEffects(fighter) {
         ["burn", positiveTurns(fighter.burn_turns), "Thiêu đốt", "debuff"],
         ["defend", fighter.is_defending ? 1 : 0, "Phòng thủ", "buff"],
         ["weaken", positiveTurns(fighter.sloth_slow_turns), "Suy yếu", "debuff"],
-        ["rage", positiveTurns(fighter.rage) > 0 ? 1 : 0, "Cuồng nộ", "buff"],
     ];
 
     for (const [id, remainingTurns, label, kind] of legacyEffects) {
         if (remainingTurns <= 0 || effects.has(id)) continue;
         effects.set(id, { id, label, kind, remaining_turns: remainingTurns });
+    }
+
+    const rage = positiveTurns(fighter.rage);
+    if (rage > 0) {
+        effects.set("rage", {
+            id: "rage",
+            label: STATUS_LABELS.rage,
+            kind: "buff",
+            remaining_turns: 0,
+            value: rage,
+            max_value: positiveTurns(fighter.max_rage) || 100,
+        });
+    }
+
+    const shield = positiveTurns(fighter.shield);
+    if (shield > 0) {
+        effects.set("shield", {
+            id: "shield",
+            label: STATUS_LABELS.shield,
+            kind: "buff",
+            remaining_turns: 0,
+            value: shield,
+        });
+    }
+
+    for (const [id, remainingTurns, label, kind] of [
+        ["betrayal_mark", positiveTurns(fighter.betrayal_mark_turns), STATUS_LABELS.betrayal_mark, "debuff"],
+        ["envy_mirror", positiveTurns(fighter.envy_mirror_turns), STATUS_LABELS.envy_mirror, "buff"],
+    ]) {
+        if (remainingTurns > 0) {
+            effects.set(id, { id, label, kind, remaining_turns: remainingTurns });
+        }
     }
 
     return [...effects.values()];
@@ -94,17 +141,22 @@ export function renderStatusBadges(containerOrId, statusEffects, legacyFighter) 
             `status-badge--${effect.id}`,
         ].filter(Boolean).join(" ");
         badge.dataset.statusId = effect.id;
-        badge.title = `${effect.label} · còn ${effect.remaining_turns} lượt`;
+        const indicator = effect.value !== undefined
+            ? effect.id === "rage"
+                ? `${effect.value}/${effect.max_value || 100}`
+                : `${effect.value} HP`
+            : `${effect.remaining_turns} lượt`;
+        badge.title = `${effect.label} · ${indicator}`;
 
         const label = document.createElement("span");
         label.className = "status-badge__label";
         label.textContent = effect.label;
         badge.appendChild(label);
 
-        if (effect.remaining_turns > 0) {
+        if (effect.value !== undefined || effect.remaining_turns > 0) {
             const turns = document.createElement("span");
-            turns.className = "status-badge__turns";
-            turns.textContent = `${effect.remaining_turns} lượt`;
+            turns.className = "status-badge__value";
+            turns.textContent = indicator;
             badge.appendChild(turns);
         }
 

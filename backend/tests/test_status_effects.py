@@ -1,5 +1,6 @@
 from services import battle_engine
 from services.battle_engine import normalize_status_effects
+from models.battle_models import Fighter
 
 
 def test_normalize_status_effects_supports_all_four_standard_effects():
@@ -35,8 +36,47 @@ def test_normalize_status_effects_supports_all_four_standard_effects():
         "id": "rage",
         "label": "Cuồng nộ",
         "kind": "buff",
-        "remaining_turns": 1,
+        "remaining_turns": 0,
+        "value": 100,
+        "max_value": 100,
     }
+
+
+def test_normalize_status_effects_includes_boss_runtime_badges():
+    fighter = {
+        "shield": 24,
+        "betrayal_mark_turns": 2,
+        "envy_mirror_turns": 3,
+        "rage": 35,
+        "max_rage": 80,
+    }
+
+    effects = {effect["id"]: effect for effect in normalize_status_effects(fighter)}
+
+    assert effects["shield"]["value"] == 24
+    assert effects["betrayal_mark"]["remaining_turns"] == 2
+    assert effects["envy_mirror"]["remaining_turns"] == 3
+    assert effects["rage"]["value"] == 35
+    assert effects["rage"]["max_value"] == 80
+
+
+def test_fighter_schema_preserves_boss_runtime_status_fields():
+    fighter = Fighter(
+        name="Boss",
+        hp=100,
+        max_hp=100,
+        atk=10,
+        def_=5,
+        mp=20,
+        max_mp=20,
+        shield=24,
+        betrayal_mark_turns=2,
+        envy_mirror_turns=3,
+    )
+
+    assert fighter.model_dump()["shield"] == 24
+    assert fighter.model_dump()["betrayal_mark_turns"] == 2
+    assert fighter.model_dump()["envy_mirror_turns"] == 3
 
 
 def test_defend_effect_is_added_then_removed_for_player(monkeypatch):

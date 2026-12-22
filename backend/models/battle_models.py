@@ -7,6 +7,8 @@ class StatusEffect(BaseModel):
     label: str
     kind: Literal["buff", "debuff"]
     remaining_turns: int = Field(default=0, ge=0)
+    value: Optional[int] = Field(default=None, ge=0)
+    max_value: Optional[int] = Field(default=None, gt=0)
 
 
 class Fighter(BaseModel):
