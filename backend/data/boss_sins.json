@@ -98,7 +98,7 @@
 			"name": "Ngươi Có Gì, Ta Phải Có",
 			"effect_type": "mirror_higher_stat",
 			"value": 2,
-			"description": "Nếu mục tiêu có ATK hoặc DEF cao hơn bản thân, tự động nâng chỉ số đó bằng với mục tiêu trong 2 lượt."
+			"description": "Nếu mục tiêu có ATK hoặc DEF cao hơn bản thân, tự động nâng chỉ số đó bằng với mục tiêu trong 2 lượt. Sau khi hết hiệu ứng, phải chờ 3 lượt mới kích hoạt lại."
 		},
 		"theme_color": "#14B8A6",
 		"avatar_variant": "boss_envy_nvidia"
