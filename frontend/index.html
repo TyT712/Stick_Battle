@@ -689,12 +689,22 @@
             <p id="leaderboard-loading" class="leaderboard-state" role="status" hidden>
                 Đang tải bảng xếp hạng...
             </p>
-            <p id="leaderboard-empty" class="leaderboard-state" role="status">
-                Chưa có dữ liệu bảng xếp hạng.
-            </p>
-            <p id="leaderboard-error" class="leaderboard-state is-error" role="alert" hidden>
-                Không thể tải bảng xếp hạng. Vui lòng thử lại.
-            </p>
+            <div id="leaderboard-empty-state" class="leaderboard-state-block" hidden>
+                <p id="leaderboard-empty" class="leaderboard-state" role="status">
+                    Chưa có dữ liệu bảng xếp hạng.
+                </p>
+                <button type="button" id="btn-clear-leaderboard-filters" class="btn leaderboard-state-action" hidden>
+                    Xóa bộ lọc
+                </button>
+            </div>
+            <div id="leaderboard-error-state" class="leaderboard-state-block" hidden>
+                <p id="leaderboard-error" class="leaderboard-state is-error" role="alert">
+                    Không thể tải bảng xếp hạng. Vui lòng thử lại.
+                </p>
+                <button type="button" id="btn-retry-leaderboard" class="btn leaderboard-state-action">
+                    Thử lại
+                </button>
+            </div>
 
             <div id="leaderboard-table-wrap" class="leaderboard-table-wrap" hidden>
                 <table class="leaderboard-table">
