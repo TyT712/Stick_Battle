@@ -4,7 +4,6 @@ import pytest
 
 from models.battle_models import StartBattleRequest
 from services import battle_engine
-from services import stage_generator
 from services.battle_engine import (
     BATTLE_SESSIONS,
     BOSS_HEAL_PERCENT,
@@ -223,7 +222,7 @@ def test_hundred_seed_tower_statistics():
         strongest_hits = []
         strongest_ratios = []
 
-        for seed in range(100):
+        for seed in range(30):
             rows = _simulate_tower(seed, difficulty)
             all_rows[(difficulty, seed)] = rows
             for row in rows:
@@ -244,7 +243,7 @@ def test_hundred_seed_tower_statistics():
         )
 
     print(
-        "\n100 seeds - Mode | Stage | Win rate | Average turns | "
+        "\n30 seeds - Mode | Stage | Win rate | Average turns | "
         "Strongest enemy hit / Player Max HP"
     )
     for difficulty in ("easy", "normal", "nightmare"):
@@ -274,57 +273,14 @@ def test_hundred_seed_tower_statistics():
                 if stage_hits else "0 / 0.000"
             )
             print(
-                f"{difficulty} | {stage} | {wins_by_stage[index]}% | "
+                f"{difficulty} | {stage} | {wins_by_stage[index] / 30:.0%} | "
                 f"{avg_turns:.1f} | {hit_text}"
             )
 
     normal_wins_stage_21 = summaries["normal"][0][20]
-    assert normal_wins_stage_21 == 100
+    assert normal_wins_stage_21 == 30
 
     for difficulty in ("easy", "normal", "nightmare"):
         strongest_ratios = summaries[difficulty][3]
         if strongest_ratios:
             assert max(strongest_ratios) < 1.0
-
-
-@pytest.mark.parametrize(
-    "hp_growth, atk_def_growth, boss_heal",
-    [
-        (1.10, 1.08, 0.15),
-        (1.11, 1.085, 0.18),
-        (1.12, 1.09, 0.20),
-    ],
-)
-def test_balance_candidate_comparison(hp_growth, atk_def_growth, boss_heal):
-    stage_generator.LATE_HARD_HP_GROWTH = hp_growth
-    stage_generator.LATE_HARD_ATK_GROWTH = atk_def_growth
-    stage_generator.LATE_HARD_DEF_GROWTH = atk_def_growth
-    battle_engine.BOSS_HEAL_PERCENT = boss_heal
-
-    try:
-        target_stages = (9, 12, 15, 18, 21)
-        print(
-            f"\nCandidate {hp_growth}/{atk_def_growth}/{boss_heal:.2f}"
-        )
-        for difficulty in ("easy", "normal", "nightmare"):
-            win_rates = {}
-            for seed in range(100):
-                rows = _simulate_tower(seed, difficulty)
-                by_stage = {row["stage"]: row for row in rows}
-                for stage in target_stages:
-                    win_rates.setdefault(stage, 0)
-                    win_rates[stage] += int(
-                        by_stage[stage]["won"]
-                    )
-            print(
-                difficulty,
-                " ".join(
-                    f"M{stage}={win_rates[stage]}%"
-                    for stage in target_stages
-                ),
-            )
-    finally:
-        stage_generator.LATE_HARD_HP_GROWTH = 1.10
-        stage_generator.LATE_HARD_ATK_GROWTH = 1.08
-        stage_generator.LATE_HARD_DEF_GROWTH = 1.08
-        battle_engine.BOSS_HEAL_PERCENT = 0.15

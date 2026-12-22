@@ -261,7 +261,7 @@ function updateActionButtons(state) {
     if (elements.btnHeal) {
         elements.btnHeal.disabled = potions <= 0;
         const healAmount = Number(state?.heal_amount);
-        if (Number.isFinite(healAmount) && healAmount >= 0) {
+        if (state?.heal_amount != null && healAmount > 0) {
             let healAmountLabel = elements.btnHeal.querySelector(".heal-amount-label");
             if (!healAmountLabel) {
                 healAmountLabel = document.createElement("span");

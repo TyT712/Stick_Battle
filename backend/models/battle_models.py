@@ -99,7 +99,6 @@ class ActionResponse(BattleStateResponse):
     logs: List[str]
     reward: Optional[StageReward] = None
     events: list[CombatEvent] = Field(default_factory=list)
-    heal_amount: Optional[int] = None
 
 
 class StartBattleResponse(BattleStateResponse):

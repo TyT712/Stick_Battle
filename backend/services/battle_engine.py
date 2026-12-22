@@ -1201,17 +1201,6 @@ def process_player_action(battle_id: str, action: str) -> dict:
 
     logs = [entry["message"] for entry in turn_state["logs"]]
     combat_events = list(turn_state.get("events", []))
-    response_heal_amount = None
-    if action == "heal":
-        for event in combat_events:
-            if (
-                event.get("phase") == "player"
-                and event.get("target") == "player"
-                and event.get("type") == "heal"
-                and int(event.get("amount", 0)) > 0
-            ):
-                response_heal_amount = int(event["amount"])
-                break
 
     # 2. Nếu Máy bị hạ gục thì kết thúc luôn, Máy không được đánh trả
     if bot["hp"] <= 0:
@@ -1228,7 +1217,6 @@ def process_player_action(battle_id: str, action: str) -> dict:
             logs=logs,
             reward=reward,
             events=combat_events,
-            heal_amount=response_heal_amount,
         )
 
     # 2.2. Nếu Người chơi gục ngã do sát thương dội ngược (ví dụ Ấn Ký Phản Bội)
@@ -1243,7 +1231,6 @@ def process_player_action(battle_id: str, action: str) -> dict:
             battle,
             logs=logs,
             events=combat_events,
-            heal_amount=response_heal_amount,
         )
 
     # 2.5. Xử lý sát thương thiêu đốt (nếu Máy đang bị dính hiệu ứng từ Pháp sư)
@@ -1272,7 +1259,6 @@ def process_player_action(battle_id: str, action: str) -> dict:
                 logs=logs,
                 reward=reward,
                 events=combat_events,
-                heal_amount=response_heal_amount,
             )
 
     # 2.6. Xử lý sát thương thiêu đốt trên Người chơi (ví dụ nội tại Quỷ Lửa Nhỏ)
@@ -1298,7 +1284,6 @@ def process_player_action(battle_id: str, action: str) -> dict:
                 battle,
                 logs=logs,
                 events=combat_events,
-                heal_amount=response_heal_amount,
             )
 
     # 3. Lượt Máy: áp dụng giảm 50% sát thương nếu người chơi đang phòng thủ
@@ -1358,13 +1343,11 @@ def process_player_action(battle_id: str, action: str) -> dict:
             logs=logs,
             reward=reward,
             events=combat_events,
-            heal_amount=response_heal_amount,
         )
     return build_battle_response(
         battle,
         logs=logs,
         events=combat_events,
-        heal_amount=response_heal_amount,
     )
 
 
