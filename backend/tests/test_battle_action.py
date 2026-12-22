@@ -241,7 +241,12 @@ def test_defend_action_clears_is_defending_after_bot_turn(battle, force_bot_atta
     assert result["player"]["hp"] == 120 - 5
     assert result["player"]["is_defending"] is False
     assert "phòng thủ" in result["logs"][0]
-    ActionResponse(**result)
+    phases = ActionResponse(**result).hud_phases
+    assert phases["player"].player.mp == 30
+    assert phases["player"].player.hp == 120
+    assert any(effect.id == "defend" for effect in phases["player"].player.status_effects)
+    assert phases["bot"].player.hp == 115
+    assert all(effect.id != "defend" for effect in phases["bot"].player.status_effects)
 
 
 def test_handle_defend_recovers_mana_and_halves_counterattack_damage(

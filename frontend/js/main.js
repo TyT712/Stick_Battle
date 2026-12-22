@@ -42,7 +42,8 @@ import {
 
 const DEFAULT_SKILL_MP_COST = 25;
 const ATTACK_ANIMATION_MS = 550;
-const BOT_COUNTER_DELAY_MS = 600;
+const BOT_COUNTER_DELAY_MS = 450;
+const RESULT_POPUP_DELAY_MS = 500;
 const STAT_GAIN_PER_POINT = {
     hp: 15,
     atk: 3,
@@ -379,42 +380,91 @@ function playCombatEvent(event, target, offsetY) {
     }
 }
 
-async function playTurnEffects(action, previousState, nextState) {
-    if (!Array.isArray(nextState.events)) {
-        await playLegacyTurnEffects(action, previousState, nextState);
-        return;
+function applyFallbackHudEvent(fighter, { type, amount }) {
+    switch (type) {
+        case "damage":
+        case "burn":
+        case "recoil":
+            fighter.hp = Math.max(0, fighter.hp - amount);
+            break;
+        case "heal":
+            fighter.hp = Math.min(fighter.max_hp, fighter.hp + amount);
+            break;
+        case "mp":
+            fighter.mp = Math.max(0, Math.min(fighter.max_mp, fighter.mp + amount));
+            break;
     }
+}
 
-    if (action === "attack" || action === "skill") {
-        playCombatEffect(elements.playerAvatarWrap, PLAYER_TURN_EFFECTS[action]);
-        await waitForCombatBeat(ATTACK_ANIMATION_MS);
+async function playTurnEffects(action, previousState, nextState) {
+    const events = nextState.events;
+    const phases = nextState.hud_phases ?? {};
+    const playerEvents = Array.isArray(events) ? events.filter(({ phase }) => phase === "player") : [];
+    const playerMpEvents = playerEvents.filter(({ target, type }) => target === "player" && type === "mp");
+    const playerMpChange = playerMpEvents.reduce((total, { amount }) => total + amount, 0);
+    const playerAtStart = {
+        ...previousState.player,
+        mp: phases.player?.player.mp ?? (
+            Array.isArray(events) ? previousState.player.mp + playerMpChange : nextState.player.mp
+        ),
+        potions: phases.player?.player.potions ?? nextState.player.potions,
+    };
+    renderPlayerCombatHud(previousState, playerAtStart);
+
+    if (!Array.isArray(events)) {
+        await playLegacyTurnEffects(action, previousState, nextState, playerAtStart);
+        return;
     }
 
     const targets = { player: elements.playerAvatarWrap, bot: elements.botAvatarWrap };
     const labels = { player: 0, bot: 0 };
-    const botAttacked = nextState.events.some(({ phase, target, type }) =>
-        phase === "bot" && target === "player" && type === "damage"
-    );
-    let lastPhase;
-    // Thiêu đốt có thể kết liễu mục tiêu trước khi Máy phản công.
-    // Giữ thứ tự sự kiện từ máy chủ, kể cả khi end_turn xuất hiện trước pha bot.
-    for (const event of nextState.events) {
-        if (event.phase !== lastPhase) {
-            if (event.phase === "bot") {
-                await waitForCombatBeat(BOT_COUNTER_DELAY_MS);
-                if (botAttacked) {
-                    playCombatEffect(elements.botAvatarWrap, "attack-lunge-bot");
-                    await waitForCombatBeat(ATTACK_ANIMATION_MS);
-                }
-            } else if (event.phase === "end_turn" && lastPhase) {
-                await waitForCombatBeat(END_TURN_EFFECT_DELAY_MS);
-            }
-            lastPhase = event.phase;
-        }
-
+    let hud = { player: { ...previousState.player }, bot: { ...previousState.bot } };
+    const playEvent = (event) => {
         const offsetY = (labels[event.target] % 3) * 28;
         playCombatEvent(event, targets[event.target], offsetY);
         if (event.amount !== 0 && event.type !== "defend") labels[event.target] += 1;
+    };
+    const renderPhase = (phaseEvents, snapshot) => {
+        for (const event of phaseEvents) {
+            if (!playerMpEvents.includes(event)) playEvent(event);
+            if (!snapshot) applyFallbackHudEvent(hud[event.target], event);
+        }
+        if (snapshot) hud = { player: { ...snapshot.player }, bot: { ...snapshot.bot } };
+        renderCombatHud(previousState, hud);
+    };
+
+    const playerAttacked = action === "attack" || action === "skill";
+    if (playerAttacked) {
+        playCombatEffect(elements.playerAvatarWrap, PLAYER_TURN_EFFECTS[action]);
+    }
+    for (const event of playerMpEvents) playEvent(event);
+    if (playerAttacked) {
+        await waitForCombatBeat(ATTACK_ANIMATION_MS);
+    }
+    hud.player.potions = playerAtStart.potions;
+    renderPhase(playerEvents, phases.player);
+
+    const botEvents = events.filter(({ phase }) => phase === "bot");
+    // Thiêu đốt có thể kết liễu mục tiêu trước khi Máy phản công.
+    const burnEvents = events.filter(({ phase, type }) => phase === "end_turn" && type === "burn");
+    if (burnEvents.length > 0 || phases.before_bot) {
+        await waitForCombatBeat(END_TURN_EFFECT_DELAY_MS);
+        renderPhase(burnEvents, phases.before_bot ?? (phases.player && !phases.bot ? nextState : null));
+    }
+
+    if (botEvents.length > 0 || phases.bot) {
+        await waitForCombatBeat(BOT_COUNTER_DELAY_MS);
+        if (botEvents.some(({ target, type }) => target === "player" && type === "damage")) {
+            playCombatEffect(elements.botAvatarWrap, "attack-lunge-bot");
+            await waitForCombatBeat(ATTACK_ANIMATION_MS);
+        }
+        renderPhase(botEvents, phases.bot);
+    }
+
+    const regeneration = events.filter(({ phase, type }) => phase === "end_turn" && type !== "burn");
+    if (regeneration.length > 0) {
+        await waitForCombatBeat(END_TURN_EFFECT_DELAY_MS);
+        renderPhase(regeneration, nextState);
     }
 }
 
@@ -429,7 +479,7 @@ function hasLegacyCriticalHit(logs, name) {
     });
 }
 
-async function playLegacyTurnEffects(action, previousState, nextState) {
+async function playLegacyTurnEffects(action, previousState, nextState, playerAtStart) {
     const playerEffect = PLAYER_TURN_EFFECTS[action];
     if (playerEffect) playCombatEffect(elements.playerAvatarWrap, playerEffect);
 
@@ -481,6 +531,7 @@ async function playLegacyTurnEffects(action, previousState, nextState) {
     if (botHpLost > 0) {
         playDamageEffect(elements.botAvatarWrap, `-${botHpLost}`, playerCrit);
     }
+    renderCombatHud(previousState, { player: playerAtStart, bot: nextState.bot });
 
     if (!botAttacked) {
         if (playerHpLost > 0) {
@@ -566,14 +617,47 @@ function renderBossSkillWarning(state) {
     warning.setAttribute("aria-hidden", String(!shouldShow));
 }
 
+function renderPlayerCombatHud(state, player = state.player) {
+    renderFighterBars(
+        player,
+        elements.playerName,
+        elements.playerHpFill,
+        elements.playerHpText,
+        elements.playerMpFill,
+        elements.playerMpText
+    );
+    if (elements.potionCount) {
+        const potions = player?.potions ?? state.potions;
+        if (typeof potions === "number") elements.potionCount.textContent = String(potions);
+    }
+}
+
+function renderCombatHud(state, fighters = state) {
+    const player = state.player && { ...state.player, ...fighters.player };
+    const bot = state.bot && { ...state.bot, ...fighters.bot };
+    renderPlayerCombatHud(state, player);
+    renderEnemyAndStageHUD({ ...state, bot });
+    renderFighterBars(
+        bot,
+        elements.arenaBotName,
+        elements.arenaBotHpFill,
+        elements.arenaBotHpText,
+        elements.arenaBotMpFill,
+        elements.arenaBotMpText
+    );
+    if (elements.arenaBotPotions && bot) {
+        elements.arenaBotPotions.textContent = String(bot.potions ?? 0);
+    }
+    renderBattleStatusEffects(fighters);
+}
+
 function renderBattleState(state) {
     if (!state) return;
 
     // 1. Cập nhật HUD số màn & HUD địch góc trên
-    renderEnemyAndStageHUD(state);
+    renderCombatHud(state);
     renderBossPresentation(state, elements.botAvatarWrap);
     renderNormalEnemyAvatar(state.bot, elements.botAvatarWrap);
-    renderBattleStatusEffects(state);
     renderBossSkillWarning(state);
 
     // 2. Cập nhật Phe Người chơi trên sân đấu 1v1
@@ -586,15 +670,6 @@ function renderBattleState(state) {
             })
             : [];
         renderOwnedRelics(ownedRelics);
-
-        renderFighterBars(
-            player,
-            elements.playerName,
-            elements.playerHpFill,
-            elements.playerHpText,
-            elements.playerMpFill,
-            elements.playerMpText
-        );
 
         if (elements.playerAtk) elements.playerAtk.textContent = String(player.atk ?? 0);
         if (elements.playerDef) elements.playerDef.textContent = String(player.def_ ?? 0);
@@ -612,34 +687,14 @@ function renderBattleState(state) {
         }
     }
 
-    if (elements.potionCount) {
-        if (typeof state.player?.potions === "number") {
-            elements.potionCount.textContent = String(state.player.potions);
-        } else if (typeof state.potions === "number") {
-            elements.potionCount.textContent = String(state.potions);
-        }
-    }
-
     // 3. Cập nhật Phe Máy / Boss trên sân đấu 1v1
     const bot = state.bot;
     if (bot) {
-        renderFighterBars(
-            bot,
-            elements.arenaBotName,
-            elements.arenaBotHpFill,
-            elements.arenaBotHpText,
-            elements.arenaBotMpFill,
-            elements.arenaBotMpText
-        );
-
         const isBoss = Boolean(bot.is_boss);
         elements.arenaBossBadge?.classList.toggle("hidden", !isBoss);
 
         if (elements.arenaBotAtk) elements.arenaBotAtk.textContent = String(bot.atk ?? 0);
         if (elements.arenaBotDef) elements.arenaBotDef.textContent = String(bot.def_ ?? 0);
-        if (elements.arenaBotPotions) {
-            elements.arenaBotPotions.textContent = String(bot.potions ?? 0);
-        }
     }
 }
 
@@ -1319,6 +1374,10 @@ async function handleAction(action) {
         renderBattleState(nextState);
         renderBattleLogs(nextState.logs, nextState);
 
+        if (nextState.status !== "ongoing") {
+            // Giữ thanh HP ở mốc kết liễu trước khi hộp thoại che sân đấu.
+            await new Promise((resolve) => window.setTimeout(resolve, RESULT_POPUP_DELAY_MS));
+        }
         if (nextState.status === "player_win") {
             openUpgradeDialog(nextState);
         } else if (nextState.status === "bot_win") {

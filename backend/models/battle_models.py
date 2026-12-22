@@ -82,6 +82,18 @@ class CombatEvent(BaseModel):
     is_crit: bool = False
 
 
+class CombatantHUD(BaseModel):
+    hp: int
+    mp: int
+    potions: int
+    status_effects: list[StatusEffect]
+
+
+class CombatPhaseHUD(BaseModel):
+    player: CombatantHUD
+    bot: CombatantHUD
+
+
 class ActionRequest(BaseModel):
     battle_id: str
     action: Literal["attack", "defend", "skill", "heal"] = "attack"
@@ -105,6 +117,9 @@ class ActionResponse(BattleStateResponse):
     logs: List[str]
     reward: Optional[StageReward] = None
     events: list[CombatEvent] = Field(default_factory=list)
+    hud_phases: dict[Literal["player", "before_bot", "bot"], CombatPhaseHUD] = Field(
+        default_factory=dict
+    )
 
 
 class StartBattleResponse(BattleStateResponse):
