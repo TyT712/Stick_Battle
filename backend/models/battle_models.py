@@ -73,6 +73,8 @@ class BattleStateResponse(BaseModel):
 
 
 class CombatEvent(BaseModel):
+    """Một hiệu ứng trong thứ tự xử lý lượt, với MP và khiên dùng giá trị có dấu."""
+
     phase: Literal["player", "bot", "end_turn"]
     target: Literal["player", "bot"]
     type: Literal["damage", "heal", "mp", "shield", "recoil", "burn", "defend"]

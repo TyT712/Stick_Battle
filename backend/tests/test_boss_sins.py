@@ -225,6 +225,7 @@ def test_greed_steals_20_mp_into_shield_and_absorbs_damage():
     assert greed_boss["hp"] == 457  # Chỉ mất 10 HP sau khi khiên chặn 20
     assert "chặn 20 sát thương" in note
     assert {"phase": "player", "target": "bot", "type": "shield", "amount": -20, "is_crit": False} in events
+    assert {"phase": "player", "target": "bot", "type": "damage", "amount": 10, "is_crit": False} in events
     assert not any(event["type"] == "defend" for event in events)
 
 
@@ -365,6 +366,8 @@ def test_sloth_nullifies_archer_crit_and_reduces_player_damage_by_15_percent(mon
     assert sloth_boss["hp"] == 415  # Mất đúng 85 HP (không nhân crit 1.5x)
     assert player["sloth_slow_turns"] == 1
     assert "vô hiệu hóa chí mạng" in turn_state["logs"][-1]["message"]
+    hit = next(event for event in turn_state["events"] if event["type"] == "damage")
+    assert hit["is_crit"] is False
     assert "Áp Lực Trì Trệ" in turn_state["logs"][-1]["message"]
 
     # Kiểm tra trực tiếp helper apply_sloth_slow_to_player_damage cho lượt cuối
