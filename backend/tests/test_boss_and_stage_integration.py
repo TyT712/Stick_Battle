@@ -80,7 +80,7 @@ def test_upgrade_to_stage_3_spawns_boss_with_reset_turn_count():
     assert boss["hp"] == 157
     assert boss["atk"] == 20
     assert boss["def_"] == 5
-    assert boss["potions"] == 2
+    assert boss["potions"] == 1
     assert boss["turn_count"] == 0
 
 

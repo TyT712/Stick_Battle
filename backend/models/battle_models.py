@@ -67,6 +67,7 @@ class BattleStateResponse(BaseModel):
     boss_turns_until_skill: Optional[int] = None
     stage: int = 1
     difficulty: Literal["easy", "normal", "nightmare"] = "normal"
+    heal_amount: Optional[int] = None
 
 
 class CombatEvent(BaseModel):

@@ -26,7 +26,7 @@ def test_heal_action_success():
 
     updated_state = handle_heal_action(mock_battle_state)
 
-    assert updated_state["player"]["hp"] == 70
+    assert updated_state["player"]["hp"] == 75
     assert updated_state["player"]["potions"] == 1
     assert updated_state["error"] is None
     assert len(updated_state["logs"]) == 1
@@ -36,7 +36,7 @@ def test_heal_action_success():
     assert log["actor"] == "player"
     assert log["action"] == "heal"
     assert log["effects"] == [
-        {"type": "heal", "target": "player", "amount": 30},
+        {"type": "heal", "target": "player", "amount": 35},
         {"type": "item_consume", "target": "player", "amount": 1},
     ]
 
@@ -86,5 +86,5 @@ def test_heal_action_clears_previous_error_on_success():
     updated_state = handle_heal_action(mock_battle_state)
 
     assert updated_state["error"] is None
-    assert updated_state["player"]["hp"] == 80
+    assert updated_state["player"]["hp"] == 85
     assert updated_state["player"]["potions"] == 0

@@ -258,7 +258,21 @@ function updateActionButtons(state) {
     if (elements.btnAttack) elements.btnAttack.disabled = false;
     if (elements.btnDefend) elements.btnDefend.disabled = false;
     if (elements.btnSkill) elements.btnSkill.disabled = playerMp < skillMpCost;
-    if (elements.btnHeal) elements.btnHeal.disabled = potions <= 0;
+    if (elements.btnHeal) {
+        elements.btnHeal.disabled = potions <= 0;
+        const healAmount = Number(state?.heal_amount);
+        if (state?.heal_amount != null && healAmount > 0) {
+            let healAmountLabel = elements.btnHeal.querySelector(".heal-amount-label");
+            if (!healAmountLabel) {
+                healAmountLabel = document.createElement("span");
+                healAmountLabel.className = "heal-amount-label";
+                elements.btnHeal.append(document.createTextNode(" "));
+                elements.btnHeal.append(healAmountLabel);
+            }
+            healAmountLabel.textContent = `(+${healAmount} HP)`;
+            elements.btnHeal.setAttribute("aria-label", `Hồi máu +${healAmount} HP`);
+        }
+    }
 }
 
 function waitForCombatBeat(milliseconds) {
