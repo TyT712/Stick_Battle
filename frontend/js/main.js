@@ -132,7 +132,7 @@ const elements = {
     btnSkill: document.getElementById("btn-skill"),
     btnDefend: document.getElementById("btn-defend"),
     btnHeal: document.getElementById("btn-heal"),
-    healStatus: document.getElementById("heal-status"),
+    healAmountLabel: document.getElementById("heal-amount-label"),
 
     // Popup nâng cấp giữa màn (SB-13)
     upgradeDialog: document.getElementById("upgrade-dialog"),
@@ -240,10 +240,13 @@ function getPotionCount(state) {
     return Number.isNaN(parsed) ? 0 : parsed;
 }
 
-function setAllActionButtonsDisabled(disabled) {
-    for (const button of actionButtons) {
-        button.disabled = disabled;
-    }
+function setActionButtonState(button, { disabled = false, reason = "", hint = "" } = {}) {
+    if (!button) return;
+    button.disabled = disabled;
+    const control = button.parentElement;
+    const description = control?.querySelector(".action-lock-reason");
+    if (description && description.textContent !== reason) description.textContent = reason;
+    if (control) control.title = reason || hint;
 }
 
 function setBattleRequestPending(pending) {
@@ -251,20 +254,31 @@ function setBattleRequestPending(pending) {
     if (elements.btnExitBattle) elements.btnExitBattle.disabled = pending;
 }
 
+function updateHealButtonLabel(state, reason) {
+    const healAmount = Number(state?.heal_amount);
+    const amount = Number.isFinite(healAmount) && healAmount > 0 ? `(+${healAmount} HP)` : "";
+    if (elements.healAmountLabel) {
+        elements.healAmountLabel.textContent = amount;
+        elements.healAmountLabel.hidden = !amount;
+    }
+
+    const label = amount ? `Hồi máu +35% HP ${amount}` : "Hồi máu +35% HP";
+    elements.btnHeal?.setAttribute("aria-label", reason ? `${label} — ${reason}` : label);
+}
+
 function updateActionButtons(state) {
     if (actionButtons.length === 0) return;
 
-    if (isRequestPending || !state || state.status !== "ongoing") {
-        setAllActionButtonsDisabled(true);
-        if (elements.healStatus) {
-            elements.healStatus.textContent = "";
-            elements.healStatus.hidden = true;
+    if (isRequestPending || state?.status !== "ongoing") {
+        const reason = isRequestPending ? "Đang xử lý lượt" : state ? "Trận đấu đã kết thúc" : "";
+        for (const button of actionButtons) {
+            setActionButtonState(button, { disabled: true, reason });
         }
+        updateHealButtonLabel(state, reason);
         return;
     }
 
-    const playerMp = state.player?.mp ?? 0;
-    const skillMpCost = getSkillMpCost(state);
+    const missingMp = Math.max(0, getSkillMpCost(state) - (state.player?.mp ?? 0));
     const potions = getPotionCount(state);
     const playerHp = Number(state.player?.hp);
     const maxHp = Number(state.player?.max_hp);
@@ -273,44 +287,21 @@ function updateActionButtons(state) {
     const healDisabledReason = isHpFull
         ? "HP đã đầy"
         : potions <= 0
-            ? "Hết bình máu"
+            ? "Hết bình"
             : "";
 
-    if (elements.btnAttack) elements.btnAttack.disabled = false;
-    if (elements.btnDefend) elements.btnDefend.disabled = false;
-    if (elements.btnSkill) elements.btnSkill.disabled = playerMp < skillMpCost;
-    if (elements.btnHeal) {
-        elements.btnHeal.disabled = Boolean(healDisabledReason);
-        if (healDisabledReason) {
-            elements.btnHeal.title = healDisabledReason;
-        } else {
-            elements.btnHeal.removeAttribute("title");
-        }
-        const healAmount = Number(state?.heal_amount);
-        const healActionLabel = state?.heal_amount != null && healAmount > 0
-            ? `Hồi máu +${healAmount} HP`
-            : "Hồi máu";
-        elements.btnHeal.setAttribute(
-            "aria-label",
-            healDisabledReason
-                ? `${healActionLabel} — ${healDisabledReason}`
-                : healActionLabel
-        );
-        if (state?.heal_amount != null && healAmount > 0) {
-            let healAmountLabel = elements.btnHeal.querySelector(".heal-amount-label");
-            if (!healAmountLabel) {
-                healAmountLabel = document.createElement("span");
-                healAmountLabel.className = "heal-amount-label";
-                elements.btnHeal.append(document.createTextNode(" "));
-                elements.btnHeal.append(healAmountLabel);
-            }
-            healAmountLabel.textContent = `(+${healAmount} HP)`;
-        }
-    }
-    if (elements.healStatus) {
-        elements.healStatus.textContent = healDisabledReason;
-        elements.healStatus.hidden = !healDisabledReason;
-    }
+    setActionButtonState(elements.btnAttack);
+    setActionButtonState(elements.btnDefend);
+    setActionButtonState(elements.btnSkill, {
+        disabled: missingMp > 0,
+        reason: missingMp > 0 ? `Thiếu ${missingMp} MP` : "",
+    });
+    setActionButtonState(elements.btnHeal, {
+        disabled: Boolean(healDisabledReason),
+        reason: healDisabledReason,
+        hint: state.heal_amount > 0 ? `Hồi tối đa ${state.heal_amount} HP` : "",
+    });
+    updateHealButtonLabel(state, healDisabledReason);
 }
 
 function waitForCombatBeat(milliseconds) {
@@ -503,7 +494,7 @@ async function playLegacyTurnEffects(action, previousState, nextState, playerAtS
             (message) =>
                 typeof message === "string" &&
                 message.includes(botName) &&
-                /(đánh thường|dùng kỹ năng|tung kỹ năng)/iu.test(message)
+                /(đánh thường|dùng kỹ năng|tung kỹ năng|bùng nổ kỹ năng)/iu.test(message)
         )
     );
 
@@ -548,8 +539,6 @@ async function playLegacyTurnEffects(action, previousState, nextState, playerAtS
 
     if (playerHpLost > 0) {
         playDamageEffect(elements.playerAvatarWrap, `-${playerHpLost}`, botCrit);
-    } else if (action === "defend") {
-        playCombatEffect(elements.playerAvatarWrap, "shield-glow");
     }
 }
 
@@ -1316,7 +1305,7 @@ async function handleAction(action) {
     }
 
     setBattleRequestPending(true);
-    setAllActionButtonsDisabled(true);
+    updateActionButtons(currentBattleState);
     // Phát tiếng ngay khi bấm nút hành động (SB-67 [FE-5])
     playSound(action);
     const previousState = currentBattleState;
