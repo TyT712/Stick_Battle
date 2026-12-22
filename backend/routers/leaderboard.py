@@ -11,8 +11,10 @@ from models.leaderboard_models import (
     LeaderboardRankedEntry,
 )
 from services.leaderboard_service import (
+    LeaderboardBattleError,
     LeaderboardStorageError,
     add_entry,
+    add_entry_from_battle,
     get_top_entries,
 )
 
@@ -25,7 +27,15 @@ router = APIRouter(prefix="/api", tags=["Leaderboard"])
 def api_create_leaderboard_entry(request: LeaderboardCreateRequest):
     """Lưu kỷ lục của một lượt chơi leo tháp và trả về thứ hạng vừa đạt được."""
     try:
-        entry, rank = add_entry(request)
+        if request.battle_id:
+            entry, rank = add_entry_from_battle(request.battle_id, request.player_name)
+        else:
+            entry, rank = add_entry(request)
+    except LeaderboardBattleError as error:
+        raise HTTPException(
+            status_code=error.status_code,
+            detail=error.message,
+        )
     except LeaderboardStorageError as error:
         logger.error("Lỗi lưu bảng xếp hạng: %s", error)
         raise HTTPException(

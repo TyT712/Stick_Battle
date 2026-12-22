@@ -1,6 +1,8 @@
 from pydantic import AliasChoices, BaseModel, Field, field_validator
 from typing import Dict, Literal, List, Optional, Any
 
+from models.leaderboard_models import RunStats
+
 
 class StatusEffect(BaseModel):
     id: str
@@ -70,6 +72,8 @@ class BattleStateResponse(BaseModel):
     stage: int = 1
     difficulty: Literal["easy", "normal", "nightmare"] = "normal"
     heal_amount: Optional[int] = None
+    highest_stage_cleared: int = Field(default=0, ge=0)
+    run_stats: Optional[RunStats] = None
 
 
 class CombatEvent(BaseModel):
