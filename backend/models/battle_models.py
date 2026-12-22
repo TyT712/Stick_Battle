@@ -87,6 +87,8 @@ class StageReward(BaseModel):
     is_boss: bool
     base_potential_points: int
     hp_bonus_potential_points: int
+    # BUG-H7: thưởng +1 Điểm Tiềm Năng khi hạ Boss ở độ khó Ác Mộng (tách riêng khỏi base/hp bonus)
+    difficulty_bonus_potential_points: int = 0
     potential_points: int
     skill_points: int
     has_high_hp_bonus: bool
