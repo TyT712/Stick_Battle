@@ -330,14 +330,107 @@ function showFloatingText(target, ...args) {
     renderFloatingText(target, ...args);
 }
 
+const PLAYER_TURN_EFFECTS = {
+    attack: "attack-lunge-player",
+    skill: "skill-cast-burst",
+    defend: "shield-glow",
+    heal: "heal-aura",
+};
+const END_TURN_EFFECT_DELAY_MS = 180;
+
+function playDamageEffect(target, text, isCrit, offsetY = 0) {
+    playCombatEffect(target, "hit-shake", "damage-flash");
+    playCombatEffect(elements.battleArena, "arena-shake");
+    showFloatingText(target, text, "damage", { offsetY });
+    if (isCrit) {
+        showFloatingText(target, "CHÍ MẠNG!", "crit", { offsetX: 12, offsetY: offsetY - 24 });
+    }
+}
+
+function playCombatEvent(event, target, offsetY) {
+    const { amount, type } = event;
+    if (amount === 0) return;
+    const sign = amount > 0 ? "+" : "";
+
+    switch (type) {
+        case "damage":
+            playDamageEffect(target, `-${amount}`, event.is_crit, offsetY);
+            break;
+        case "burn":
+            playDamageEffect(target, `-${amount} Thiêu đốt`, false, offsetY);
+            break;
+        case "recoil":
+            playDamageEffect(target, `-${amount} Phản đòn`, false, offsetY);
+            break;
+        case "heal":
+            playCombatEffect(target, "heal-aura");
+            showFloatingText(target, `+${amount} HP`, "heal", { offsetY });
+            break;
+        case "mp":
+            showFloatingText(target, `${sign}${amount} MP`, "mana", { offsetY });
+            break;
+        case "shield":
+            playCombatEffect(target, "shield-glow");
+            showFloatingText(target, `${sign}${amount} Khiên`, "mana", { offsetY });
+            break;
+        case "defend":
+            playCombatEffect(target, "shield-glow");
+            break;
+    }
+}
+
 async function playTurnEffects(action, previousState, nextState) {
-    const playerEffects = {
-        attack: "attack-lunge-player",
-        skill: "skill-cast-burst",
-        defend: "shield-glow",
-        heal: "heal-aura",
-    };
-    const playerEffect = playerEffects[action];
+    if (!Array.isArray(nextState.events)) {
+        await playLegacyTurnEffects(action, previousState, nextState);
+        return;
+    }
+
+    if (action === "attack" || action === "skill") {
+        playCombatEffect(elements.playerAvatarWrap, PLAYER_TURN_EFFECTS[action]);
+        await waitForCombatBeat(ATTACK_ANIMATION_MS);
+    }
+
+    const targets = { player: elements.playerAvatarWrap, bot: elements.botAvatarWrap };
+    const labels = { player: 0, bot: 0 };
+    const botAttacked = nextState.events.some(({ phase, target, type }) =>
+        phase === "bot" && target === "player" && type === "damage"
+    );
+    let lastPhase;
+    // Thiêu đốt có thể kết liễu mục tiêu trước khi Máy phản công.
+    // Giữ thứ tự sự kiện từ máy chủ, kể cả khi end_turn xuất hiện trước pha bot.
+    for (const event of nextState.events) {
+        if (event.phase !== lastPhase) {
+            if (event.phase === "bot") {
+                await waitForCombatBeat(BOT_COUNTER_DELAY_MS);
+                if (botAttacked) {
+                    playCombatEffect(elements.botAvatarWrap, "attack-lunge-bot");
+                    await waitForCombatBeat(ATTACK_ANIMATION_MS);
+                }
+            } else if (event.phase === "end_turn" && lastPhase) {
+                await waitForCombatBeat(END_TURN_EFFECT_DELAY_MS);
+            }
+            lastPhase = event.phase;
+        }
+
+        const offsetY = (labels[event.target] % 3) * 28;
+        playCombatEvent(event, targets[event.target], offsetY);
+        if (event.amount !== 0 && event.type !== "defend") labels[event.target] += 1;
+    }
+}
+
+function hasLegacyCriticalHit(logs, name) {
+    return logs.some((message) => {
+        if (typeof message !== "string") return false;
+        const prefix = name ? `${name} ` : "";
+        if (!message.startsWith(prefix)) return false;
+        const detail = message.slice(prefix.length);
+        return /(?:chí mạng|\bcritical\b|\bcrit\b)/iu.test(detail)
+            && !/vô hiệu hóa chí mạng/iu.test(detail);
+    });
+}
+
+async function playLegacyTurnEffects(action, previousState, nextState) {
+    const playerEffect = PLAYER_TURN_EFFECTS[action];
     if (playerEffect) playCombatEffect(elements.playerAvatarWrap, playerEffect);
 
     const botHpLost = (previousState.bot?.hp ?? 0) - (nextState.bot?.hp ?? 0);
@@ -350,18 +443,8 @@ async function playTurnEffects(action, previousState, nextState) {
     const logs = Array.isArray(nextState.logs) ? nextState.logs : [];
     const botName = nextState.bot?.name;
     const playerName = nextState.player?.name ?? previousState.player?.name;
-    const playerCrit = logs.some(
-        (message) =>
-            typeof message === "string" &&
-            (typeof playerName !== "string" || message.includes(playerName)) &&
-            /(?:chí mạng|critical|CRIT)/iu.test(message)
-    );
-    const botCrit = logs.some(
-        (message) =>
-            typeof message === "string" &&
-            (typeof botName !== "string" || message.includes(botName)) &&
-            /(?:đòn đánh chí mạng|chí mạng|critical|CRIT)/iu.test(message)
-    );
+    const playerCrit = hasLegacyCriticalHit(logs, playerName);
+    const botCrit = hasLegacyCriticalHit(logs, botName);
     const botAttacked = Boolean(
         botName &&
         logs.some(
@@ -396,22 +479,12 @@ async function playTurnEffects(action, previousState, nextState) {
 
     await waitForCombatBeat(ATTACK_ANIMATION_MS);
     if (botHpLost > 0) {
-        playCombatEffect(elements.botAvatarWrap, "hit-shake", "damage-flash");
-        playCombatEffect(elements.battleArena, "arena-shake");
-        showFloatingText(elements.botAvatarWrap, `-${botHpLost}`, "damage");
-        if (playerCrit) {
-            showFloatingText(elements.botAvatarWrap, "CHÍ MẠNG!", "crit", { offsetX: 12, offsetY: -24 });
-        }
+        playDamageEffect(elements.botAvatarWrap, `-${botHpLost}`, playerCrit);
     }
 
     if (!botAttacked) {
         if (playerHpLost > 0) {
-            playCombatEffect(elements.playerAvatarWrap, "hit-shake", "damage-flash");
-            playCombatEffect(elements.battleArena, "arena-shake");
-            showFloatingText(elements.playerAvatarWrap, `-${playerHpLost}`, "damage");
-            if (botCrit) {
-                showFloatingText(elements.playerAvatarWrap, "CHÍ MẠNG!", "crit", { offsetX: 12, offsetY: -24 });
-            }
+            playDamageEffect(elements.playerAvatarWrap, `-${playerHpLost}`, botCrit);
         }
         return;
     }
@@ -421,12 +494,7 @@ async function playTurnEffects(action, previousState, nextState) {
     await waitForCombatBeat(ATTACK_ANIMATION_MS);
 
     if (playerHpLost > 0) {
-        playCombatEffect(elements.playerAvatarWrap, "hit-shake", "damage-flash");
-        playCombatEffect(elements.battleArena, "arena-shake");
-        showFloatingText(elements.playerAvatarWrap, `-${playerHpLost}`, "damage");
-        if (botCrit) {
-            showFloatingText(elements.playerAvatarWrap, "CHÍ MẠNG!", "crit", { offsetX: 12, offsetY: -24 });
-        }
+        playDamageEffect(elements.playerAvatarWrap, `-${playerHpLost}`, botCrit);
     } else if (action === "defend") {
         playCombatEffect(elements.playerAvatarWrap, "shield-glow");
     }

@@ -251,10 +251,12 @@ def build_battle_response(battle: dict, **extra_fields) -> dict:
     }
     response.pop("last_accessed_at", None)
     if "events" in response:
+        # Đòn của Bot vẫn diễn ra khi phòng thủ làm sát thương về 0.
         response["events"] = [
             event
             for event in response["events"]
-            if int(event.get("amount", 0)) != 0
+            if event["amount"] != 0
+            or (event["phase"] == "bot" and event["type"] == "damage")
         ]
     # Ngọc Giảm MP Skill: trả về MP kỹ năng thực tế để nút Kỹ năng sáng đúng ngưỡng.
     # Chỉ sửa bản sao gửi cho client, giữ nguyên chỉ số gốc trong phiên đấu.
@@ -610,6 +612,13 @@ def _execute_bot_turn(
                 f'{bot["name"]} đánh thường, gây {damage} sát thương. {crit_msg}'
             )
 
+        bot_result_events.append({
+            "phase": "bot",
+            "target": "player",
+            "type": "damage",
+            "amount": damage,
+            "is_crit": bool(bot_result.get("is_crit", False)),
+        })
         normal_passive_result = apply_normal_enemy_on_hit_passive(bot, player, damage)
         if normal_passive_result["passive_type"] is not None:
             bot_result["normal_passive"] = normal_passive_result
@@ -626,13 +635,6 @@ def _execute_bot_turn(
             bot_result["message"] = (
                 f'{bot_result["message"]} {normal_passive_result["effect_message"]}'
             )
-        bot_result_events.append({
-            "phase": "bot",
-            "target": "player",
-            "type": "damage",
-            "amount": damage,
-            "is_crit": bool(bot_result.get("is_crit", False)),
-        })
     elif action == "heal":
         heal_percent = BOSS_HEAL_PERCENT if bot.get("is_boss", False) else NORMAL_BOT_HEAL_PERCENT
         heal_amount = max(1, round(bot["max_hp"] * heal_percent))
@@ -787,11 +789,7 @@ def _execute_bot_turn(
     if extra_notes:
         bot_result["message"] = f'{bot_result["message"]} {" ".join(extra_notes)}'
 
-    bot_result["events"] = [
-        event
-        for event in bot_result_events
-        if int(event.get("amount", 0)) != 0
-    ]
+    bot_result["events"] = bot_result_events
     return bot_result
 
 
@@ -799,6 +797,8 @@ def _apply_damage_to_bot(
     bot: dict,
     raw_damage: int,
     events: Optional[list[dict]] = None,
+    *,
+    is_crit: bool = False,
 ) -> tuple[int, str]:
     """Áp dụng sát thương lên bot (tính phòng thủ, khiên Tham Lam và tích Nộ Phẫn Nộ)."""
     from services.boss_sins import absorb_damage_with_boss_shield, add_wrath_rage
@@ -829,6 +829,14 @@ def _apply_damage_to_bot(
                 "amount": -shield_absorbed,
                 "is_crit": False,
             })
+    if events is not None and hp_damage > 0:
+        events.append({
+            "phase": "player",
+            "target": "bot",
+            "type": "damage",
+            "amount": hp_damage,
+            "is_crit": is_crit,
+        })
     return damage, "".join(notes)
 
 
@@ -881,14 +889,7 @@ def _handle_attack_action(battle_state: dict) -> dict:
     raw_damage = calculate_damage(player["atk"], target_def)
     raw_damage, slow_message = apply_sloth_slow_to_player_damage(player, raw_damage)
     raw_damage, is_crit, crit_nullified = _roll_player_crit(player, bot, raw_damage)
-    damage, defend_message = _apply_damage_to_bot(bot, raw_damage, events)
-    events.append({
-        "phase": "player",
-        "target": "bot",
-        "type": "damage",
-        "amount": damage,
-        "is_crit": is_crit,
-    })
+    damage, defend_message = _apply_damage_to_bot(bot, raw_damage, events, is_crit=is_crit)
     lifesteal_healed, lifesteal_message = _apply_player_lifesteal(player, damage)
     recoil_damage, recoil_message = apply_lust_betrayal_recoil(player, damage)
 
@@ -1098,14 +1099,8 @@ def handle_skill_action(battle_state: dict, skill_name: Optional[str] = None) ->
             bot,
             raw_damage,
             battle_state.setdefault("events", []),
+            is_crit=is_crit,
         )
-        battle_state["events"].append({
-            "phase": "player",
-            "target": "bot",
-            "type": "damage",
-            "amount": damage,
-            "is_crit": is_crit,
-        })
         if is_crit:
             extra_messages.append(" Đòn đánh chí mạng!")
             extra_effects.append({"type": "crit", "target": "bot", "amount": damage})
@@ -1190,6 +1185,13 @@ def handle_skill_action(battle_state: dict, skill_name: Optional[str] = None) ->
         defend_message = ""
         if damage > 0:
             bot["hp"] = max(0, bot.get("hp", 0) - damage)
+            battle_state.setdefault("events", []).append({
+                "phase": "player",
+                "target": "bot",
+                "type": "damage",
+                "amount": damage,
+                "is_crit": False,
+            })
 
     skill_label = f" {skill_name}" if skill_name else ""
     new_log = {

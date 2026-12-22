@@ -54,6 +54,19 @@ def test_start_new_battle_saves_requested_difficulty():
     assert battle_engine.BATTLE_SESSIONS[state["battle_id"]]["difficulty"] == "easy"
 
 
+def test_bot_attack_event_is_kept_when_defense_reduces_damage_to_zero(battle, force_bot_attack):
+    battle["bot"]["atk"] = battle["player"]["def_"] + 1
+
+    response = ActionResponse(**process_player_action(battle["battle_id"], "defend"))
+
+    assert response.player.hp == battle["player"]["max_hp"]
+    assert any(
+        event.phase == "bot" and event.target == "player"
+        and event.type == "damage" and event.amount == 0
+        for event in response.events
+    )
+
+
 def test_bot_heal_uses_potion_restores_hp_and_logs_effect(battle, monkeypatch):
     battle["bot"]["hp"] = 40
     monkeypatch.setattr(battle_engine.random, "random", lambda: 0.0)
