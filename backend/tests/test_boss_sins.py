@@ -216,10 +216,13 @@ def test_greed_steals_20_mp_into_shield_and_absorbs_damage():
 
     # Kiểm tra qua _apply_damage_to_bot
     greed_boss["shield"] = 20
-    _, note = battle_engine._apply_damage_to_bot(greed_boss, 30)
+    events = []
+    _, note = battle_engine._apply_damage_to_bot(greed_boss, 30, events)
     assert greed_boss["shield"] == 0
     assert greed_boss["hp"] == 457  # Chỉ mất 10 HP sau khi khiên chặn 20
     assert "chặn 20 sát thương" in note
+    assert {"phase": "player", "target": "bot", "type": "shield", "amount": -20, "is_crit": False} in events
+    assert not any(event["type"] == "defend" for event in events)
 
 
 def test_gluttony_lifesteals_30_percent_and_grows_5_percent_every_2_turns():
@@ -442,6 +445,67 @@ def test_pride_skill_in_execute_bot_turn_uses_reduced_def_and_solo_bonus(monkeyp
     assert res["action"] == "skill"
     assert captured["target_def"] == 14  # 20 * 0.70 = 14
     assert res["damage"] == int(40 * 1.15)  # 46 sát thương
+
+
+def test_greed_bot_turn_emits_mp_and_shield_events(monkeypatch):
+    monkeypatch.setattr(battle_engine, "calculate_damage", lambda *_: 20)
+    boss = generate_enemy(9)
+    boss["turn_count"] = 2
+    player = {
+        "name": "Hero",
+        "hp": 300,
+        "max_hp": 300,
+        "def_": 5,
+        "mp": 50,
+        "potions": 1,
+        "is_defending": False,
+    }
+
+    result = battle_engine._execute_bot_turn(boss, player)
+
+    assert player["mp"] == 30
+    assert any(
+        event["phase"] == "bot"
+        and event["target"] == "player"
+        and event["type"] == "mp"
+        and event["amount"] == -20
+        for event in result["events"]
+    )
+    assert any(
+        event["phase"] == "bot"
+        and event["target"] == "bot"
+        and event["type"] == "shield"
+        and event["amount"] >= 20
+        for event in result["events"]
+    )
+
+
+def test_gluttony_skill_emits_heal_event(monkeypatch):
+    monkeypatch.setattr(battle_engine, "calculate_damage", lambda *_: 20)
+    boss = generate_enemy(15)
+    boss["turn_count"] = 2
+    boss["hp"] = 100
+    boss["max_hp"] = 200
+    player = {
+        "name": "Hero",
+        "hp": 300,
+        "max_hp": 300,
+        "def_": 5,
+        "mp": 50,
+        "potions": 1,
+        "is_defending": False,
+    }
+
+    result = battle_engine._execute_bot_turn(boss, player)
+
+    assert boss["hp"] > 100
+    assert any(
+        event["phase"] == "bot"
+        and event["target"] == "bot"
+        and event["type"] == "heal"
+        and event["amount"] > 0
+        for event in result["events"]
+    )
 
 
 def test_greed_edge_cases_low_player_mp_and_no_passive_trigger():
