@@ -4,6 +4,7 @@ const ownedRelicList = document.getElementById("owned-relic-list");
 
 const rarityLabels = {
     common: "THƯỜNG",
+    uncommon: "ÍT GẶP",
     rare: "HIẾM",
     epic: "SỬ THI",
     legendary: "HUYỀN THOẠI",
@@ -18,6 +19,13 @@ let hasBoundChoiceEvents = false;
 // vì tooltip có transition: transform nên getBoundingClientRect() có thể trả về vị trí đang trượt dở
 // (sai ở lần hover thứ 2 trở đi).
 const TOOLTIP_EDGE_GAP = 6;
+
+function closeOwnedRelicTooltips() {
+    for (const relic of ownedRelicList.querySelectorAll(".owned-relic-item")) {
+        relic.classList.remove("is-tooltip-open");
+        relic.setAttribute("aria-expanded", "false");
+    }
+}
 
 function fitOwnedRelicTooltip(event) {
     const item = event.target instanceof Element
@@ -57,15 +65,23 @@ if (ownedRelicList) {
         if (!item || !ownedRelicList.contains(item)) return;
 
         const shouldOpen = !item.classList.contains("is-tooltip-open");
-        for (const relic of ownedRelicList.querySelectorAll(".owned-relic-item")) {
-            relic.classList.remove("is-tooltip-open");
-            relic.setAttribute("aria-expanded", "false");
-        }
+        closeOwnedRelicTooltips();
         if (shouldOpen) {
             item.classList.add("is-tooltip-open");
             item.setAttribute("aria-expanded", "true");
             fitOwnedRelicTooltip(event);
         }
+    });
+    document.addEventListener("click", (event) => {
+        const item = event.target instanceof Element
+            ? event.target.closest(".owned-relic-item")
+            : null;
+        if (!item || !ownedRelicList.contains(item)) {
+            closeOwnedRelicTooltips();
+        }
+    });
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") closeOwnedRelicTooltips();
     });
 }
 

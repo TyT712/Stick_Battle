@@ -20,7 +20,10 @@ import {
     bindLeaderboardModalEvents,
     renderRunSummary,
 } from "./leaderboard_ui.js";
-import { playCombatEffect as playCombatVisual, showFloatingText } from "./combat_fx.js";
+import {
+    playCombatEffect as playCombatVisual,
+    showFloatingText as renderFloatingText,
+} from "./combat_fx.js";
 import { renderBattleStatusEffects } from "./status_ui.js";
 import { getPlayerAvatarSvg } from "./player_avatars.js";
 import {
@@ -119,6 +122,7 @@ const elements = {
     arenaBotDef: document.getElementById("arena-bot-def"),
     arenaBotPotions: document.getElementById("arena-bot-potions"),
     botAvatarWrap: document.getElementById("bot-avatar-wrap"),
+    bossSkillWarningName: document.getElementById("boss-skill-warning-name"),
 
     // Nút điều khiển chiến đấu
     skillBtnLabel: document.getElementById("skill-btn-label"),
@@ -127,6 +131,7 @@ const elements = {
     btnSkill: document.getElementById("btn-skill"),
     btnDefend: document.getElementById("btn-defend"),
     btnHeal: document.getElementById("btn-heal"),
+    healStatus: document.getElementById("heal-status"),
 
     // Popup nâng cấp giữa màn (SB-13)
     upgradeDialog: document.getElementById("upgrade-dialog"),
@@ -248,19 +253,46 @@ function updateActionButtons(state) {
 
     if (isRequestPending || !state || state.status !== "ongoing") {
         setAllActionButtonsDisabled(true);
+        if (elements.healStatus) {
+            elements.healStatus.textContent = "";
+            elements.healStatus.hidden = true;
+        }
         return;
     }
 
     const playerMp = state.player?.mp ?? 0;
     const skillMpCost = getSkillMpCost(state);
     const potions = getPotionCount(state);
+    const playerHp = Number(state.player?.hp);
+    const maxHp = Number(state.player?.max_hp);
+    const isHpFull = Number.isFinite(playerHp) && Number.isFinite(maxHp)
+        && maxHp > 0 && playerHp >= maxHp;
+    const healDisabledReason = isHpFull
+        ? "HP đã đầy"
+        : potions <= 0
+            ? "Hết bình máu"
+            : "";
 
     if (elements.btnAttack) elements.btnAttack.disabled = false;
     if (elements.btnDefend) elements.btnDefend.disabled = false;
     if (elements.btnSkill) elements.btnSkill.disabled = playerMp < skillMpCost;
     if (elements.btnHeal) {
-        elements.btnHeal.disabled = potions <= 0;
+        elements.btnHeal.disabled = Boolean(healDisabledReason);
+        if (healDisabledReason) {
+            elements.btnHeal.title = healDisabledReason;
+        } else {
+            elements.btnHeal.removeAttribute("title");
+        }
         const healAmount = Number(state?.heal_amount);
+        const healActionLabel = state?.heal_amount != null && healAmount > 0
+            ? `Hồi máu +${healAmount} HP`
+            : "Hồi máu";
+        elements.btnHeal.setAttribute(
+            "aria-label",
+            healDisabledReason
+                ? `${healActionLabel} — ${healDisabledReason}`
+                : healActionLabel
+        );
         if (state?.heal_amount != null && healAmount > 0) {
             let healAmountLabel = elements.btnHeal.querySelector(".heal-amount-label");
             if (!healAmountLabel) {
@@ -270,8 +302,11 @@ function updateActionButtons(state) {
                 elements.btnHeal.append(healAmountLabel);
             }
             healAmountLabel.textContent = `(+${healAmount} HP)`;
-            elements.btnHeal.setAttribute("aria-label", `Hồi máu +${healAmount} HP`);
         }
+    }
+    if (elements.healStatus) {
+        elements.healStatus.textContent = healDisabledReason;
+        elements.healStatus.hidden = !healDisabledReason;
     }
 }
 
@@ -285,8 +320,14 @@ function waitForCombatBeat(milliseconds) {
 
 // Mỗi lần chạy hiệu ứng rung khi trúng đòn ("hit-shake") thì phát luôn tiếng trúng đòn (SB-67 [FE-5])
 function playCombatEffect(target, ...effects) {
+    if (!target) return;
     if (effects.includes("hit-shake")) playSound("hit");
     playCombatVisual(target, ...effects);
+}
+
+function showFloatingText(target, ...args) {
+    if (!target) return;
+    renderFloatingText(target, ...args);
 }
 
 async function playTurnEffects(action, previousState, nextState) {
@@ -444,6 +485,11 @@ function getBossSkillTurnsUntil(state) {
 function renderBossSkillWarning(state) {
     const warning = elements.bossSkillWarning;
     if (!warning) return;
+
+    const skillName = state?.bot?.signature_skill?.name;
+    if (elements.bossSkillWarningName) {
+        elements.bossSkillWarningName.textContent = skillName || "CHIÊU CUỐI";
+    }
 
     const shouldShow = getBossSkillTurnsUntil(state) === 1;
     warning.hidden = !shouldShow;
@@ -1259,14 +1305,43 @@ function bindBattleStartControls(controls) {
 }
 
 function bindCharacterSelectEvents() {
-    const cards = document.querySelectorAll(".character-card");
-    for (const card of cards) {
-        card.addEventListener("click", () => {
-            for (const item of cards) {
-                item.classList.remove("active");
+    const cards = Array.from(document.querySelectorAll(".character-card"));
+    const selectCard = (card) => {
+        for (const item of cards) {
+            const isSelected = item === card;
+            item.classList.toggle("active", isSelected);
+            item.setAttribute("aria-checked", String(isSelected));
+            item.tabIndex = isSelected ? 0 : -1;
+        }
+        selectedCharacterId = card.dataset.class || "warrior";
+    };
+
+    for (const [index, card] of cards.entries()) {
+        card.addEventListener("click", () => selectCard(card));
+        card.addEventListener("keydown", (event) => {
+            if (event.key === " " || event.key === "Enter") {
+                event.preventDefault();
+                selectCard(card);
+                return;
             }
-            card.classList.add("active");
-            selectedCharacterId = card.dataset.class || "warrior";
+
+            let nextIndex;
+            if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+                nextIndex = (index + 1) % cards.length;
+            } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+                nextIndex = (index - 1 + cards.length) % cards.length;
+            } else if (event.key === "Home") {
+                nextIndex = 0;
+            } else if (event.key === "End") {
+                nextIndex = cards.length - 1;
+            } else {
+                return;
+            }
+
+            event.preventDefault();
+            const nextCard = cards[nextIndex];
+            nextCard.focus();
+            selectCard(nextCard);
         });
     }
 

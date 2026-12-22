@@ -65,7 +65,7 @@ function calcBarPercent(current, max) {
     return Math.max(0, Math.min(100, (current / max) * 100));
 }
 
-const BOSS_BANNER_DURATION_MS = 3000;
+const BOSS_BANNER_DURATION_MS = 1900;
 const bossBannerEl = document.getElementById("boss-banner");
 const bossEmblemEl = document.getElementById("boss-emblem");
 const bossSkillInfoEl = document.getElementById("boss-skill-info");

@@ -128,11 +128,16 @@ body {
 }
 
 .character-card {
+    width: 100%;
     background: rgba(10, 14, 32, 0.82);
     border: 1.5px solid rgba(255, 255, 255, 0.14);
     border-radius: 16px;
     padding: 16px;
     cursor: pointer;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    appearance: none;
     transition: all 0.25s ease;
     user-select: none;
     display: flex;
@@ -140,10 +145,16 @@ body {
     gap: 12px;
 }
 
-.character-card:hover {
+.character-card:hover,
+.character-card:focus-visible {
     transform: translateY(-4px);
     border-color: rgba(0, 242, 254, 0.6);
     box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5), 0 0 18px rgba(0, 242, 254, 0.22);
+}
+
+.character-card:focus-visible {
+    outline: 3px solid #ffffff;
+    outline-offset: 3px;
 }
 
 /* KHI ĐƯỢC CHỌN (ACTIVE) */
@@ -288,7 +299,8 @@ body {
     padding-bottom: 8px;
 }
 
-.card-header h3 {
+.card-name {
+    display: block;
     font-size: 1.15rem;
     font-weight: 800;
     color: #ffffff;
@@ -356,13 +368,15 @@ body {
     color: #94a3b8;
 }
 
-.skill-info h4 {
+.skill-name {
+    display: block;
     color: #ff79a8;
     margin-bottom: 3px;
     font-size: 0.85rem;
 }
 
-.skill-info p {
+.skill-description {
+    display: block;
     font-size: 0.78rem;
     color: #b2bec3;
     line-height: 1.35;
@@ -1078,6 +1092,19 @@ body {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 12px;
+}
+
+.heal-status {
+    grid-column: 1 / -1;
+    margin: -4px 0 0;
+    color: #ffd166;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-align: center;
+}
+
+.heal-status[hidden] {
+    display: none;
 }
 
 .btn {

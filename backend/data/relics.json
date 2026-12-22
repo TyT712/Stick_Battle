@@ -36,7 +36,7 @@
     "id": "mp_pendant",
     "name": "Mặt Dây Hồi MP",
     "icon": "🔮",
-    "rarity": "common",
+    "rarity": "uncommon",
     "description": "Hồi 5 MP mỗi lượt.",
     "effect": {
       "type": "mp_per_turn",
@@ -80,7 +80,7 @@
     "id": "recovering_heart",
     "name": "Trái Tim Hồi Phục",
     "icon": "❤️",
-    "rarity": "common",
+    "rarity": "uncommon",
     "description": "Hồi 5 HP mỗi lượt.",
     "effect": {
       "type": "hp_per_turn",
