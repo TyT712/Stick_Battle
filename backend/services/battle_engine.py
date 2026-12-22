@@ -91,6 +91,9 @@ STATUS_EFFECT_DEFINITIONS = {
     "rage": ("rage", "Cuồng nộ", "buff"),
     "cuồng nộ": ("rage", "Cuồng nộ", "buff"),
     "wrath": ("rage", "Cuồng nộ", "buff"),
+    "shield": ("shield", "Khiên", "buff"),
+    "betrayal_mark": ("betrayal_mark", "Ấn Ký", "debuff"),
+    "envy_mirror": ("envy_mirror", "Phản Chiếu", "buff"),
 }
 
 
@@ -113,7 +116,15 @@ def normalize_status_effects(fighter: dict) -> list[dict]:
             kind = kind if kind in ("buff", "debuff") else "debuff"
 
         # Các trạng thái chuẩn được tái tạo hoàn toàn từ trường runtime bên dưới.
-        if effect_id in {"burn", "defend", "weaken", "rage"}:
+        if effect_id in {
+            "burn",
+            "defend",
+            "weaken",
+            "rage",
+            "shield",
+            "betrayal_mark",
+            "envy_mirror",
+        }:
             continue
 
         try:
@@ -160,8 +171,33 @@ def normalize_status_effects(fighter: dict) -> list[dict]:
             "id": "rage",
             "label": "Cuồng nộ",
             "kind": "buff",
-            "remaining_turns": 1,
+            "remaining_turns": 0,
+            "value": rage,
+            "max_value": max(1, int(fighter.get("max_rage", 100) or 100)),
         }
+
+    shield = max(0, int(fighter.get("shield", 0) or 0))
+    if shield > 0:
+        normalized["shield"] = {
+            "id": "shield",
+            "label": "Khiên",
+            "kind": "buff",
+            "remaining_turns": 0,
+            "value": shield,
+        }
+
+    for field, effect_id, label, kind in (
+        ("betrayal_mark_turns", "betrayal_mark", "Ấn Ký", "debuff"),
+        ("envy_mirror_turns", "envy_mirror", "Phản Chiếu", "buff"),
+    ):
+        remaining_turns = max(0, int(fighter.get(field, 0) or 0))
+        if remaining_turns > 0:
+            normalized[effect_id] = {
+                "id": effect_id,
+                "label": label,
+                "kind": kind,
+                "remaining_turns": remaining_turns,
+            }
 
     normalized_effects = list(normalized.values())
     fighter["status_effects"] = normalized_effects

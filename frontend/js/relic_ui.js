@@ -20,6 +20,13 @@ let hasBoundChoiceEvents = false;
 // (sai ở lần hover thứ 2 trở đi).
 const TOOLTIP_EDGE_GAP = 6;
 
+function closeOwnedRelicTooltips() {
+    for (const relic of ownedRelicList.querySelectorAll(".owned-relic-item")) {
+        relic.classList.remove("is-tooltip-open");
+        relic.setAttribute("aria-expanded", "false");
+    }
+}
+
 function fitOwnedRelicTooltip(event) {
     const item = event.target instanceof Element
         ? event.target.closest(".owned-relic-item")
@@ -51,6 +58,31 @@ function fitOwnedRelicTooltip(event) {
 if (ownedRelicList) {
     ownedRelicList.addEventListener("mouseover", fitOwnedRelicTooltip);
     ownedRelicList.addEventListener("focusin", fitOwnedRelicTooltip);
+    ownedRelicList.addEventListener("click", (event) => {
+        const item = event.target instanceof Element
+            ? event.target.closest(".owned-relic-item")
+            : null;
+        if (!item || !ownedRelicList.contains(item)) return;
+
+        const shouldOpen = !item.classList.contains("is-tooltip-open");
+        closeOwnedRelicTooltips();
+        if (shouldOpen) {
+            item.classList.add("is-tooltip-open");
+            item.setAttribute("aria-expanded", "true");
+            fitOwnedRelicTooltip(event);
+        }
+    });
+    document.addEventListener("click", (event) => {
+        const item = event.target instanceof Element
+            ? event.target.closest(".owned-relic-item")
+            : null;
+        if (!item || !ownedRelicList.contains(item)) {
+            closeOwnedRelicTooltips();
+        }
+    });
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") closeOwnedRelicTooltips();
+    });
 }
 
 function createCardElement(relic, index) {
@@ -218,10 +250,10 @@ export function renderOwnedRelics(relics) {
         : [];
 
     for (const [index, relic] of owned.entries()) {
-        const icon = document.createElement("span");
+        const icon = document.createElement("button");
         icon.className = "owned-relic-item";
-        icon.setAttribute("role", "img");
-        icon.tabIndex = 0;
+        icon.type = "button";
+        icon.setAttribute("aria-expanded", "false");
         icon.setAttribute("aria-label", relic.name);
         icon.dataset.relicId = relic.id;
 
