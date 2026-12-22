@@ -14,6 +14,45 @@ let selectedRelicId = null;
 let relicChoicesById = new Map();
 let hasBoundChoiceEvents = false;
 
+// BUG-M12: .battle-arena có overflow: hidden nên tooltip ở mép bị cắt.
+// Tính vị trí gốc (chưa dịch) của tooltip từ icon và độ rộng tooltip, KHÔNG đo trực tiếp tooltip,
+// vì tooltip có transition: transform nên getBoundingClientRect() có thể trả về vị trí đang trượt dở
+// (sai ở lần hover thứ 2 trở đi).
+const TOOLTIP_EDGE_GAP = 6;
+
+function fitOwnedRelicTooltip(event) {
+    const item = event.target instanceof Element
+        ? event.target.closest(".owned-relic-item")
+        : null;
+    const tooltip = item?.querySelector(".owned-relic-tooltip");
+    if (!tooltip) return;
+
+    const container = item.closest(".battle-arena") ?? document.documentElement;
+    const itemRect = item.getBoundingClientRect();
+    const bounds = container.getBoundingClientRect();
+    const tooltipWidth = tooltip.offsetWidth;
+
+    // Tooltip căn giữa icon (left: 50%, translateX(-50%)) khi chưa dịch
+    const centerX = itemRect.left + itemRect.width / 2;
+    const unshiftedLeft = centerX - tooltipWidth / 2;
+    const unshiftedRight = centerX + tooltipWidth / 2;
+    const minLeft = bounds.left + TOOLTIP_EDGE_GAP;
+    const maxRight = bounds.right - TOOLTIP_EDGE_GAP;
+
+    let shift = 0;
+    if (unshiftedLeft < minLeft) {
+        shift = minLeft - unshiftedLeft;
+    } else if (unshiftedRight > maxRight) {
+        shift = maxRight - unshiftedRight;
+    }
+    tooltip.style.setProperty("--tooltip-shift", `${Math.round(shift)}px`);
+}
+
+if (ownedRelicList) {
+    ownedRelicList.addEventListener("mouseover", fitOwnedRelicTooltip);
+    ownedRelicList.addEventListener("focusin", fitOwnedRelicTooltip);
+}
+
 function createCardElement(relic, index) {
     const card = document.createElement("article");
     card.className = "relic-card";
