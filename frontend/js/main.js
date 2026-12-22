@@ -285,95 +285,86 @@ async function playTurnEffects(action, previousState, nextState) {
     const playerEffect = playerEffects[action];
     if (playerEffect) playCombatEffect(elements.playerAvatarWrap, playerEffect);
 
-    const botHpLost = (previousState.bot?.hp ?? 0) - (nextState.bot?.hp ?? 0);
-    const playerHpLost = (previousState.player?.hp ?? 0) - (nextState.player?.hp ?? 0);
-    const botHpGained = (nextState.bot?.hp ?? 0) - (previousState.bot?.hp ?? 0);
-    const playerHpGained = (nextState.player?.hp ?? 0) - (previousState.player?.hp ?? 0);
-    const playerMpChange =
-        (nextState.player?.mp ?? previousState.player?.mp ?? 0) -
-        (previousState.player?.mp ?? 0);
-    const logs = Array.isArray(nextState.logs) ? nextState.logs : [];
-    const botName = nextState.bot?.name;
-    const playerName = nextState.player?.name ?? previousState.player?.name;
-    const playerCrit = logs.some(
-        (message) =>
-            typeof message === "string" &&
-            (typeof playerName !== "string" || message.includes(playerName)) &&
-            /(?:chí mạng|critical|CRIT)/iu.test(message)
-    );
-    const botCrit = logs.some(
-        (message) =>
-            typeof message === "string" &&
-            (typeof botName !== "string" || message.includes(botName)) &&
-            /(?:đòn đánh chí mạng|chí mạng|critical|CRIT)/iu.test(message)
-    );
-    const botAttacked = Boolean(
-        botName &&
-        logs.some(
-            (message) =>
-                typeof message === "string" &&
-                message.includes(botName) &&
-                /(đánh thường|dùng kỹ năng|tung kỹ năng)/iu.test(message)
-        )
-    );
+    const events = Array.isArray(nextState.events) ? nextState.events : [];
+    const playEvent = (event) => {
+        if (!event || typeof event !== "object") return;
+        const targetWrap =
+            event.target === "bot" ? elements.botAvatarWrap : elements.playerAvatarWrap;
+        const amount = Number(event.amount);
+        if (!Number.isFinite(amount) || amount === 0) return;
 
-    if (playerHpGained > 0) {
-        showFloatingText(elements.playerAvatarWrap, `+${playerHpGained} HP`, "heal");
-    }
-    if (playerMpChange > 0) {
-        showFloatingText(
-            elements.playerAvatarWrap,
-            `+${playerMpChange} MP`,
-            "mana",
-            { offsetY: 28 }
-        );
-    } else if (playerMpChange < 0) {
-        showFloatingText(
-            elements.playerAvatarWrap,
-            `${playerMpChange} MP`,
-            "mana",
-            { offsetY: 28 }
-        );
-    }
-    if (botHpGained > 0) {
-        showFloatingText(elements.botAvatarWrap, `+${botHpGained} HP`, "heal");
-    }
-
-    await waitForCombatBeat(ATTACK_ANIMATION_MS);
-    if (botHpLost > 0) {
-        playCombatEffect(elements.botAvatarWrap, "hit-shake", "damage-flash");
-        playCombatEffect(elements.battleArena, "arena-shake");
-        showFloatingText(elements.botAvatarWrap, `-${botHpLost}`, "damage");
-        if (playerCrit) {
-            showFloatingText(elements.botAvatarWrap, "CRIT!", "crit", { offsetX: 12, offsetY: -24 });
-        }
-    }
-
-    if (!botAttacked) {
-        if (playerHpLost > 0) {
-            playCombatEffect(elements.playerAvatarWrap, "hit-shake", "damage-flash");
+        if (event.type === "damage" || event.type === "recoil" || event.type === "burn") {
+            playCombatEffect(targetWrap, "hit-shake", "damage-flash");
             playCombatEffect(elements.battleArena, "arena-shake");
-            showFloatingText(elements.playerAvatarWrap, `-${playerHpLost}`, "damage");
-            if (botCrit) {
-                showFloatingText(elements.playerAvatarWrap, "CRIT!", "crit", { offsetX: 12, offsetY: -24 });
+            showFloatingText(targetWrap, `-${amount}`, event.type === "burn" ? "damage" : "damage");
+            if (event.is_crit) {
+                showFloatingText(targetWrap, "CRIT!", "crit", { offsetX: 12, offsetY: -24 });
             }
+        } else if (event.type === "heal") {
+            showFloatingText(targetWrap, `+${amount} HP`, "heal");
+        } else if (event.type === "mp") {
+            showFloatingText(
+                targetWrap,
+                `${amount > 0 ? "+" : ""}${amount} MP`,
+                "mana",
+                { offsetY: 28 }
+            );
+        } else if (event.type === "shield" || event.type === "defend") {
+            playCombatEffect(targetWrap, "shield-glow");
+            showFloatingText(targetWrap, event.type === "shield" ? `+${amount} KHIÊN` : "PHÒNG THỦ", "mana");
+        }
+    };
+
+    if (events.length > 0) {
+        await waitForCombatBeat(ATTACK_ANIMATION_MS);
+        for (const event of events.filter((item) => item.phase === "player")) {
+            playEvent(event);
+        }
+
+        const botEvents = events.filter((item) => item.phase === "bot");
+        if (botEvents.length > 0) {
+            await waitForCombatBeat(BOT_COUNTER_DELAY_MS);
+            playCombatEffect(elements.botAvatarWrap, "attack-lunge-bot");
+            await waitForCombatBeat(ATTACK_ANIMATION_MS);
+            for (const event of botEvents) playEvent(event);
+        }
+
+        await waitForCombatBeat(ATTACK_ANIMATION_MS);
+        for (const event of events.filter((item) => item.phase === "end_turn")) {
+            playEvent(event);
         }
         return;
     }
 
-    await waitForCombatBeat(BOT_COUNTER_DELAY_MS);
-    playCombatEffect(elements.botAvatarWrap, "attack-lunge-bot");
-    await waitForCombatBeat(ATTACK_ANIMATION_MS);
+    // Fallback tương thích khi backend cũ không trả events.
+    const botHpLost = Math.max(0, (previousState.bot?.hp ?? 0) - (nextState.bot?.hp ?? 0));
+    const playerHpLost = Math.max(0, (previousState.player?.hp ?? 0) - (nextState.player?.hp ?? 0));
+    const playerMpChange =
+        (nextState.player?.mp ?? previousState.player?.mp ?? 0) -
+        (previousState.player?.mp ?? 0);
+    const logs = Array.isArray(nextState.logs) ? nextState.logs : [];
+    const safeCritRegex = /(?:chí mạng|critical|CRIT)/iu;
+    const playerCrit = logs.some((message) =>
+        typeof message === "string" &&
+        !/vô hiệu hóa chí mạng/iu.test(message) &&
+        safeCritRegex.test(message)
+    );
+    const botCrit = false;
 
+    await waitForCombatBeat(ATTACK_ANIMATION_MS);
+    if (botHpLost > 0) {
+        playCombatEffect(elements.botAvatarWrap, "hit-shake", "damage-flash");
+        showFloatingText(elements.botAvatarWrap, `-${botHpLost}`, "damage");
+        if (playerCrit) showFloatingText(elements.botAvatarWrap, "CRIT!", "crit");
+    }
     if (playerHpLost > 0) {
+        await waitForCombatBeat(BOT_COUNTER_DELAY_MS);
         playCombatEffect(elements.playerAvatarWrap, "hit-shake", "damage-flash");
-        playCombatEffect(elements.battleArena, "arena-shake");
         showFloatingText(elements.playerAvatarWrap, `-${playerHpLost}`, "damage");
-        if (botCrit) {
-            showFloatingText(elements.playerAvatarWrap, "CRIT!", "crit", { offsetX: 12, offsetY: -24 });
-        }
-    } else if (action === "defend") {
-        playCombatEffect(elements.playerAvatarWrap, "shield-glow");
+        if (botCrit) showFloatingText(elements.playerAvatarWrap, "CRIT!", "crit");
+    }
+    if (playerMpChange !== 0) {
+        showFloatingText(elements.playerAvatarWrap, `${playerMpChange > 0 ? "+" : ""}${playerMpChange} MP`, "mana");
     }
 }
 

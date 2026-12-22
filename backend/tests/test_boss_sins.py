@@ -444,6 +444,39 @@ def test_pride_skill_in_execute_bot_turn_uses_reduced_def_and_solo_bonus(monkeyp
     assert res["damage"] == int(40 * 1.15)  # 46 sát thương
 
 
+def test_greed_bot_turn_emits_mp_and_shield_events(monkeypatch):
+    monkeypatch.setattr(battle_engine, "calculate_damage", lambda *_: 20)
+    boss = generate_enemy(9)
+    boss["turn_count"] = 2
+    player = {
+        "name": "Hero",
+        "hp": 300,
+        "max_hp": 300,
+        "def_": 5,
+        "mp": 50,
+        "potions": 1,
+        "is_defending": False,
+    }
+
+    result = battle_engine._execute_bot_turn(boss, player)
+
+    assert player["mp"] == 30
+    assert any(
+        event["phase"] == "bot"
+        and event["target"] == "player"
+        and event["type"] == "mp"
+        and event["amount"] == -20
+        for event in result["events"]
+    )
+    assert any(
+        event["phase"] == "bot"
+        and event["target"] == "bot"
+        and event["type"] == "shield"
+        and event["amount"] >= 20
+        for event in result["events"]
+    )
+
+
 def test_greed_edge_cases_low_player_mp_and_no_passive_trigger():
     """Tham Lam: người chơi < 20 MP thì chỉ cướp phần hiện có (không âm), và không buff khiên khi không có bình máu/defend."""
     greed_boss = {"sin_id": "greed", "shield": 0}

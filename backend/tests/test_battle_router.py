@@ -55,6 +55,36 @@ def test_start_battle_log_uses_generated_enemy_name():
     assert f"Đối thủ của bạn ở Màn 1 là {data['bot']['name']}." in data["logs"]
 
 
+def test_defend_action_response_contains_combat_events():
+    started = client.post(
+        "/api/battle/start",
+        json={"player_name": "P1", "character_type": "warrior"},
+    ).json()
+    battle = BATTLE_SESSIONS[started["battle_id"]]
+    battle["player"]["mp"] = 10
+
+    response = client.post(
+        "/api/battle/action",
+        json={"battle_id": started["battle_id"], "action": "defend"},
+    )
+
+    assert response.status_code == 200
+    data = response.json()
+    assert "events" in data
+    assert any(
+        event["phase"] == "player"
+        and event["target"] == "player"
+        and event["type"] == "defend"
+        for event in data["events"]
+    )
+    assert any(
+        event["phase"] == "player"
+        and event["target"] == "player"
+        and event["type"] == "mp"
+        for event in data["events"]
+    )
+
+
 def test_start_battle_saves_selected_difficulty_for_later_responses():
     response = client.post(
         "/api/battle/start",

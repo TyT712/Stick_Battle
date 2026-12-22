@@ -68,6 +68,15 @@ class BattleStateResponse(BaseModel):
     stage: int = 1
     difficulty: Literal["easy", "normal", "nightmare"] = "normal"
 
+
+class CombatEvent(BaseModel):
+    phase: Literal["player", "bot", "end_turn"]
+    target: str
+    type: Literal["damage", "heal", "mp", "shield", "recoil", "burn", "defend"]
+    amount: float
+    is_crit: bool = False
+
+
 class ActionRequest(BaseModel):
     battle_id: str
     action: Literal["attack", "defend", "skill", "heal"] = "attack"
@@ -88,6 +97,7 @@ class ActionResponse(BattleStateResponse):
     # Diễn biến của lượt vừa rồi (người chơi đánh, máy đánh trả...)
     logs: List[str]
     reward: Optional[StageReward] = None
+    events: list[CombatEvent] = Field(default_factory=list)
 
 
 class StartBattleResponse(BattleStateResponse):
