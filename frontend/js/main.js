@@ -21,6 +21,7 @@ import {
     renderRunSummary,
 } from "./leaderboard_ui.js";
 import {
+    clearCombatEffects,
     playCombatEffect as playCombatVisual,
     showFloatingText as renderFloatingText,
 } from "./combat_fx.js";
@@ -322,6 +323,18 @@ function playCombatEffect(target, ...effects) {
 function showFloatingText(target, ...args) {
     if (!target) return;
     renderFloatingText(target, ...args);
+}
+
+// Gỡ mọi class hiệu ứng chiến đấu còn sót và hủy timer dọn dẹp của chúng,
+// để trận mới / màn chọn nhân vật không bắt đầu với hiệu ứng của trận trước.
+function resetCombatEffects() {
+    for (const target of [
+        elements.playerAvatarWrap,
+        elements.botAvatarWrap,
+        elements.battleArena,
+    ]) {
+        if (target) clearCombatEffects(target);
+    }
 }
 
 const PLAYER_TURN_EFFECTS = {
@@ -1286,6 +1299,7 @@ async function initBattle({ button, status, errorBanner }) {
     }
 
     clearBattleLogs();
+    resetCombatEffects();
     syncPlayerAvatar(charType);
     if (elements.selectScreen) elements.selectScreen.style.display = "none";
     elements.battleScreen?.classList.remove("hidden");
@@ -1394,6 +1408,7 @@ function returnToCharacterSelect() {
     currentBattleState = null;
     resetBossIntroduction();
     resetNormalEnemyPresentation(elements.botAvatarWrap);
+    resetCombatEffects();
     elements.battleScreen?.classList.add("hidden");
     if (elements.selectScreen) {
         elements.selectScreen.style.display = "";
