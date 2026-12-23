@@ -54,15 +54,15 @@ def test_start_new_battle_saves_requested_difficulty():
     assert battle_engine.BATTLE_SESSIONS[state["battle_id"]]["difficulty"] == "easy"
 
 
-def test_bot_attack_event_is_kept_when_defense_reduces_damage_to_zero(battle, force_bot_attack):
+def test_bot_attack_event_keeps_minimum_one_damage_when_defense_halves_a_weak_hit(battle, force_bot_attack):
     battle["bot"]["atk"] = battle["player"]["def_"] + 1
 
     response = ActionResponse(**process_player_action(battle["battle_id"], "defend"))
 
-    assert response.player.hp == battle["player"]["max_hp"]
+    assert response.player.hp == battle["player"]["max_hp"] - 1
     assert any(
         event.phase == "bot" and event.target == "player"
-        and event.type == "damage" and event.amount == 0
+        and event.type == "damage" and event.amount == 1
         for event in response.events
     )
 

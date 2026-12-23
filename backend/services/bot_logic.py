@@ -1,6 +1,6 @@
 import random
 
-from services.battle_engine import calculate_damage
+from services.battle_engine import apply_damage_multiplier, calculate_damage
 from services.boss_sins import should_trigger_wrath_burst
 
 DEFAULT_HEAL_HP_PERCENT = 0.30
@@ -136,7 +136,7 @@ def bot_take_turn(
         }
 
     damage = calculate_damage(bot["atk"], player["def_"])
-    damage = int(damage * damage_multiplier)
+    damage = apply_damage_multiplier(damage, damage_multiplier)
     player["hp"] = max(0, player["hp"] - damage)
 
     return {
