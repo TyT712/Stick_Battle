@@ -642,8 +642,20 @@ function renderCombatHud(state, fighters = state) {
     renderBattleStatusEffects(fighters);
 }
 
+// Tiêu đề tab lúc ở màn chọn nhân vật (lấy từ <title> trong index.html)
+const SELECT_SCREEN_TITLE = document.title;
+
+function updateDocumentTitle(state) {
+    const stage = Number(state?.stage);
+    document.title = Number.isFinite(stage) && stage >= 1
+        ? `Stick-Battle - Màn ${stage}`
+        : SELECT_SCREEN_TITLE;
+}
+
 function renderBattleState(state) {
     if (!state) return;
+
+    updateDocumentTitle(state);
 
     // 1. Cập nhật HUD số màn & HUD địch góc trên
     renderCombatHud(state);
@@ -1399,6 +1411,7 @@ function returnToCharacterSelect() {
         elements.selectScreen.style.display = "";
     }
     syncAudioControlsPlacement(false);
+    document.title = SELECT_SCREEN_TITLE;
     elements.btnStartGame?.focus();
 }
 
@@ -1485,6 +1498,14 @@ function bindCharacterSelectEvents() {
     }
 
     bindBattleStartControls(startGameControls);
+
+    // Nhấn Enter trong ô tên = bấm "VÀO TRẬN ĐẤU".
+    // Bỏ qua khi đang gõ tiếng Việt bằng bộ gõ (Enter lúc đó chỉ để xác nhận từ đang soạn).
+    elements.playerNameInput?.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" || event.isComposing || event.keyCode === 229) return;
+        event.preventDefault();
+        initBattle(startGameControls);
+    });
 }
 
 // Đặt cụm điều khiển âm thanh vào thanh đỉnh của màn đang hiển thị
@@ -1598,7 +1619,6 @@ async function loadCharactersOnInit() {
                 characters.map((char) => [char.id, char])
             );
         }
-        console.log("Danh sách nhân vật từ Backend:", characters);
     } catch (error) {
         console.error("Không thể tải danh sách nhân vật từ Backend:", error);
     }
