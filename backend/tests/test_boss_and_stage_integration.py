@@ -211,5 +211,6 @@ def test_boss_log_orders_start_passive_action_then_end_passive(monkeypatch):
     result = _execute_bot_turn(boss, player)
     message = result["message"]
 
+    assert message.startswith(boss["name"])
     assert message.index("NỘI TẠI ĐẦU LƯỢT") < message.index("dùng kỹ năng")
     assert message.index("dùng kỹ năng") < message.index("NỘI TẠI CUỐI LƯỢT")
