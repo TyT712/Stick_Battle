@@ -259,8 +259,9 @@ def _apply_pride_skill(_bot: dict, _player: dict, _damage_dealt: int) -> dict:
 
 
 def _apply_wrath_skill(bot: dict, _player: dict, _damage_dealt: int) -> dict:
+    """Phẫn Nộ: chỉ tiêu hao Nộ khi đã đầy Nộ (bùng nổ thật); chưa đầy thì giữ Nộ để tiếp tục tích lũy."""
     rage_used = int(bot.get("rage", 0))
-    if rage_used > 0:
+    if rage_used > 0 and should_trigger_wrath_burst(bot):
         bot["rage"] = 0
         from services.battle_engine import normalize_status_effects
         normalize_status_effects(bot)
