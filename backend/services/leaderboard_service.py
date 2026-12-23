@@ -14,8 +14,15 @@ from models.leaderboard_models import (
 )
 from services.battle_engine import lock_battle_session
 
-# File lưu bảng xếp hạng. Tính đường dẫn từ vị trí file này nên chạy server ở đâu cũng đúng.
-LEADERBOARD_FILE = Path(__file__).resolve().parent.parent / "data" / "leaderboard.json"
+# File lưu bảng xếp hạng. Hỗ trợ cấu hình qua biến môi trường LEADERBOARD_FILE
+# (VD: gắn Volume /data/leaderboard.json khi deploy Railway/Render).
+_DEFAULT_LEADERBOARD_FILE = Path(__file__).resolve().parent.parent / "data" / "leaderboard.json"
+_ENV_LEADERBOARD_FILE = os.getenv("LEADERBOARD_FILE", "").strip()
+LEADERBOARD_FILE = (
+    Path(_ENV_LEADERBOARD_FILE).expanduser()
+    if _ENV_LEADERBOARD_FILE
+    else _DEFAULT_LEADERBOARD_FILE
+)
 
 # RLock bọc cả đọc lẫn ghi để trên Windows không xảy ra PermissionError khi os.replace()
 # trùng thời điểm với GET /api/leaderboard, đồng thời tránh deadlock khi add_entry gọi load/save.
