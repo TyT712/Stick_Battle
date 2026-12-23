@@ -1107,22 +1107,31 @@ def calculate_skill_multiplier(character_type: str, skill_level: int = 1) -> flo
 
 
 def apply_burn_effect(target: dict) -> Optional[dict]:
-    """Áp dụng sát thương thiêu đốt theo lượt (nếu mục tiêu đang bị thiêu đốt)."""
+    """Áp dụng sát thương thiêu đốt theo lượt; đi qua khiên Tham Lam và tích Nộ Phẫn Nộ như mọi sát thương khác."""
+    from services.boss_sins import absorb_damage_with_boss_shield, add_wrath_rage
+
     burn_turns = int(target.get("burn_turns", 0))
     if burn_turns <= 0 or target.get("hp", 0) <= 0:
         return None
 
     burn_damage = max(0, int(target.get("burn_damage", 0)))
-    target["hp"] = max(0, target["hp"] - burn_damage)
+    hp_damage, shield_absorbed = absorb_damage_with_boss_shield(target, burn_damage)
+    target["hp"] = max(0, target["hp"] - hp_damage)
+    if hp_damage > 0:
+        add_wrath_rage(target, hp_damage)
     target["burn_turns"] = burn_turns - 1
     if target["burn_turns"] <= 0:
         target["burn_damage"] = 0
     normalize_status_effects(target)
 
+    message = f'{target["name"]} bị thiêu đốt, mất {hp_damage} HP.'
+    if shield_absorbed > 0:
+        message += f" Khiên của Boss đã chặn {shield_absorbed} sát thương."
     return {
-        "damage": burn_damage,
+        "damage": hp_damage,
+        "shield_absorbed": shield_absorbed,
         "remaining_turns": target["burn_turns"],
-        "message": f'{target["name"]} bị thiêu đốt, mất {burn_damage} HP.',
+        "message": message,
     }
 
 
@@ -1385,6 +1394,23 @@ def _capture_combat_hud(battle: dict) -> dict:
     return snapshot
 
 
+PLAYER_DEBUFF_TURN_KEYS = ("betrayal_mark_turns", "sloth_slow_turns")
+
+
+def _tick_idle_player_debuffs(player: dict, turns_before: dict) -> None:
+    """Ấn Ký Phản Bội / Áp Lực Trì Trệ tính theo lượt: Phòng thủ và Hồi máu cũng phải trừ 1 lượt.
+
+    Đòn đánh / Skill đã tự trừ khi debuff phát huy tác dụng nên bỏ qua để không trừ 2 lần.
+    """
+    changed = False
+    for key, before in turns_before.items():
+        if before > 0 and int(player.get(key, 0) or 0) == before:
+            player[key] = before - 1
+            changed = True
+    if changed:
+        normalize_status_effects(player)
+
+
 def _process_player_action_unlocked(battle_id: str, action: str) -> dict:
     """Xử lý 1 lượt: Người chơi hành động -> kiểm tra thắng/thua -> Máy đánh trả -> kiểm tra thắng/thua."""
     battle = BATTLE_SESSIONS.get(battle_id)
@@ -1415,10 +1441,14 @@ def _process_player_action_unlocked(battle_id: str, action: str) -> dict:
     }
 
     # 1. Thực thi hành động người chơi qua handler tương ứng
+    debuff_turns_before = {
+        key: int(player.get(key, 0) or 0) for key in PLAYER_DEBUFF_TURN_KEYS
+    }
     handler(turn_state)
     if turn_state.get("error"):
         error_code = turn_state["error"]
         raise BattleError(ACTION_ERROR_MESSAGES.get(error_code, error_code), 400)
+    _tick_idle_player_debuffs(player, debuff_turns_before)
 
     logs = [entry["message"] for entry in turn_state["logs"]]
     combat_events = list(turn_state.get("events", []))
@@ -1426,7 +1456,8 @@ def _process_player_action_unlocked(battle_id: str, action: str) -> dict:
     turn_details = {"logs": logs, "events": combat_events, "hud_phases": hud_phases}
 
     # 2. Nếu Máy bị hạ gục thì kết thúc luôn, Máy không được đánh trả
-    if bot["hp"] <= 0:
+    #    (trừ khi Người chơi cũng gục do dội ngược: đồng quy vu tận thì Máy thắng, xử lý ở bước 2.2)
+    if bot["hp"] <= 0 and player["hp"] > 0:
         bot["hp"] = 0
         battle["status"] = "player_win"
         battle["turn"] = "player"
@@ -1447,7 +1478,8 @@ def _process_player_action_unlocked(battle_id: str, action: str) -> dict:
             **turn_details,
         )
 
-    # 2.2. Nếu Người chơi gục ngã do sát thương dội ngược (ví dụ Ấn Ký Phản Bội)
+    # 2.2. Nếu Người chơi gục ngã do sát thương dội ngược (ví dụ Ấn Ký Phản Bội): Máy thắng,
+    #      kể cả khi Máy cũng vừa gục ở đòn đó (đồng quy vu tận)
     if player["hp"] <= 0:
         player["hp"] = 0
         battle["status"] = "bot_win"
@@ -1462,6 +1494,14 @@ def _process_player_action_unlocked(battle_id: str, action: str) -> dict:
     burn_result = apply_burn_effect(bot)
     if burn_result is not None:
         logs.append(burn_result["message"])
+        if burn_result["shield_absorbed"] > 0:
+            combat_events.append({
+                "phase": "end_turn",
+                "target": "bot",
+                "type": "shield",
+                "amount": -burn_result["shield_absorbed"],
+                "is_crit": False,
+            })
         if burn_result["damage"] > 0:
             combat_events.append({
                 "phase": "end_turn",
