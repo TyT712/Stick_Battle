@@ -52,6 +52,7 @@ body {
     font-weight: 900;
     letter-spacing: 5px;
     background: linear-gradient(90deg, #00f2fe 0%, #ffffff 50%, #ff4d79 100%);
+    background-clip: text;
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     filter: drop-shadow(0 0 12px rgba(0, 210, 255, 0.5));
@@ -1760,13 +1761,13 @@ dialog::backdrop {
 }
 
 /* Đang tắt tiếng: nút đổi sang màu hồng và hiện dấu X thay cho sóng âm */
-.audio-mute-button[aria-pressed="true"] {
+.audio-mute-button[data-silent="true"] {
     border-color: rgba(255, 71, 126, 0.7);
     background: rgba(255, 71, 126, 0.16);
     color: #ff79a8;
 }
 
-.audio-mute-button[aria-pressed="true"]:hover {
+.audio-mute-button[data-silent="true"]:hover {
     background: rgba(255, 71, 126, 0.28);
 }
 
@@ -1787,11 +1788,11 @@ dialog::backdrop {
     display: none;
 }
 
-.audio-mute-button[aria-pressed="true"] .audio-icon-waves {
+.audio-mute-button[data-silent="true"] .audio-icon-waves {
     display: none;
 }
 
-.audio-mute-button[aria-pressed="true"] .audio-icon-cross {
+.audio-mute-button[data-silent="true"] .audio-icon-cross {
     display: inline;
 }
 

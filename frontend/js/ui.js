@@ -14,6 +14,7 @@ function getLogClass(message, state, isLastLog) {
 
     // Dòng cuối của trận đã kết thúc là thông báo thắng / thua
     if (isBattleOver && isLastLog) return "log-system";
+    if (/thiêu đốt/iu.test(message)) return "log-system";
 
     // Backend viết mỗi dòng log bắt đầu bằng tên bên hành động
     if (state?.player?.name && message.startsWith(state.player.name)) {
@@ -134,6 +135,7 @@ function renderBossIntroduction(state, isBoss, color) {
     setBossDetailsOpen(false);
     lastIntroducedBossStage = stageKey;
     const skillName = state.bot.signature_skill?.name || "";
+    bossBannerEl.setAttribute("aria-hidden", "true");
     bossBannerEl.querySelector("#boss-banner-eyebrow-text").textContent =
         `CẢNH BÁO BOSS · MÀN ${state.stage}`;
     bossBannerEl.querySelector("#boss-banner-title").textContent = state.bot.name;
@@ -141,6 +143,7 @@ function renderBossIntroduction(state, isBoss, color) {
     bossBannerEl.querySelector("#boss-banner-skill").classList.toggle("hidden", !skillName);
     bossBannerEl.style.setProperty("--boss-theme", color || "#ef4444");
     bossBannerEl.style.setProperty("--boss-banner-duration", `${BOSS_BANNER_DURATION_MS}ms`);
+    void bossBannerEl.offsetWidth;
     bossBannerEl.setAttribute("aria-hidden", "false");
     bossBannerEl.classList.add("is-active");
     bossBannerTimer = setTimeout(hideBossBanner, BOSS_BANNER_DURATION_MS);

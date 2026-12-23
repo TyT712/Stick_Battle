@@ -23,6 +23,7 @@ import {
 import {
     playCombatEffect as playCombatVisual,
     showFloatingText as renderFloatingText,
+    clearCombatEffects,
 } from "./combat_fx.js";
 import { renderBattleStatusEffects } from "./status_ui.js";
 import { getPlayerAvatarSvg } from "./player_avatars.js";
@@ -317,6 +318,16 @@ function playCombatEffect(target, ...effects) {
     if (!target) return;
     if (effects.includes("hit-shake")) playSound("hit");
     playCombatVisual(target, ...effects);
+}
+
+function clearBattleCombatEffects() {
+    for (const element of [
+        elements.battleArena,
+        elements.playerAvatarWrap,
+        elements.botAvatarWrap,
+    ]) {
+        if (element) clearCombatEffects(element);
+    }
 }
 
 function showFloatingText(target, ...args) {
@@ -1265,6 +1276,7 @@ async function initBattle({ button, status, errorBanner }) {
 
     if (controller.signal.aborted) return;
 
+    clearBattleCombatEffects();
     currentBattleId = battleState.battle_id;
     currentBattleState = battleState;
     runStats = {
@@ -1382,6 +1394,7 @@ function returnToCharacterSelect() {
 
     pendingBattleStart?.abort();
     pendingBattleStart = null;
+    clearBattleCombatEffects();
     resetBattleStartControls();
     resetLeaderboardSaveForm(elements.playerNameInput?.value.trim() || "");
     if (elements.resultDialog?.open) {
@@ -1499,8 +1512,22 @@ function syncAudioControlsPlacement(inBattle) {
 // Cập nhật nút tắt/bật tiếng và thanh âm lượng theo trạng thái đang lưu trong audio.js (SB-67 [FE-5])
 function renderAudioControls() {
     const volume = getVolume();
-    elements.btnMute?.setAttribute("aria-pressed", String(isMuted()));
+    const muted = isMuted();
+    const silent = muted || volume === 0;
+    const muteLabel = muted
+        ? "Bật tiếng (đang tắt tiếng)"
+        : volume === 0
+            ? "Tắt tiếng (âm lượng đang ở 0%)"
+            : "Tắt tiếng (đang bật tiếng)";
+    elements.btnMute?.setAttribute("aria-pressed", String(muted));
+    elements.btnMute?.setAttribute("data-silent", String(silent));
+    elements.btnMute?.setAttribute("aria-label", muteLabel);
+    elements.btnMute?.setAttribute("title", muteLabel);
     if (elements.volumeSlider) elements.volumeSlider.value = String(volume);
+    elements.volumeSlider?.setAttribute(
+        "aria-valuetext",
+        `${volume}%, ${silent ? "tiếng đang tắt" : "tiếng đang bật"}`,
+    );
     if (elements.volumeValue) elements.volumeValue.textContent = `${volume}%`;
 }
 
