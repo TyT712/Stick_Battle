@@ -613,6 +613,13 @@ def calculate_damage(attacker_atk: int, defender_def_: int) -> int:
     return max(1, round(base_damage * multiplier))
 
 
+def apply_damage_multiplier(damage: int, multiplier: float) -> int:
+    """Nhân sát thương với hệ số (VD: phòng thủ giảm 50%) nhưng đòn đã trúng luôn gây tối thiểu 1 sát thương."""
+    if damage <= 0:
+        return 0
+    return max(1, int(damage * multiplier))
+
+
 class BattleError(Exception):
     """Lỗi khi xử lý trận đấu, kèm mã HTTP để router trả về cho client."""
 
@@ -756,7 +763,7 @@ def _execute_bot_turn(
         if player.get("is_defending", False) and does_skill_pierce_defense(bot):
             # Áp Lực Trì Trệ xóa buff phòng thủ trước khi tính sát thương: bỏ mức giảm 50%
             skill_multiplier = boss_dmg_mult
-        damage = int(damage * skill_multiplier)
+        damage = apply_damage_multiplier(damage, skill_multiplier)
         damage, is_crit, crit_msg = apply_normal_enemy_crit_passive(bot, damage)
         player["hp"] = max(0, player["hp"] - damage)
         bot_result["damage"] = damage
@@ -898,7 +905,7 @@ def _apply_damage_to_bot(
     damage = raw_damage
     bot_was_defending = bot.get("is_defending", False)
     if bot_was_defending:
-        damage = int(damage * BOT_DEFEND_DAMAGE_MULTIPLIER)
+        damage = apply_damage_multiplier(damage, BOT_DEFEND_DAMAGE_MULTIPLIER)
         bot["is_defending"] = False
         normalize_status_effects(bot)
 
