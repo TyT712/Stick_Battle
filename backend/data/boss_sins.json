@@ -40,7 +40,7 @@
 			"mp_cost": 25,
 			"damage_percent": 210,
 			"effect": "rage_burst",
-			"description": "Tiêu hao toàn bộ Nộ để tung đòn sát thương cực lớn."
+			"description": "Tung đòn sát thương cực lớn; khi đã đầy Nộ sẽ tiêu hao toàn bộ Nộ để bùng nổ."
 		},
 		"passive": {
 			"name": "Càng Đau Càng Điên",
@@ -118,7 +118,7 @@
 			"mp_cost": 25,
 			"damage_percent": 175,
 			"effect": "lifesteal_30_and_devour",
-			"description": "Gây sát thương, hồi 30% lượng sát thương thành HP và tích lũy sức mạnh."
+			"description": "Gây sát thương và hồi 30% lượng sát thương thành HP. Sức mạnh được tích lũy qua nội tại."
 		},
 		"passive": {
 			"name": "Ăn Tất Cả Để Mạnh Lên",
