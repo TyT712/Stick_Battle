@@ -1,0 +1,349 @@
+.relic-choice-section:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid rgba(212, 180, 124, 0.28);
+    border-radius: 14px;
+    background:
+        radial-gradient(circle at 50% 0, rgba(212, 180, 124, 0.1), transparent 68%),
+        rgba(6, 9, 24, 0.62);
+}
+
+.relic-choice-heading {
+    text-align: center;
+}
+
+.relic-choice-heading h2 {
+    color: #f5d58b;
+    font-size: 0.95rem;
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    text-shadow: 0 0 12px rgba(245, 213, 139, 0.3);
+}
+
+.relic-choice-heading p {
+    margin-top: 4px;
+    color: #aeb8d3;
+    font-size: 0.74rem;
+    line-height: 1.4;
+}
+
+.relic-choice-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.relic-card,
+.owned-relic-item,
+.owned-relic-icon {
+    --relic-accent: #cbd5e1;
+    --relic-accent-soft: rgba(203, 213, 225, 0.16);
+    --relic-accent-glow: rgba(203, 213, 225, 0.32);
+}
+
+.relic-card[data-rarity="uncommon"],
+.relic-card.rarity-uncommon,
+.owned-relic-item[data-rarity="uncommon"],
+.owned-relic-item.rarity-uncommon,
+.owned-relic-icon[data-rarity="uncommon"],
+.owned-relic-icon.rarity-uncommon {
+    --relic-accent: #4ade80;
+    --relic-accent-soft: rgba(74, 222, 128, 0.12);
+    --relic-accent-glow: rgba(74, 222, 128, 0.34);
+}
+
+.relic-card[data-rarity="rare"],
+.relic-card.rarity-rare,
+.owned-relic-item[data-rarity="rare"],
+.owned-relic-item.rarity-rare,
+.owned-relic-icon[data-rarity="rare"],
+.owned-relic-icon.rarity-rare {
+    --relic-accent: #60a5fa;
+    --relic-accent-soft: rgba(96, 165, 250, 0.14);
+    --relic-accent-glow: rgba(96, 165, 250, 0.38);
+}
+
+.relic-card[data-rarity="epic"],
+.relic-card.rarity-epic,
+.owned-relic-item[data-rarity="epic"],
+.owned-relic-item.rarity-epic,
+.owned-relic-icon[data-rarity="epic"],
+.owned-relic-icon.rarity-epic {
+    --relic-accent: #c084fc;
+    --relic-accent-soft: rgba(192, 132, 252, 0.14);
+    --relic-accent-glow: rgba(192, 132, 252, 0.4);
+}
+
+.relic-card[data-rarity="legendary"],
+.relic-card.rarity-legendary,
+.owned-relic-item[data-rarity="legendary"],
+.owned-relic-item.rarity-legendary,
+.owned-relic-icon[data-rarity="legendary"],
+.owned-relic-icon.rarity-legendary {
+    --relic-accent: #fbbf24;
+    --relic-accent-soft: rgba(251, 191, 36, 0.15);
+    --relic-accent-glow: rgba(251, 191, 36, 0.45);
+}
+
+.relic-card {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    min-height: 142px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    overflow: hidden;
+    padding: 12px 9px;
+    border: 1px solid color-mix(in srgb, var(--relic-accent) 42%, transparent);
+    border-radius: 12px;
+    outline: none;
+    background:
+        linear-gradient(155deg, var(--relic-accent-soft), transparent 75%),
+        rgba(13, 17, 38, 0.94);
+    color: #f8fafc;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+
+.relic-card::before {
+    position: absolute;
+    inset: 5px;
+    border: 1px solid color-mix(in srgb, var(--relic-accent) 24%, transparent);
+    border-radius: 8px;
+    content: "";
+    pointer-events: none;
+}
+
+.relic-card:hover,
+.relic-card:focus-visible {
+    z-index: 1;
+    transform: translateY(-4px);
+    border-color: var(--relic-accent);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35), 0 0 16px var(--relic-accent-glow);
+}
+
+.relic-card:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 3px;
+}
+
+.relic-card[aria-checked="true"],
+.relic-card.selected,
+.relic-card.is-selected {
+    border-color: var(--relic-accent);
+    background:
+        linear-gradient(155deg, var(--relic-accent-soft), rgba(8, 12, 30, 0.9)),
+        rgba(13, 17, 38, 0.96);
+    box-shadow: inset 0 0 18px var(--relic-accent-soft), 0 0 7px var(--relic-accent-glow), 0 0 20px var(--relic-accent-glow);
+}
+
+.relic-card-icon {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    flex: 0 0 auto;
+    place-items: center;
+    border: 1px solid color-mix(in srgb, var(--relic-accent) 58%, transparent);
+    border-radius: 50%;
+    background: var(--relic-accent-soft);
+    color: var(--relic-accent);
+    font-size: 1.35rem;
+    line-height: 1;
+    filter: drop-shadow(0 0 8px var(--relic-accent-glow));
+}
+
+.relic-card-name {
+    color: #ffffff;
+    font-size: 0.78rem;
+    font-weight: 800;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.relic-card-rarity {
+    color: var(--relic-accent);
+    font-size: 0.62rem;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.relic-card-description {
+    color: #bac5dd;
+    font-size: 0.68rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.relic-card-placeholder {
+    color: #aeb8d3;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+/* BUG-C5: chỉ dùng flex khi không có [hidden], để thuộc tính hidden luôn ẩn được thanh */
+.owned-relic-bar:not([hidden]) {
+    display: flex;
+    width: 100%;
+    min-height: 38px;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin: 8px 0 2px;
+    padding: 6px 9px;
+    border: 1px solid rgba(212, 180, 124, 0.2);
+    border-radius: 10px;
+    background: rgba(7, 10, 25, 0.58);
+}
+
+.owned-relic-bar[hidden] {
+    display: none;
+}
+
+.owned-relic-title {
+    color: #d7c49b;
+    font-size: 0.62rem;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+}
+
+.owned-relic-list {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.owned-relic-item,
+.owned-relic-icon {
+    position: relative;
+    display: inline-grid;
+    width: 30px;
+    height: 30px;
+    flex: 0 0 auto;
+    place-items: center;
+    border: 1px solid color-mix(in srgb, var(--relic-accent) 58%, transparent);
+    border-radius: 8px;
+    background: linear-gradient(145deg, var(--relic-accent-soft), rgba(11, 15, 32, 0.9));
+    color: var(--relic-accent);
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.owned-relic-item {
+    padding: 0;
+    font: inherit;
+}
+
+.owned-relic-item:hover,
+.owned-relic-item:focus-visible,
+.owned-relic-icon:hover,
+.owned-relic-icon:focus-visible {
+    z-index: 3;
+    transform: translateY(-2px);
+    outline: 2px solid var(--relic-accent);
+    outline-offset: 2px;
+    box-shadow: 0 0 12px var(--relic-accent-glow);
+}
+
+.owned-relic-item[data-tooltip]::after,
+.owned-relic-icon[data-tooltip]::after,
+.owned-relic-tooltip {
+    position: absolute;
+    z-index: 5;
+    bottom: calc(100% + 9px);
+    left: 50%;
+    width: max-content;
+    max-width: min(230px, 70vw);
+    padding: 8px 10px;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    border-radius: 8px;
+    background: #10152b;
+    color: #f1f5f9;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5), 0 0 12px var(--relic-accent-glow);
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.4;
+    text-align: left;
+    white-space: normal;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    /* --tooltip-shift do relic_ui.js tính để tooltip không bị .battle-arena (overflow: hidden) cắt */
+    transform: translate(calc(-50% + var(--tooltip-shift, 0px)), 4px);
+    transition: opacity 140ms ease, transform 140ms ease, visibility 140ms ease;
+}
+
+.owned-relic-item[data-tooltip]::after,
+.owned-relic-icon[data-tooltip]::after {
+    content: attr(data-tooltip);
+}
+
+.owned-relic-tooltip {
+    display: block;
+}
+
+.owned-relic-item:hover::after,
+.owned-relic-item:focus-visible::after,
+.owned-relic-icon:hover::after,
+.owned-relic-icon:focus-visible::after,
+.owned-relic-item:hover .owned-relic-tooltip,
+.owned-relic-item:focus-visible .owned-relic-tooltip,
+.owned-relic-item.is-tooltip-open .owned-relic-tooltip,
+.owned-relic-icon:hover .owned-relic-tooltip,
+.owned-relic-icon:focus-visible .owned-relic-tooltip {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(calc(-50% + var(--tooltip-shift, 0px)), 0);
+}
+
+@media (max-width: 520px) {
+    .relic-choice-section:not([hidden]) {
+        padding: 11px 9px;
+    }
+
+    .relic-choice-list {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 6px;
+    }
+
+    .relic-card {
+        min-height: 126px;
+        gap: 5px;
+        padding: 10px 6px;
+    }
+
+    .relic-card-icon {
+        width: 36px;
+        height: 36px;
+    }
+
+    .relic-card-name {
+        font-size: 0.7rem;
+    }
+
+    .relic-card-description {
+        font-size: 0.62rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .relic-card,
+    .owned-relic-item,
+    .owned-relic-icon,
+    .owned-relic-item[data-tooltip]::after,
+    .owned-relic-icon[data-tooltip]::after,
+    .owned-relic-tooltip {
+        transition: none;
+    }
+}

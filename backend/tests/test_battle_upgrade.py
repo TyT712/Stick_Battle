@@ -8,6 +8,7 @@ from services.battle_engine import (
     BATTLE_SESSIONS,
     start_new_battle,
 )
+from services.normal_enemies import apply_normal_enemy_multipliers, load_normal_enemies
 from services.stage_generator import generate_enemy
 
 
@@ -36,6 +37,7 @@ def _create_won_battle(stage: int = 1, player_hp: int = 60, player_mp: int = 10,
 def test_upgrade_normal_stage_applies_stats_restores_hp_mp_and_spawns_next_stage():
     # Màn 1, HP 60/120 (<= 70%) => có 3 Điểm Tiềm Năng, 0 Điểm Kỹ Năng
     battle = _create_won_battle(stage=1, player_hp=60, player_mp=10, potions=0)
+    stage1_enemy_id = battle["bot"]["enemy_id"]
 
     response = client.post(
         "/api/battle/upgrade",
@@ -68,9 +70,14 @@ def test_upgrade_normal_stage_applies_stats_restores_hp_mp_and_spawns_next_stage
     assert player["potions"] == 1
     assert player["skill_level"] == 1
 
-    # Kiểm tra Quái Màn 2 khớp stage_generator.generate_enemy(2)
-    expected_enemy = generate_enemy(2)
+    # Kiểm tra Quái Màn 2 khớp hệ số quái thường trên nền stage_generator.generate_enemy(2)
+    templates = {enemy["id"]: enemy for enemy in load_normal_enemies()}
     bot = data["bot"]
+    assert bot["enemy_id"] in templates
+    assert bot["enemy_id"] != stage1_enemy_id
+    expected_enemy = apply_normal_enemy_multipliers(
+        generate_enemy(2), templates[bot["enemy_id"]]
+    )
     assert bot["name"] == expected_enemy["name"]
     assert bot["hp"] == expected_enemy["hp"]
     assert bot["max_hp"] == expected_enemy["max_hp"]
@@ -132,9 +139,38 @@ def test_upgrade_boss_stage_allows_skill_level_up_and_5_plus_1_points():
     assert data["player"]["max_mp"] == 50 + 10
     assert data["player"]["skill_level"] == 2
 
-    expected_enemy = generate_enemy(4)
+    templates = {enemy["id"]: enemy for enemy in load_normal_enemies()}
+    expected_enemy = apply_normal_enemy_multipliers(
+        generate_enemy(4), templates[data["bot"]["enemy_id"]]
+    )
     assert data["bot"]["name"] == expected_enemy["name"]
     assert data["bot"]["hp"] == expected_enemy["hp"]
+
+
+def test_upgrade_preserves_difficulty_when_spawning_next_enemy():
+    battle = start_new_battle(
+        StartBattleRequest(
+            player_name="Kiếm Sĩ",
+            character_type="warrior",
+            difficulty="easy",
+        )
+    )
+    battle["status"] = "player_win"
+    battle["player"]["hp"] = 60
+
+    response = client.post(
+        "/api/battle/upgrade",
+        json={"battle_id": battle["battle_id"]},
+    )
+
+    assert response.status_code == 200
+    upgraded_data = response.json()
+    assert upgraded_data["difficulty"] == "easy"
+    templates = {enemy["id"]: enemy for enemy in load_normal_enemies()}
+    expected_easy = apply_normal_enemy_multipliers(
+        generate_enemy(2, "easy"), templates[upgraded_data["bot"]["enemy_id"]]
+    )
+    assert upgraded_data["bot"]["hp"] == expected_easy["hp"]
 
 
 def test_upgrade_rejects_exceeding_potential_points():

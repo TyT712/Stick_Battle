@@ -14,13 +14,44 @@ def test_generate_enemy_stage_1_base_stats():
 
 
 @pytest.mark.parametrize(
+    "difficulty, multiplier",
+    [("easy", 0.85), ("normal", 1.0), ("nightmare", 1.25)],
+)
+def test_generate_enemy_applies_difficulty_to_combat_stats(difficulty, multiplier):
+    enemy = generate_enemy(1, difficulty=difficulty)
+
+    assert enemy["hp"] == round(75 * multiplier)
+    assert enemy["max_hp"] == enemy["hp"]
+    assert enemy["atk"] == round(12 * multiplier)
+    assert enemy["def_"] == round(3 * multiplier)
+    assert enemy["mp"] == round(40 * multiplier)
+    assert enemy["max_mp"] == enemy["mp"]
+    assert enemy["potions"] == 0
+
+
+@pytest.mark.parametrize(
+    "difficulty, multiplier",
+    [("easy", 0.85), ("nightmare", 1.25)],
+)
+def test_generate_enemy_applies_difficulty_to_boss_stats(difficulty, multiplier):
+    normal_boss = generate_enemy(3)
+    boss = generate_enemy(3, difficulty=difficulty)
+
+    for stat in ("hp", "atk", "def_", "mp"):
+        assert boss[stat] == round(normal_boss[stat] * multiplier)
+    assert boss["max_hp"] == boss["hp"]
+    assert boss["max_mp"] == boss["mp"]
+    assert boss["is_boss"] is True
+
+
+@pytest.mark.parametrize(
     "stage, expected_hp, expected_atk, expected_def_, expected_mp, expected_potions",
     [
         (2, round(75 * (1.20 ** 1)), round(12 * (1.16 ** 1)), round(3 * (1.15 ** 1)), 50, 1),
         (4, round(75 * (1.20 ** 3)), round(12 * (1.16 ** 3)), round(3 * (1.15 ** 3)), 70, 1),
         (5, round(75 * (1.20 ** 4)), round(12 * (1.16 ** 4)), round(3 * (1.15 ** 4)), 80, 1),
         (7, round(75 * (1.20 ** 6)), round(12 * (1.16 ** 6)), round(3 * (1.15 ** 6)), 100, 2),
-        (10, round(75 * (1.20 ** 9)), round(12 * (1.16 ** 9)), round(3 * (1.15 ** 9)), 130, 2),
+        (10, round(round(75 * (1.20 ** 8)) * (1.10 ** 1)), round(round(12 * (1.16 ** 8)) * (1.08 ** 1)), round(round(3 * (1.15 ** 8)) * (1.08 ** 1)), 130, 2),
     ],
 )
 def test_generate_enemy_normal_stages(
@@ -53,21 +84,34 @@ def test_generate_enemy_invalid_stage_raises(invalid_stage):
         generate_enemy(invalid_stage)
 
 
+def test_generate_enemy_invalid_difficulty_raises():
+    with pytest.raises(ValueError, match="Độ khó không hợp lệ"):
+        generate_enemy(1, difficulty="impossible")
+
+
 @pytest.mark.parametrize(
-    "stage, expected_hp, expected_atk, expected_def, expected_mp, expected_potions",
+    "stage, expected_sin_id, expected_name, expected_hp, expected_atk, expected_def, expected_mp, expected_potions",
     [
-        (3, 157, 19, 5, 60, 2),
-        (6, 271, 30, 7, 90, 3),
-        (9, 467, 47, 11, 120, 3),
+        (3, "pride", "Valkov - Đại Tội Kiêu Ngạo", 157, 20, 5, 60, 1),
+        (6, "wrath", "Malakor - Đại Tội Phẫn Nộ", 252, 36, 6, 90, 1),
+        (9, "greed", "Avalon - Đại Tội Tham Lam", 467, 45, 11, 120, 1),
     ],
 )
 def test_generate_enemy_boss_stages(
-    stage, expected_hp, expected_atk, expected_def, expected_mp, expected_potions
+    stage,
+    expected_sin_id,
+    expected_name,
+    expected_hp,
+    expected_atk,
+    expected_def,
+    expected_mp,
+    expected_potions,
 ):
-    """Màn chia hết cho 3 phải là Boss với hệ số HP x1.45, ATK x1.20, DEF x1.20 và +1 bình máu."""
+    """Màn chia hết cho 3 phải sinh đúng Boss Đại Tội tương ứng với hệ số chỉ số và bình máu."""
     boss = generate_enemy(stage)
     assert boss["is_boss"] is True
-    assert "Boss" in boss["name"]
+    assert boss["sin_id"] == expected_sin_id
+    assert boss["name"] == expected_name
     assert boss["hp"] == expected_hp
     assert boss["max_hp"] == expected_hp
     assert boss["atk"] == expected_atk

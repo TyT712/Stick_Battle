@@ -7,6 +7,12 @@
     <title>Stick-Battle - Chọn Nhân Vật</title>
     <!-- Đường dẫn tới CSS -->
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/animations.css">
+    <link rel="stylesheet" href="css/leaderboard.css">
+    <link rel="stylesheet" href="css/relics.css">
+    <link rel="stylesheet" href="css/boss_banner.css">
+    <link rel="stylesheet" href="css/status_badges.css">
+    <link rel="stylesheet" href="css/enemy_themes.css">
 </head>
 
 <body>
@@ -14,6 +20,7 @@
     <!-- Sân khấu Màn hình Chọn Nhân Vật -->
     <div id="character-select-screen" class="screen select-stage">
         <header class="stage-top-bar">
+            <div id="select-audio-slot" class="select-audio-slot"></div>
             <h1 class="game-title">STICK-BATTLE</h1>
             <h2 class="subtitle">CHỌN NHÂN VẬT ĐỂ BẮT ĐẦU</h2>
         </header>
@@ -22,19 +29,20 @@
             <!-- Ô Nhập tên tướng -->
             <div class="player-name-box">
                 <label for="player-name-input">Tên Tướng:</label>
-                <input type="text" id="player-name-input" value="Stickman" placeholder="Nhập tên..." />
+                <input type="text" id="player-name-input" value="Stickman" placeholder="Nhập tên..." maxlength="20" />
             </div>
 
             <!-- Danh sách 3 Thẻ Nhân Vật -->
-            <div class="character-list">
+            <div class="character-list" role="radiogroup" aria-label="Chọn nhân vật">
                 <!-- 1. Kiếm Sĩ (Warrior) -->
-                <div class="character-card card-warrior active" data-class="warrior">
-                    <div class="card-header">
-                        <h3>Kiếm Sĩ</h3>
+                <button type="button" class="character-card card-warrior active" data-class="warrior"
+                    role="radio" aria-checked="true" tabindex="0" aria-label="Kiếm Sĩ">
+                    <span class="card-header">
+                        <span class="card-name">Kiếm Sĩ</span>
                         <span class="class-title">Warrior</span>
-                    </div>
+                    </span>
 
-                    <div class="char-avatar-preview">
+                    <span class="char-avatar-preview">
                         <svg width="110" height="110" viewBox="0 0 180 180">
                             <defs>
                                 <linearGradient id="selectCapeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -60,28 +68,29 @@
                             <polygon points="118,62 166,14 156,8 113,56" fill="#00f2fe" stroke="#ffffff"
                                 stroke-width="1.5" />
                         </svg>
-                    </div>
+                    </span>
 
-                    <div class="stats-list">
-                        <p>❤️ HP: <strong>120</strong></p>
-                        <p>⚔️ ATK: <strong>18</strong></p>
-                        <p>🛡️ DEF: <strong>8</strong></p>
-                        <p>💧 MP: <strong>50</strong></p>
-                    </div>
-                    <div class="skill-info">
-                        <h4>Kỹ năng: Chém Xoáy (25 MP)</h4>
-                        <p>Gây sát thương lớn & hồi HP từ Lv.2.</p>
-                    </div>
-                </div>
+                    <span class="stats-list">
+                        <span>❤️ HP: <strong>120</strong></span>
+                        <span>⚔️ ATK: <strong>18</strong></span>
+                        <span>🛡️ DEF: <strong>8</strong></span>
+                        <span>💧 MP: <strong>50</strong></span>
+                    </span>
+                    <span class="skill-info">
+                        <span class="skill-name">Kỹ năng: Chém Xoáy (25 MP)</span>
+                        <span class="skill-description">Gây sát thương lớn & hồi HP từ Lv.2.</span>
+                    </span>
+                </button>
 
                 <!-- 2. Cung Thủ (Archer) -->
-                <div class="character-card card-archer" data-class="archer">
-                    <div class="card-header">
-                        <h3>Cung Thủ</h3>
+                <button type="button" class="character-card card-archer" data-class="archer"
+                    role="radio" aria-checked="false" tabindex="-1" aria-label="Cung Thủ">
+                    <span class="card-header">
+                        <span class="card-name">Cung Thủ</span>
                         <span class="class-title">Archer</span>
-                    </div>
+                    </span>
 
-                    <div class="char-avatar-preview">
+                    <span class="char-avatar-preview">
                         <svg width="110" height="110" viewBox="0 0 180 180">
                             <path d="M 80 64 Q 44 78 24 134 L 78 134 L 85 112 Z" fill="rgba(243, 156, 18, 0.35)"
                                 stroke="#f39c12" stroke-width="2" />
@@ -100,28 +109,29 @@
                             <line x1="88" y1="72" x2="152" y2="72" stroke="#ffeaa7" stroke-width="3" />
                             <polygon points="152,72 142,66 142,78" fill="#ff477e" />
                         </svg>
-                    </div>
+                    </span>
 
-                    <div class="stats-list">
-                        <p>❤️ HP: <strong>100</strong></p>
-                        <p>⚔️ ATK: <strong>22</strong></p>
-                        <p>🛡️ DEF: <strong>4</strong></p>
-                        <p>💧 MP: <strong>60</strong></p>
-                    </div>
-                    <div class="skill-info">
-                        <h4>Kỹ năng: Tên Xuyên Phá (25 MP)</h4>
-                        <p>Bỏ qua 100% DEF của đối thủ.</p>
-                    </div>
-                </div>
+                    <span class="stats-list">
+                        <span>❤️ HP: <strong>100</strong></span>
+                        <span>⚔️ ATK: <strong>22</strong></span>
+                        <span>🛡️ DEF: <strong>4</strong></span>
+                        <span>💧 MP: <strong>60</strong></span>
+                    </span>
+                    <span class="skill-info">
+                        <span class="skill-name">Kỹ năng: Tên Xuyên Phá (25 MP)</span>
+                        <span class="skill-description">Bỏ qua 100% DEF của đối thủ.</span>
+                    </span>
+                </button>
 
                 <!-- 3. Pháp Sư (Mage) -->
-                <div class="character-card card-mage" data-class="mage">
-                    <div class="card-header">
-                        <h3>Pháp Sư</h3>
+                <button type="button" class="character-card card-mage" data-class="mage"
+                    role="radio" aria-checked="false" tabindex="-1" aria-label="Pháp Sư">
+                    <span class="card-header">
+                        <span class="card-name">Pháp Sư</span>
                         <span class="class-title">Mage</span>
-                    </div>
+                    </span>
 
-                    <div class="char-avatar-preview">
+                    <span class="char-avatar-preview">
                         <svg width="110" height="110" viewBox="0 0 180 180">
                             <path d="M 80 62 Q 40 76 16 138 Q 48 134 78 142 L 85 112 Z" fill="rgba(255, 71, 126, 0.35)"
                                 stroke="#ff477e" stroke-width="2" />
@@ -140,81 +150,150 @@
                                 stroke-linecap="round" />
                             <circle cx="132" cy="34" r="10" fill="#ff477e" stroke="#ffeaa7" stroke-width="2" />
                         </svg>
-                    </div>
+                    </span>
 
-                    <div class="stats-list">
-                        <p>❤️ HP: <strong>85</strong></p>
-                        <p>⚔️ ATK: <strong>25</strong></p>
-                        <p>🛡️ DEF: <strong>3</strong></p>
-                        <p>💧 MP: <strong>100</strong></p>
-                    </div>
-                    <div class="skill-info">
-                        <h4>Kỹ năng: Cầu Lửa (30 MP)</h4>
-                        <p>Sát thương phép + Thiêu đốt 2 lượt.</p>
-                    </div>
-                </div>
+                    <span class="stats-list">
+                        <span>❤️ HP: <strong>85</strong></span>
+                        <span>⚔️ ATK: <strong>25</strong></span>
+                        <span>🛡️ DEF: <strong>3</strong></span>
+                        <span>💧 MP: <strong>100</strong></span>
+                    </span>
+                    <span class="skill-info">
+                        <span class="skill-name">Kỹ năng: Cầu Lửa (30 MP)</span>
+                        <span class="skill-description">Sát thương phép + Thiêu đốt 2 lượt.</span>
+                    </span>
+                </button>
             </div>
+
+            <section class="difficulty-select" aria-labelledby="difficulty-select-title">
+                <div class="difficulty-heading">
+                    <h3 id="difficulty-select-title">CHỌN ĐỘ KHÓ</h3>
+                    <p>Điều chỉnh chỉ số Quái và Boss trong trận đấu</p>
+                </div>
+                <div class="difficulty-options" role="group" aria-labelledby="difficulty-select-title">
+                    <button class="difficulty-option difficulty-easy" type="button" data-difficulty="easy"
+                        aria-pressed="false">
+                        <span class="difficulty-name">DỄ</span>
+                        <span class="difficulty-details">Quái/Boss ×0.85 chỉ số</span>
+                    </button>
+                    <button class="difficulty-option difficulty-normal active" type="button" data-difficulty="normal"
+                        aria-pressed="true">
+                        <span class="difficulty-name">THƯỜNG</span>
+                        <span class="difficulty-details">Quái/Boss ×1.0 chỉ số</span>
+                    </button>
+                    <button class="difficulty-option difficulty-nightmare" type="button" data-difficulty="nightmare"
+                        aria-pressed="false">
+                        <span class="difficulty-name">ÁC MỘNG</span>
+                        <span class="difficulty-details">×1.25 chỉ số · Boss +1 Điểm Tiềm Năng</span>
+                    </button>
+                </div>
+            </section>
 
             <!-- Nút VÀO TRẬN ĐẤU -->
             <div class="start-action-wrap">
-                <button id="btn-start-game" class="btn-primary">VÀO TRẬN ĐẤU</button>
+                <button type="button" id="btn-start-game" class="btn-primary">VÀO TRẬN ĐẤU</button>
+                <button type="button" id="btn-open-leaderboard-select" class="btn btn-open-leaderboard">
+                    🏆 Top 10 Bảng xếp hạng
+                </button>
+            </div>
+            <p id="start-game-status" class="battle-start-status" role="status"></p>
+            <div id="start-game-error" class="battle-start-error hidden">
+                <p class="battle-start-error-message" role="alert"></p>
+                <div class="battle-start-error-actions">
+                    <button type="button" class="btn btn-replay" data-retry-start>Thử lại</button>
+                    <button type="button" class="btn btn-secondary" data-dismiss-start-error>Đóng</button>
+                </div>
             </div>
         </main>
     </div>
 
-    <!-- Màn hình Sân Đấu: Hiển thị Số Màn, Nhãn Boss, Tên & Chỉ Số Địch -->
+    <!-- Màn hình Sân Đấu: Topbar HUD, Sân Đấu 1v1, Nhật Ký & Nút Hành Động -->
     <div id="battle-screen" class="hidden">
-        <header class="stage-hud" aria-label="Stage Indicator">
-            <div class="stage-frame-wrap">
-                <svg class="stage-frame-svg" viewBox="0 0 240 76" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <line x1="12" y1="2" x2="228" y2="2" stroke="#b99c6b" stroke-width="1.2" stroke-opacity="0.85" />
-                    <polygon points="48,2 192,2 120,66" fill="#0d0e14" fill-opacity="0.92" stroke="#b99c6b"
-                        stroke-width="1.3" />
-                    <polygon points="58,5 182,5 120,59" fill="none" stroke="#b99c6b" stroke-width="0.7"
-                        stroke-opacity="0.45" />
-                    <polygon points="120,56 125,61 120,66 115,61" fill="#181922" stroke="#d4b47c" stroke-width="1" />
-                </svg>
-                <span class="stage-label">STAGE <span id="current-stage">1</span></span>
+        <header class="battle-topbar">
+            <div id="battle-topbar-left" class="battle-topbar-left">
+                <!-- Điều khiển âm thanh (SB-67 [FE-4]) -->
+                <div id="audio-controls" class="audio-controls" role="group" aria-label="Điều khiển âm thanh">
+                    <!-- aria-pressed phản ánh trạng thái tắt tiếng; data-silent tính cả âm lượng 0%. -->
+                    <button type="button" id="btn-mute" class="audio-mute-button" aria-pressed="false"
+                        data-silent="false" aria-label="Tắt tiếng" title="Tắt tiếng">
+                        <svg class="audio-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                            <path class="audio-icon-speaker" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+                            <g class="audio-icon-waves">
+                                <path d="M15.5 9.2a4.2 4.2 0 0 1 0 5.6" />
+                                <path d="M18.2 6.6a8 8 0 0 1 0 10.8" />
+                            </g>
+                            <g class="audio-icon-cross">
+                                <path d="M15.5 9.5l5 5" />
+                                <path d="M20.5 9.5l-5 5" />
+                            </g>
+                        </svg>
+                    </button>
+                    <input type="range" id="volume-slider" class="audio-volume-slider" min="0" max="100" step="1"
+                        value="70" aria-label="Âm lượng; kéo lên trên 0 sẽ tự bật tiếng">
+                    <output id="volume-value" class="audio-volume-value" for="volume-slider">70%</output>
+                </div>
+
+                <button type="button" id="btn-exit-battle" class="btn battle-exit-button">
+                    Đổi nhân vật / Thoát
+                </button>
             </div>
+
+            <div class="stage-hud" aria-label="Chỉ báo màn chơi">
+                <div class="stage-frame-wrap">
+                    <svg class="stage-frame-svg" viewBox="0 0 240 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <line x1="12" y1="2" x2="228" y2="2" stroke="#b99c6b" stroke-width="1.2"
+                            stroke-opacity="0.85" />
+                        <polygon points="48,2 192,2 120,66" fill="#0d0e14" fill-opacity="0.92" stroke="#b99c6b"
+                            stroke-width="1.3" />
+                        <polygon points="58,5 182,5 120,59" fill="none" stroke="#b99c6b" stroke-width="0.7"
+                            stroke-opacity="0.45" />
+                        <polygon points="120,56 125,61 120,66 115,61" fill="#181922" stroke="#d4b47c"
+                            stroke-width="1" />
+                    </svg>
+                    <span class="stage-label">STAGE <span id="current-stage">1</span></span>
+                </div>
+                <span id="difficulty-badge" class="difficulty-badge difficulty-normal" role="status"
+                    aria-label="Độ khó">ĐỘ
+                    KHÓ · THƯỜNG</span>
+            </div>
+
+            <aside id="enemy-hud" class="enemy-hud" aria-label="Thông tin kẻ địch">
+                <div class="enemy-info">
+                    <div class="enemy-title-row">
+                        <span id="boss-tag" class="boss-tag hidden">[BOSS]</span>
+                        <span id="boss-cycle" class="boss-cycle hidden"></span>
+                        <span id="bot-name" class="enemy-name">QUÁI MÀN 1</span>
+                    </div>
+                    <div id="boss-title" class="boss-title hidden"></div>
+
+                    <div class="enemy-stats-row">
+                        <span class="stat-item">⚡ Cấp Kỹ năng <span id="bot-skill-level">1</span></span>
+                    </div>
+                </div>
+
+                <div id="boss-emblem" class="boss-emblem hidden">
+                    <svg class="boss-pentagram" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                        <circle cx="32" cy="32" r="24" stroke="currentColor" stroke-width="2.2" />
+                        <circle cx="32" cy="32" r="20.5" stroke="currentColor" stroke-width="0.9"
+                            stroke-opacity="0.65" />
+                        <polygon points="32,54 19.07,14.2 52.92,38.8 11.08,38.8 44.93,14.2" stroke="currentColor"
+                            stroke-width="2" stroke-linejoin="round" />
+                    </svg>
+                    <div id="boss-skill-info" class="boss-skill-info">
+                        <button type="button" id="boss-skill-toggle" class="boss-skill-toggle"
+                            aria-label="Chi tiết kỹ năng Boss" aria-expanded="false" aria-controls="boss-details">
+                            <span aria-hidden="true">!</span>
+                        </button>
+                        <div id="boss-details" class="boss-details hidden">
+                            <p>Chiêu thức đặc trưng <strong id="boss-signature-name"></strong></p>
+                            <p id="boss-signature-description" class="boss-skill-description hidden"></p>
+                            <p>Nội tại Đại Tội <strong id="boss-passive-name"></strong></p>
+                            <p id="boss-passive-description" class="boss-skill-description hidden"></p>
+                        </div>
+                    </div>
+                </div>
+            </aside>
         </header>
-
-        <aside id="enemy-hud" class="enemy-hud" aria-label="Enemy HUD">
-            <svg id="boss-pentagram" class="boss-pentagram hidden" viewBox="0 0 64 64" fill="none"
-                xmlns="http://www.w3.org/2000/svg">
-                <circle cx="32" cy="32" r="24" stroke="#ef4444" stroke-width="2.2" />
-                <circle cx="32" cy="32" r="20.5" stroke="#ef4444" stroke-width="0.9" stroke-opacity="0.65" />
-                <polygon points="32,54 19.07,14.2 52.92,38.8 11.08,38.8 44.93,14.2" stroke="#ef4444" stroke-width="2"
-                    stroke-linejoin="round" fill="rgba(239, 68, 68, 0.08)" />
-            </svg>
-
-            <div class="enemy-info">
-                <div class="enemy-title-row">
-                    <span id="boss-tag" class="boss-tag hidden">[BOSS]</span>
-                    <span id="bot-name" class="enemy-name">QUÁI MÀN 1</span>
-                </div>
-
-                <div class="stat-bars">
-                    <div class="bar-track">
-                        <div id="bot-hp-fill" class="bar-fill hp-fill" style="width: 100%;"></div>
-                        <span id="bot-hp-text" class="bar-value">75 / 75</span>
-                    </div>
-                    <div class="bar-track mp-track">
-                        <div id="bot-mp-fill" class="bar-fill mp-fill" style="width: 100%;"></div>
-                        <span id="bot-mp-text" class="bar-value">40 / 40</span>
-                    </div>
-                </div>
-
-                <div class="enemy-stats-row">
-                    <span class="stat-item">⚔️ ATK <span id="bot-atk">12</span></span>
-                    <span class="stat-dot">•</span>
-                    <span class="stat-item">🛡️ DEF <span id="bot-def">3</span></span>
-                    <span class="stat-dot">•</span>
-                    <span class="stat-item">⚡ Skill Lv. <span id="bot-skill-level">1</span></span>
-                    <span class="stat-dot">•</span>
-                    <span class="stat-item">🧪 Potions <span id="bot-potions">0</span></span>
-                </div>
-            </div>
-        </aside>
 
         <!-- KHUNG SÂN ĐẤU 1V1, BATTLE LOG & NÚT ĐIỀU KHIỂN -->
         <div class="game-container">
@@ -224,14 +303,15 @@
                     <div class="fighter-name" id="player-name">Kiếm Sĩ</div>
 
                     <div class="stat-group">
-                        <div class="stat-bar hp-bar-wrap">
+                        <div class="stat-bar">
                             <div class="stat-fill player-hp-fill" id="player-hp-fill" style="width: 100%;"></div>
                             <span class="stat-text" id="player-hp-text">120 / 120 HP</span>
                         </div>
-                        <div class="stat-bar mp-bar-wrap">
+                        <div class="stat-bar">
                             <div class="stat-fill player-mp-fill" id="player-mp-fill" style="width: 100%;"></div>
                             <span class="stat-text" id="player-mp-text">50 / 50 MP</span>
                         </div>
+                        <div id="player-status-badges" class="status-badges" aria-label="Hiệu ứng của người chơi"></div>
                     </div>
 
                     <div class="fighter-meta-stats">
@@ -239,8 +319,16 @@
                         <span>•</span>
                         <span>🛡️ DEF <strong id="player-def">8</strong></span>
                         <span>•</span>
-                        <span>⚡ Skill Lv.<strong id="player-skill-level">1</strong></span>
+                        <span>⚡ Cấp Kỹ năng <strong id="player-skill-level">1</strong></span>
                     </div>
+
+                    <!-- Thanh Cổ vật đang sở hữu -->
+                    <section id="owned-relic-bar" class="owned-relic-bar" aria-label="Cổ vật đang sở hữu" hidden>
+                        <span class="owned-relic-title">CỔ VẬT</span>
+                        <div id="owned-relic-list" class="owned-relic-list" role="list">
+                            <!-- Các icon Cổ vật đã sở hữu được render tại đây -->
+                        </div>
+                    </section>
 
                     <!-- SVG Người chơi (được cập nhật theo class đã chọn) -->
                     <div class="stickman-avatar player-avatar" id="player-avatar-wrap">
@@ -286,21 +374,24 @@
                 <div class="vs-badge">VS</div>
 
                 <!-- PHE MÁY / BOSS -->
-                <div class="fighter-box bot-box">
+                <div class="fighter-box bot-box" id="arena-bot-box">
                     <div class="fighter-name-row">
                         <span id="arena-boss-badge" class="arena-boss-badge hidden">BOSS</span>
                         <div class="fighter-name" id="arena-bot-name">Quái Màn 1</div>
+                        <span id="arena-bot-archetype" class="enemy-archetype-badge hidden"
+                            aria-label="Nhóm quái"></span>
                     </div>
 
                     <div class="stat-group">
-                        <div class="stat-bar hp-bar-wrap">
+                        <div class="stat-bar">
                             <div class="stat-fill arena-bot-hp-fill" id="arena-bot-hp-fill" style="width: 100%;"></div>
                             <span class="stat-text" id="arena-bot-hp-text">75 / 75 HP</span>
                         </div>
-                        <div class="stat-bar mp-bar-wrap">
+                        <div class="stat-bar">
                             <div class="stat-fill player-mp-fill" id="arena-bot-mp-fill" style="width: 100%;"></div>
                             <span class="stat-text" id="arena-bot-mp-text">40 / 40 MP</span>
                         </div>
+                        <div id="arena-bot-status-badges" class="status-badges" aria-label="Hiệu ứng của địch"></div>
                     </div>
 
                     <div class="fighter-meta-stats">
@@ -308,8 +399,10 @@
                         <span>•</span>
                         <span>🛡️ DEF <strong id="arena-bot-def">3</strong></span>
                         <span>•</span>
-                        <span>🧪 Bình <strong id="arena-bot-potions">0</strong></span>
+                        <span>🧪 Bình máu <strong id="arena-bot-potions">0</strong></span>
                     </div>
+
+                    <p id="arena-bot-passive-desc" class="enemy-passive-desc hidden" aria-label="Nội tại quái"></p>
 
                     <!-- SVG Ác Ma / Quái -->
                     <div class="stickman-avatar monster-avatar" id="bot-avatar-wrap">
@@ -366,20 +459,52 @@
                     tabindex="0"></ul>
             </section>
 
+            <!-- SLOT CẢNH BÁO CHIÊU CUỐI BOSS CỐ ĐỊNH CHIỀU CAO (TRÁNH GIẬT BỐ CỤC) -->
+            <div class="boss-skill-warning-slot">
+                <div id="boss-skill-warning" class="boss-skill-warning" role="alert" aria-live="assertive"
+                    aria-hidden="true" hidden>
+                    <span class="boss-skill-warning__icon" aria-hidden="true">⚠</span>
+                    <span>BOSS SẮP TUNG <strong id="boss-skill-warning-name">CHIÊU CUỐI</strong> Ở LƯỢT TỚI!</span>
+                </div>
+            </div>
+
             <!-- CỤM NÚT ĐIỀU KHIỂN -->
             <footer class="action-controls">
-                <button type="button" class="btn btn-attack" id="btn-attack">⚔️ Đánh thường</button>
-                <button type="button" class="btn btn-skill" id="btn-skill">🔥 Kỹ năng (<span id="skill-btn-label">Chém Xoáy · 25 MP</span>)</button>
-                <button type="button" class="btn btn-defend" id="btn-defend">🛡️ Phòng thủ (+20 MP)</button>
-                <button type="button" class="btn btn-heal" id="btn-heal">🧪 Hồi máu (Bình: <span id="potion-count">1</span>)</button>
+                <div class="action-control">
+                    <button type="button" class="btn btn-attack" id="btn-attack"
+                        aria-describedby="attack-status">⚔️ Đánh thường</button>
+                    <p id="attack-status" class="action-lock-reason"></p>
+                </div>
+                <div class="action-control">
+                    <button type="button" class="btn btn-skill" id="btn-skill" aria-describedby="skill-status">
+                        🔥 Kỹ năng (<span id="skill-btn-label">Chém Xoáy · 25 MP</span>)
+                    </button>
+                    <p id="skill-status" class="action-lock-reason"></p>
+                </div>
+                <div class="action-control">
+                    <button type="button" class="btn btn-defend" id="btn-defend" aria-describedby="defend-status">
+                        🛡️ Phòng thủ (+20 MP)
+                    </button>
+                    <p id="defend-status" class="action-lock-reason"></p>
+                </div>
+                <div class="action-control">
+                    <button type="button" class="btn btn-heal" id="btn-heal"
+                        aria-label="Hồi máu +35% HP" aria-describedby="heal-status">
+                        🧪 Hồi máu +35% HP (Bình: <span id="potion-count">1</span>)
+                        <span id="heal-amount-label" class="heal-amount-label" hidden></span>
+                    </button>
+                    <p id="heal-status" class="action-lock-reason" role="status" aria-live="polite"></p>
+                </div>
             </footer>
         </div>
     </div>
 
     <!-- Popup Nâng Cấp Giữa Màn (SB-13) -->
-    <dialog id="upgrade-dialog" class="upgrade-dialog" closedby="none" aria-labelledby="upgrade-title">
-        <h1 id="upgrade-title" class="upgrade-title">🎉 VƯỢT MÀN <span id="upgrade-cleared-stage">1</span>!</h1>
+    <dialog id="upgrade-dialog" class="upgrade-dialog" aria-labelledby="upgrade-title">
+        <div class="upgrade-dialog-scroll">
+        <h1 id="upgrade-title" class="upgrade-title" tabindex="-1" autofocus>🎉 VƯỢT MÀN <span id="upgrade-cleared-stage">1</span>!</h1>
         <p id="upgrade-reward-summary" class="upgrade-reward-summary"></p>
+        <p id="upgrade-nightmare-bonus" class="upgrade-nightmare-bonus hidden"></p>
 
         <div class="upgrade-points-bar">
             <div class="points-pill">
@@ -442,6 +567,24 @@
             </div>
         </div>
 
+        <section id="relic-choice-section" class="relic-choice-section" aria-labelledby="relic-choice-title" hidden>
+            <div class="relic-choice-heading">
+                <h2 id="relic-choice-title">CHỌN 1 CỔ VẬT</h2>
+                <p>Chọn một Cổ vật để mang theo xuyên suốt lượt chơi</p>
+            </div>
+            <div id="relic-choice-list" class="relic-choice-list" role="radiogroup" aria-label="Ba Cổ vật Boss để chọn">
+                <article class="relic-card" data-relic-slot="1" role="radio" aria-checked="false" tabindex="0">
+                    <span class="relic-card-placeholder">Cổ vật 1</span>
+                </article>
+                <article class="relic-card" data-relic-slot="2" role="radio" aria-checked="false" tabindex="0">
+                    <span class="relic-card-placeholder">Cổ vật 2</span>
+                </article>
+                <article class="relic-card" data-relic-slot="3" role="radio" aria-checked="false" tabindex="0">
+                    <span class="relic-card-placeholder">Cổ vật 3</span>
+                </article>
+            </div>
+        </section>
+
         <div class="upgrade-skill-box">
             <button type="button" id="btn-upgrade-skill" class="btn btn-upgrade-skill" disabled>
                 ⚡ Nâng cấp Skill (<span id="upgrade-skill-level-preview">Lv.1 → Lv.2</span>)
@@ -449,23 +592,188 @@
             <p id="upgrade-skill-hint" class="upgrade-skill-hint">Chỉ mở khóa khi đánh bại Boss (Màn 3, 6, 9...).</p>
         </div>
 
-        <p id="upgrade-error" class="upgrade-error hidden" role="alert"></p>
-
-        <button type="button" id="btn-confirm-upgrade" class="btn btn-confirm-upgrade" autofocus>
-            ✨ Xác nhận &amp; Sang Màn tiếp theo
-        </button>
+        
+        </div>
+        <footer class="upgrade-dialog-actions">
+            <p id="upgrade-confirm-hint" class="upgrade-confirm-hint hidden" role="status"></p>
+            <p id="upgrade-error" class="upgrade-error hidden" role="alert"></p>
+            <button type="button" id="btn-confirm-upgrade" class="btn btn-confirm-upgrade"
+                aria-describedby="upgrade-confirm-hint">
+                ✨ Xác nhận &amp; Sang Màn tiếp theo
+            </button>
+            <button type="button" id="btn-exit-upgrade" class="btn btn-upgrade-exit">
+                Thoát về Chọn nhân vật
+            </button>
+        </footer>
     </dialog>
 
     <!-- Popup thông báo kết quả Thắng / Thua -->
-    <dialog id="result-dialog" class="result-dialog" closedby="none" aria-labelledby="result-title">
+    <dialog id="result-dialog" class="result-dialog" aria-labelledby="result-title">
         <h1 id="result-title" class="result-title"></h1>
         <p id="result-message" class="result-message"></p>
+        <div class="run-summary" aria-label="Tổng kết lượt chơi">
+            <div class="run-summary-item">
+                <span class="run-summary-label">Số màn vượt qua</span>
+                <strong id="summary-stages-cleared" class="run-summary-value">0</strong>
+            </div>
+            <div class="run-summary-item">
+                <span class="run-summary-label">Boss đã hạ</span>
+                <strong id="summary-bosses-defeated" class="run-summary-value">0</strong>
+            </div>
+            <div class="run-summary-item">
+                <span class="run-summary-label">Tổng sát thương gây ra</span>
+                <strong id="summary-total-damage" class="run-summary-value">0</strong>
+            </div>
+            <div class="run-summary-item">
+                <span class="run-summary-label">Tổng HP đã hồi</span>
+                <strong id="summary-total-healing" class="run-summary-value">0</strong>
+            </div>
+            <div class="run-summary-item">
+                <span class="run-summary-label">Tổng số lượt</span>
+                <strong id="summary-total-turns" class="run-summary-value">0</strong>
+            </div>
+        </div>
+        <form id="leaderboard-save-form" class="leaderboard-save-form" novalidate>
+            <label for="leaderboard-player-name">Tên người chơi</label>
+            <input type="text" id="leaderboard-player-name" name="player_name" maxlength="20" autocomplete="name"
+                placeholder="Nhập tên của bạn" required>
+            <p id="leaderboard-save-status" class="leaderboard-save-status" aria-live="polite"></p>
+            <button type="submit" id="btn-save-record" class="btn btn-save-record">
+                Lưu Kỷ Lục
+            </button>
+        </form>
+        <button type="button" id="btn-open-leaderboard-result" class="btn btn-open-leaderboard">
+            🏆 Xem Top 10 Bảng xếp hạng
+        </button>
+        <p id="result-record" class="result-record hidden">
+            🏆 Kỷ lục màn đã vượt qua:
+            <strong id="highest-stage-cleared">0</strong>
+        </p>
         <div class="result-actions">
             <button type="button" id="btn-replay" class="btn btn-replay" autofocus>🔄 Chơi lại</button>
             <button type="button" id="btn-back-select" class="btn btn-secondary">🛡️ Đổi nhân vật</button>
         </div>
+        <p id="replay-status" class="battle-start-status" role="status"></p>
+        <div id="replay-error" class="battle-start-error hidden">
+            <p class="battle-start-error-message" role="alert"></p>
+            <div class="battle-start-error-actions">
+                <button type="button" class="btn btn-replay" data-retry-start>Thử lại</button>
+                <button type="button" class="btn btn-secondary" data-dismiss-start-error>Đóng</button>
+            </div>
+        </div>
     </dialog>
 
+    <dialog id="exit-battle-dialog" class="result-dialog" aria-labelledby="exit-battle-title"
+        aria-describedby="exit-battle-message">
+        <h2 id="exit-battle-title" class="result-title">Thoát trận đấu?</h2>
+        <p id="exit-battle-message" class="result-message">Tiến độ của trận hiện tại sẽ bị mất.</p>
+        <form method="dialog" class="result-actions">
+            <button type="submit" class="btn btn-secondary" value="stay" autofocus>Ở lại</button>
+            <button type="submit" class="btn btn-replay" value="exit">Thoát trận</button>
+        </form>
+    </dialog>
+
+    <dialog id="leaderboard-dialog" class="leaderboard-dialog" aria-labelledby="leaderboard-dialog-title"
+        aria-describedby="leaderboard-dialog-description">
+        <header class="leaderboard-dialog-header">
+            <div>
+                <p id="leaderboard-dialog-description" class="leaderboard-eyebrow">Stick Battle</p>
+                <h2 id="leaderboard-dialog-title" class="leaderboard-dialog-title">
+                    Top 10 Bảng xếp hạng
+                </h2>
+            </div>
+            <button type="button" id="btn-close-leaderboard" class="leaderboard-close-button"
+                aria-label="Đóng bảng xếp hạng">
+                &times;
+            </button>
+        </header>
+
+        <section class="leaderboard-filters" aria-label="Bộ lọc bảng xếp hạng">
+            <label>
+                <span>Độ khó</span>
+                <select id="leaderboard-filter-difficulty">
+                    <option value="">Tất cả độ khó</option>
+                    <option value="easy">Dễ</option>
+                    <option value="normal">Thường</option>
+                    <option value="nightmare">Ác mộng</option>
+                </select>
+            </label>
+            <label>
+                <span>Nhân vật</span>
+                <select id="leaderboard-filter-character">
+                    <option value="">Tất cả nhân vật</option>
+                    <option value="warrior">Kiếm Sĩ</option>
+                    <option value="archer">Cung Thủ</option>
+                    <option value="mage">Pháp Sư</option>
+                </select>
+            </label>
+        </section>
+
+        <div class="leaderboard-content">
+            <p id="leaderboard-loading" class="leaderboard-state" role="status" hidden>
+                Đang tải bảng xếp hạng...
+            </p>
+            <div id="leaderboard-empty-state" class="leaderboard-state-block" hidden>
+                <p id="leaderboard-empty" class="leaderboard-state" role="status">
+                    Chưa có dữ liệu bảng xếp hạng.
+                </p>
+                <button type="button" id="btn-clear-leaderboard-filters" class="btn leaderboard-state-action" hidden>
+                    Xóa bộ lọc
+                </button>
+            </div>
+            <div id="leaderboard-error-state" class="leaderboard-state-block" hidden>
+                <p id="leaderboard-error" class="leaderboard-state is-error" role="alert">
+                    Không thể tải bảng xếp hạng. Vui lòng thử lại.
+                </p>
+                <button type="button" id="btn-retry-leaderboard" class="btn leaderboard-state-action">
+                    Thử lại
+                </button>
+            </div>
+
+            <div id="leaderboard-table-wrap" class="leaderboard-table-wrap" hidden>
+                <table class="leaderboard-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Hạng</th>
+                            <th scope="col">Người chơi</th>
+                            <th scope="col">Màn vượt qua</th>
+                            <th scope="col">Sát thương</th>
+                            <th scope="col">Boss</th>
+                            <th scope="col">Lượt</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leaderboard-table-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </dialog>
+
+    <!-- Banner xuất hiện Boss Đại Tội (SB-70 [FE-3]) -->
+    <div id="boss-banner" class="boss-banner" role="status" aria-live="polite" aria-atomic="true" aria-hidden="true">
+        <div class="boss-banner-strip">
+            <div class="boss-banner-sweep" aria-hidden="true"></div>
+
+            <div class="boss-banner-eyebrow">
+                <svg class="boss-banner-emblem" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                    <circle cx="32" cy="32" r="24" stroke="currentColor" stroke-width="3" />
+                    <polygon points="32,54 19.07,14.2 52.92,38.8 11.08,38.8 44.93,14.2" stroke="currentColor"
+                        stroke-width="2.6" stroke-linejoin="round" />
+                </svg>
+                <span id="boss-banner-eyebrow-text"></span>
+                <svg class="boss-banner-emblem" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                    <circle cx="32" cy="32" r="24" stroke="currentColor" stroke-width="3" />
+                    <polygon points="32,54 19.07,14.2 52.92,38.8 11.08,38.8 44.93,14.2" stroke="currentColor"
+                        stroke-width="2.6" stroke-linejoin="round" />
+                </svg>
+            </div>
+
+            <h2 id="boss-banner-title" class="boss-banner-title"></h2>
+
+            <p id="boss-banner-skill" class="boss-banner-skill">
+                Chiêu đặc trưng <strong id="boss-banner-skill-name"></strong>
+            </p>
+        </div>
+    </div>
     <!-- Đường dẫn chuẩn tới JavaScript -->
     <script type="module" src="js/main.js"></script>
 </body>

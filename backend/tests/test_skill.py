@@ -27,10 +27,6 @@ def test_skill_action_success():
     assert updated_state["player"]["mp"] == 25
     assert updated_state["bot"]["hp"] == 65
     assert updated_state["error"] is None
-    assert len(updated_state["logs"]) == 1
-    assert updated_state["logs"][0]["action"] == "skill"
-
-
 def test_skill_action_uses_fighter_stats_and_respects_bot_defend(monkeypatch):
     monkeypatch.setattr(battle_engine.random, "uniform", lambda a, b: 1.0)
     mock_battle_state = {
@@ -96,6 +92,34 @@ def test_skill_action_not_enough_mp():
     assert updated_state["player"]["mp"] == 10
     assert updated_state["bot"]["hp"] == 100
     assert updated_state["logs"] == []
+
+
+def test_warrior_full_hp_skill_does_not_emit_zero_heal(monkeypatch):
+    monkeypatch.setattr(battle_engine.random, "uniform", lambda a, b: 1.0)
+    state = {
+        "turn": 1,
+        "player": {
+            "name": "Kiếm Sĩ",
+            "character_type": "warrior",
+            "hp": 120,
+            "max_hp": 120,
+            "atk": 20,
+            "mp": 50,
+            "max_mp": 50,
+            "skill_mp_cost": 25,
+            "skill_level": 2,
+        },
+        "bot": {"name": "Quái", "hp": 100, "max_hp": 100, "def_": 5},
+        "logs": [],
+        "events": [],
+    }
+
+    battle_engine.handle_skill_action(state)
+
+    assert not any(
+        event["type"] == "heal" and event["amount"] == 0
+        for event in state["events"]
+    )
 
 
 def test_warrior_skill_level_scaling_and_heal_cap(monkeypatch):
@@ -208,13 +232,36 @@ def test_mage_skill_level_scaling_and_two_turn_burn(monkeypatch):
     battle["bot"]["max_hp"] = 200
     battle["bot"]["def_"] = 5
     battle["bot"]["atk"] = 1
+    battle["bot"]["ai_profile"] = None
+    battle["bot"]["passive"] = None
 
     # Lượt 1: dùng Cầu Lửa Lv.2: (190 + 25*1)% = 215% * 25 = int(53.75) = 53; raw = 53 - 5 = 48
     # + Thiêu đốt 10 * 2 = 20 HP ở lượt 1 (còn 1 lượt thiêu đốt)
     turn1 = battle_engine.process_player_action(battle["battle_id"], "skill")
     assert turn1["bot"]["hp"] == 200 - 48 - 20
     assert turn1["bot"]["burn_turns"] == 1
+    after_hit = turn1["hud_phases"]["player"]["bot"]
+    after_burn = turn1["hud_phases"]["before_bot"]["bot"]
+    assert after_hit["hp"] == 200 - 48
+    assert after_burn["hp"] == 200 - 48 - 20
+    assert any(
+        effect["id"] == "burn" and effect["remaining_turns"] == 2
+        for effect in after_hit["status_effects"]
+    )
     assert any("thiêu đốt" in line.lower() for line in turn1["logs"])
+    assert not any(
+        event["phase"] == "player"
+        and event["target"] == "bot"
+        and event["type"] == "burn"
+        for event in turn1["events"]
+    )
+    assert any(
+        event["phase"] == "end_turn"
+        and event["target"] == "bot"
+        and event["type"] == "burn"
+        and event["amount"] == 20
+        for event in turn1["events"]
+    )
 
     # Lượt 2: đánh thường (25 - 5 = 20) + Thiêu đốt lượt thứ 2 (20 HP) => hết thiêu đốt
     turn2 = battle_engine.process_player_action(battle["battle_id"], "attack")

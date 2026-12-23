@@ -2,15 +2,18 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 import pytest
 
-from models.battle_models import StartBattleRequest
+from models.battle_models import Fighter, StartBattleRequest
 from routers.battle import router as battle_router
 from services import bot_logic
+from services import boss_sins
 from services.battle_engine import (
     BATTLE_SESSIONS,
     _execute_bot_turn,
     start_new_battle,
     upgrade_battle_and_advance,
 )
+from services.normal_enemies import apply_normal_enemy_multipliers, load_normal_enemies
+from services.stage_generator import generate_enemy
 
 app = FastAPI()
 app.include_router(battle_router)
@@ -18,23 +21,27 @@ client = TestClient(app)
 
 
 def test_start_new_battle_uses_stage_generator_stage_1():
-    """start_new_battle phải sinh Quái Màn 1 từ stage_generator với turn_count=0."""
+    """start_new_battle phải sinh Quái thường Màn 1 áp stat_multipliers từ stage_generator với turn_count=0."""
     battle = start_new_battle(
         StartBattleRequest(player_name="Linh", character_type="warrior")
     )
     bot = battle["bot"]
+    templates = {enemy["id"]: enemy for enemy in load_normal_enemies()}
+    assert bot["enemy_id"] in templates
+    expected = apply_normal_enemy_multipliers(generate_enemy(1), templates[bot["enemy_id"]])
 
     assert battle["stage"] == 1
-    assert bot["name"] == "Quái Màn 1"
+    assert bot["name"] == expected["name"]
     assert bot["is_boss"] is False
-    assert bot["hp"] == 75
-    assert bot["atk"] == 12
-    assert bot["def_"] == 3
+    assert bot["hp"] == expected["hp"]
+    assert bot["atk"] == expected["atk"]
+    assert bot["def_"] == expected["def_"]
     assert bot["turn_count"] == 0
+    assert Fighter(**bot).enemy_id == bot["enemy_id"]
 
 
 def test_api_battle_start_uses_stage_generator_stage_1():
-    """POST /api/battle/start phải sinh Quái Màn 1 từ stage_generator."""
+    """POST /api/battle/start phải sinh Quái thường Màn 1 kèm metadata từ normal_enemies."""
     response = client.post(
         "/api/battle/start",
         json={"player_name": "Linh", "character_type": "warrior"},
@@ -42,12 +49,18 @@ def test_api_battle_start_uses_stage_generator_stage_1():
     assert response.status_code == 200
     data = response.json()
     bot = data["bot"]
+    templates = {enemy["id"]: enemy for enemy in load_normal_enemies()}
+    assert bot["enemy_id"] in templates
+    expected = apply_normal_enemy_multipliers(generate_enemy(1), templates[bot["enemy_id"]])
 
     assert data["stage"] == 1
-    assert bot["name"] == "Quái Màn 1"
-    assert bot["hp"] == 75
-    assert bot["atk"] == 12
-    assert bot["def_"] == 3
+    assert bot["name"] == expected["name"]
+    assert bot["hp"] == expected["hp"]
+    assert bot["atk"] == expected["atk"]
+    assert bot["def_"] == expected["def_"]
+    assert bot["archetype"] == expected["archetype"]
+    assert bot["theme_color"] == expected["theme_color"]
+    assert bot["avatar_variant"] == expected["avatar_variant"]
 
 
 def test_upgrade_to_stage_3_spawns_boss_with_reset_turn_count():
@@ -63,11 +76,12 @@ def test_upgrade_to_stage_3_spawns_boss_with_reset_turn_count():
 
     assert upgraded["stage"] == 3
     assert boss["is_boss"] is True
-    assert boss["name"] == "Boss Màn 3"
+    assert boss["sin_id"] == "pride"
+    assert boss["name"] == "Valkov - Đại Tội Kiêu Ngạo"
     assert boss["hp"] == 157
-    assert boss["atk"] == 19
+    assert boss["atk"] == 20
     assert boss["def_"] == 5
-    assert boss["potions"] == 2
+    assert boss["potions"] == 1
     assert boss["turn_count"] == 0
 
 
@@ -159,4 +173,44 @@ def test_execute_bot_turn_counts_turns_and_triggers_boss_skill_on_3rd_turn(monke
     assert r2["action"] == "attack"
     assert boss["turn_count"] == 3
     assert r3["action"] == "skill"
-    assert boss["mp"] == 60 - 25
+    assert boss["mp"] == 60 - boss["skill_mp_cost"]
+
+
+def test_boss_log_orders_start_passive_action_then_end_passive(monkeypatch):
+    from services.stage_generator import generate_enemy
+
+    boss = generate_enemy(9)
+    boss["turn_count"] = 2
+    boss["mp"] = 100
+    boss["potions"] = 1
+    player = {
+        "name": "Hero",
+        "hp": 300,
+        "max_hp": 300,
+        "def_": 5,
+        "mp": 50,
+        "potions": 1,
+        "is_defending": False,
+    }
+
+    monkeypatch.setattr(
+        boss_sins,
+        "apply_boss_turn_start_passive",
+        lambda _bot, _player: "NỘI TẠI ĐẦU LƯỢT",
+    )
+    monkeypatch.setattr(
+        boss_sins,
+        "apply_boss_turn_end_passive",
+        lambda _bot: "NỘI TẠI CUỐI LƯỢT",
+    )
+    monkeypatch.setattr(
+        "services.battle_engine.calculate_damage",
+        lambda *_args: 20,
+    )
+
+    result = _execute_bot_turn(boss, player)
+    message = result["message"]
+
+    assert message.startswith(boss["name"])
+    assert message.index("NỘI TẠI ĐẦU LƯỢT") < message.index("dùng kỹ năng")
+    assert message.index("dùng kỹ năng") < message.index("NỘI TẠI CUỐI LƯỢT")

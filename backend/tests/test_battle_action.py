@@ -45,6 +45,28 @@ def test_attack_reduces_both_hp_by_formula_and_returns_logs(battle, force_bot_at
     ActionResponse(**result)
 
 
+def test_start_new_battle_saves_requested_difficulty():
+    state = start_new_battle(
+        StartBattleRequest(character_type="warrior", difficulty="easy")
+    )
+
+    assert state["difficulty"] == "easy"
+    assert battle_engine.BATTLE_SESSIONS[state["battle_id"]]["difficulty"] == "easy"
+
+
+def test_bot_attack_event_keeps_minimum_one_damage_when_defense_halves_a_weak_hit(battle, force_bot_attack):
+    battle["bot"]["atk"] = battle["player"]["def_"] + 1
+
+    response = ActionResponse(**process_player_action(battle["battle_id"], "defend"))
+
+    assert response.player.hp == battle["player"]["max_hp"] - 1
+    assert any(
+        event.phase == "bot" and event.target == "player"
+        and event.type == "damage" and event.amount == 1
+        for event in response.events
+    )
+
+
 def test_bot_heal_uses_potion_restores_hp_and_logs_effect(battle, monkeypatch):
     battle["bot"]["hp"] = 40
     monkeypatch.setattr(battle_engine.random, "random", lambda: 0.0)
@@ -219,7 +241,12 @@ def test_defend_action_clears_is_defending_after_bot_turn(battle, force_bot_atta
     assert result["player"]["hp"] == 120 - 5
     assert result["player"]["is_defending"] is False
     assert "phòng thủ" in result["logs"][0]
-    ActionResponse(**result)
+    phases = ActionResponse(**result).hud_phases
+    assert phases["player"].player.mp == 30
+    assert phases["player"].player.hp == 120
+    assert any(effect.id == "defend" for effect in phases["player"].player.status_effects)
+    assert phases["bot"].player.hp == 115
+    assert all(effect.id != "defend" for effect in phases["bot"].player.status_effects)
 
 
 def test_handle_defend_recovers_mana_and_halves_counterattack_damage(

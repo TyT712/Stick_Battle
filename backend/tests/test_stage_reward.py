@@ -46,6 +46,27 @@ def test_boss_stage_reward_without_hp_bonus(stage):
     StageReward(**reward)
 
 
+@pytest.mark.parametrize(
+    "stage, difficulty, expected_points",
+    [
+        (3, "normal", 5),
+        (3, "nightmare", 6),
+        (1, "nightmare", 3),
+    ],
+)
+def test_nightmare_adds_potential_point_only_for_boss(
+    stage, difficulty, expected_points
+):
+    reward = calculate_stage_reward(
+        stage=stage,
+        player_hp=50,
+        player_max_hp=100,
+        difficulty=difficulty,
+    )
+
+    assert reward["potential_points"] == expected_points
+
+
 @pytest.mark.parametrize("stage", [3, 6, 9, 12])
 def test_boss_stage_reward_with_hp_bonus(stage):
     """Màn Boss và HP > 70%: nhận +5 + 1 = +6 Điểm Tiềm Năng, +1 Điểm Kỹ Năng."""
