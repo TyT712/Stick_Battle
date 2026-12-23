@@ -10,6 +10,7 @@ const COMBAT_EFFECTS = Object.freeze({
 });
 
 const activeEffects = new Map();
+const activeFloatingText = new WeakMap();
 const motionPreference =
     typeof window !== "undefined" && typeof window.matchMedia === "function"
         ? window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -128,7 +129,7 @@ export function playCombatEffect(element, ...effects) {
 }
 
 /**
- * Clear all managed effects on an element, or only the specified effects.
+ * Clear all managed effects and floating text, or only the specified effects.
  */
 export function clearCombatEffects(element, ...effects) {
     if (!element?.classList) {
@@ -137,6 +138,9 @@ export function clearCombatEffects(element, ...effects) {
 
     const names = effects.length > 0 ? getEffectNames(effects) : Object.keys(COMBAT_EFFECTS);
     for (const name of names) clearEffect(element, name);
+    if (effects.length === 0) {
+        activeFloatingText.get(element)?.forEach((remove) => remove());
+    }
 }
 
 /**
@@ -162,18 +166,22 @@ export function showFloatingText(element, text, variant = "damage", options = {}
     label.style.setProperty("--float-x", `${options.offsetX ?? 0}px`);
     label.style.setProperty("--float-y", `${options.offsetY ?? 0}px`);
 
-    element.appendChild(label);
-    let removed = false;
+    let cleanups = activeFloatingText.get(element);
+    if (!cleanups) {
+        cleanups = new Set();
+        activeFloatingText.set(element, cleanups);
+    }
     const remove = () => {
-        if (removed) return;
-        removed = true;
+        if (!cleanups.delete(remove)) return;
+        clearTimeout(timeout);
+        label.removeEventListener("animationend", remove);
         label.remove();
+        if (cleanups.size === 0) activeFloatingText.delete(element);
     };
+    cleanups.add(remove);
 
     label.addEventListener("animationend", remove, { once: true });
     const timeout = setTimeout(remove, motionPreference?.matches ? 500 : 1400);
-    return () => {
-        clearTimeout(timeout);
-        remove();
-    };
+    element.appendChild(label);
+    return remove;
 }
