@@ -73,6 +73,7 @@ class BattleStateResponse(BaseModel):
     difficulty: Literal["easy", "normal", "nightmare"] = "normal"
     heal_amount: Optional[int] = None
     highest_stage_cleared: int = Field(default=0, ge=0)
+    turn_count: int = Field(default=0, ge=0)
     run_stats: Optional[RunStats] = None
 
 

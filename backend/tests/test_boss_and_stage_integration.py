@@ -5,6 +5,7 @@ import pytest
 from models.battle_models import Fighter, StartBattleRequest
 from routers.battle import router as battle_router
 from services import bot_logic
+from services import boss_sins
 from services.battle_engine import (
     BATTLE_SESSIONS,
     _execute_bot_turn,
@@ -173,3 +174,43 @@ def test_execute_bot_turn_counts_turns_and_triggers_boss_skill_on_3rd_turn(monke
     assert boss["turn_count"] == 3
     assert r3["action"] == "skill"
     assert boss["mp"] == 60 - boss["skill_mp_cost"]
+
+
+def test_boss_log_orders_start_passive_action_then_end_passive(monkeypatch):
+    from services.stage_generator import generate_enemy
+
+    boss = generate_enemy(9)
+    boss["turn_count"] = 2
+    boss["mp"] = 100
+    boss["potions"] = 1
+    player = {
+        "name": "Hero",
+        "hp": 300,
+        "max_hp": 300,
+        "def_": 5,
+        "mp": 50,
+        "potions": 1,
+        "is_defending": False,
+    }
+
+    monkeypatch.setattr(
+        boss_sins,
+        "apply_boss_turn_start_passive",
+        lambda _bot, _player: "NỘI TẠI ĐẦU LƯỢT",
+    )
+    monkeypatch.setattr(
+        boss_sins,
+        "apply_boss_turn_end_passive",
+        lambda _bot: "NỘI TẠI CUỐI LƯỢT",
+    )
+    monkeypatch.setattr(
+        "services.battle_engine.calculate_damage",
+        lambda *_args: 20,
+    )
+
+    result = _execute_bot_turn(boss, player)
+    message = result["message"]
+
+    assert message.startswith(boss["name"])
+    assert message.index("NỘI TẠI ĐẦU LƯỢT") < message.index("dùng kỹ năng")
+    assert message.index("dùng kỹ năng") < message.index("NỘI TẠI CUỐI LƯỢT")

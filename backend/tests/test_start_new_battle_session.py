@@ -114,6 +114,17 @@ def test_each_started_battle_has_its_own_session():
     assert BATTLE_SESSIONS[second["battle_id"]]["status"] == "ongoing"
 
 
+def test_action_response_uses_battle_turn_count_not_bot_turn_count():
+    battle = start_new_battle(StartBattleRequest())
+    battle_id = battle["battle_id"]
+    battle["bot"]["turn_count"] = 7
+
+    response = process_player_action(battle_id, "defend")
+
+    assert response["turn_count"] == 1
+    assert response["bot"]["turn_count"] == battle["bot"]["turn_count"]
+
+
 def test_start_endpoint_response_still_has_boss_turn_forecast_field():
     response = client.post("/api/battle/start", json={})
 
