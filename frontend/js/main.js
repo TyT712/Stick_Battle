@@ -11,6 +11,7 @@ import {
     clearBattleLogs,
     addSystemLog,
     renderEnemyAndStageHUD,
+    getBossDisplayName,
     renderBossPresentation,
     renderNormalEnemyAvatar,
     resetBossIntroduction,
@@ -642,7 +643,7 @@ function renderCombatHud(state, fighters = state) {
     renderPlayerCombatHud(state, player);
     renderEnemyAndStageHUD({ ...state, bot });
     renderFighterBars(
-        bot,
+        bot && { ...bot, name: getBossDisplayName(bot) },
         elements.arenaBotName,
         elements.arenaBotHpFill,
         elements.arenaBotHpText,

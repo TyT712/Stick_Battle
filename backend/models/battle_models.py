@@ -37,6 +37,8 @@ class Fighter(BaseModel):
     skill_mp_cost: int = 25
     skill_level: int = 1
     is_boss: bool = False
+    title: Optional[str] = None
+    cycle: int = Field(default=1, ge=1)
     sin_key: Optional[str] = Field(
         default=None, validation_alias=AliasChoices("sin_key", "sin_id")
     )
