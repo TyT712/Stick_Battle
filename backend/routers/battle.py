@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from functools import lru_cache
 from fastapi import APIRouter, HTTPException
 
 from models.battle_models import (
@@ -26,14 +27,38 @@ router = APIRouter(prefix="/api", tags=["Battle & Characters"])
 CHARACTERS_FILE = Path(__file__).resolve().parent.parent / "data" / "characters.json"
 
 
+@lru_cache(maxsize=1)
+def _load_characters_for_api() -> list:
+    if not CHARACTERS_FILE.exists():
+        raise HTTPException(
+            status_code=500,
+            detail="Lỗi đọc dữ liệu nhân vật: không tìm thấy file backend/data/characters.json.",
+        )
+
+    try:
+        with open(CHARACTERS_FILE, "r", encoding="utf-8") as file:
+            return json.load(file)
+    except json.JSONDecodeError as error:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Lỗi đọc dữ liệu nhân vật: {error.msg}",
+        )
+    except UnicodeDecodeError as error:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Lỗi đọc dữ liệu nhân vật: file không hợp lệ UTF-8 ({error.reason})",
+        )
+    except OSError as error:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Lỗi đọc dữ liệu nhân vật: {error}",
+        )
+
+
 @router.get("/characters")
 def get_characters():
     """API lấy danh sách 3 lớp nhân vật Stickman"""
-    if not CHARACTERS_FILE.exists():
-        raise HTTPException(status_code=404, detail="Không tìm thấy file backend/data/characters.json!")
-    
-    with open(CHARACTERS_FILE, "r", encoding="utf-8") as file:
-        return json.load(file)
+    return _load_characters_for_api()
 
 
 @router.post("/battle/start", response_model=StartBattleResponse)

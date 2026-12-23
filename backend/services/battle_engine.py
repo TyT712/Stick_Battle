@@ -862,15 +862,19 @@ def _execute_bot_turn(
                 "is_crit": False,
             })
 
-    extra_notes = []
-    if start_passive_msg:
-        extra_notes.append(start_passive_msg)
+    end_notes = []
     if action != "none" and bot.get("hp", 0) > 0:
         end_passive_msg = apply_boss_turn_end_passive(bot)
         if end_passive_msg:
-            extra_notes.append(end_passive_msg)
-    if extra_notes:
-        bot_result["message"] = f'{bot_result["message"]} {" ".join(extra_notes)}'
+            end_notes.append(end_passive_msg)
+
+    message_parts = []
+    if start_passive_msg:
+        message_parts.append(start_passive_msg)
+    message_parts.append(bot_result["message"])
+    if end_notes:
+        message_parts.extend(end_notes)
+    bot_result["message"] = " ".join(message_parts)
 
     bot_result["events"] = bot_result_events
     return bot_result

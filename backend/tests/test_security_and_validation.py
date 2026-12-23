@@ -1,4 +1,5 @@
 import pytest
+import json
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
@@ -9,6 +10,15 @@ from services.battle_engine import BATTLE_SESSIONS
 
 
 client = TestClient(app)
+
+
+@pytest.fixture
+def clear_characters_cache():
+    import routers.battle as battle_router_module
+
+    battle_router_module._load_characters_for_api.cache_clear()
+    yield
+    battle_router_module._load_characters_for_api.cache_clear()
 
 
 @pytest.fixture(autouse=True)
@@ -45,6 +55,65 @@ def test_start_battle_endpoint_normalizes_blank_name_and_rejects_overlong_name()
         json={"player_name": "a" * 21, "character_type": "warrior"},
     )
     assert too_long_res.status_code == 422
+
+
+def test_characters_endpoint_cache_and_invalid_json_response(
+    tmp_path,
+    monkeypatch,
+    clear_characters_cache,
+):
+    import routers.battle as battle_router_module
+
+    battle_router_module._load_characters_for_api.cache_clear()
+    invalid_file = tmp_path / "characters.json"
+    invalid_file.write_text("{invalid", encoding="utf-8")
+    monkeypatch.setattr(battle_router_module, "CHARACTERS_FILE", invalid_file)
+
+    response = client.get("/api/characters")
+
+    assert response.status_code == 500
+    assert "Lỗi đọc dữ liệu nhân vật" in response.json()["detail"]
+
+
+def test_characters_endpoint_missing_file_returns_500(
+    tmp_path,
+    monkeypatch,
+    clear_characters_cache,
+):
+    import routers.battle as battle_router_module
+
+    battle_router_module._load_characters_for_api.cache_clear()
+    missing_file = tmp_path / "missing-characters.json"
+    monkeypatch.setattr(battle_router_module, "CHARACTERS_FILE", missing_file)
+
+    response = client.get("/api/characters")
+
+    assert response.status_code == 500
+    assert "không tìm thấy file" in response.json()["detail"].lower()
+
+
+def test_characters_endpoint_uses_cache(
+    tmp_path,
+    monkeypatch,
+    clear_characters_cache,
+):
+    import routers.battle as battle_router_module
+
+    battle_router_module._load_characters_for_api.cache_clear()
+    characters_file = tmp_path / "characters.json"
+    characters_file.write_text(
+        json.dumps([{"id": "warrior", "name": "Warrior"}]),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(battle_router_module, "CHARACTERS_FILE", characters_file)
+
+    first = client.get("/api/characters")
+    second = client.get("/api/characters")
+
+    assert first.status_code == 200
+    assert second.status_code == 200
+    assert second.json() == first.json()
+    assert battle_router_module._load_characters_for_api.cache_info().hits >= 1
 
 
 def test_get_cors_origins_parses_env_and_defaults_to_wildcard():
