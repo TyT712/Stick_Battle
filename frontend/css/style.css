@@ -53,6 +53,7 @@ body {
     letter-spacing: 5px;
     background: linear-gradient(90deg, #00f2fe 0%, #ffffff 50%, #ff4d79 100%);
     -webkit-background-clip: text;
+    background-clip: text;
     -webkit-text-fill-color: transparent;
     filter: drop-shadow(0 0 12px rgba(0, 210, 255, 0.5));
 }
@@ -187,6 +188,7 @@ body {
     letter-spacing: 2px;
     background: linear-gradient(90deg, #00f2fe 0%, #ffffff 55%, #ff4d79 100%);
     -webkit-background-clip: text;
+    background-clip: text;
     -webkit-text-fill-color: transparent;
 }
 
@@ -922,6 +924,7 @@ body {
     font-style: italic;
     background: linear-gradient(180deg, #ffeaa7 0%, #ff7675 50%, #fd79a8 100%);
     -webkit-background-clip: text;
+    background-clip: text;
     -webkit-text-fill-color: transparent;
     filter: drop-shadow(0 0 14px rgba(255, 71, 126, 0.85));
     z-index: 1;

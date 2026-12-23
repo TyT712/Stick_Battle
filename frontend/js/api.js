@@ -143,11 +143,6 @@ async function requestJson(path, options = {}) {
     return response.json();
 }
 
-// GET /api/health - Kiểm tra backend đang hoạt động
-export async function checkHealth(signal) {
-    return requestJson("/health", { signal });
-}
-
 // GET /api/characters - Nạp danh sách 3 lớp nhân vật từ Backend
 export async function fetchCharacters(signal) {
     return requestJson("/characters", { signal });
@@ -173,8 +168,6 @@ export async function startBattle(
         }),
     });
 }
-
-export { startBattle as startBattleApi };
 
 // POST /api/battle/action - Gửi hành động chiến đấu của người chơi
 export async function sendAction(battleId, action, signal) {

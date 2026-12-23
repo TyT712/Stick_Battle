@@ -7,6 +7,9 @@ import {
 // SB-10 [FE-2][FE-3]: Hiển thị Nhật ký trận đấu (Battle Log)
 const battleLogList = document.getElementById("battle-log");
 
+// Khớp câu log backend: "<Tên> bị thiêu đốt, mất N HP." (battle_engine.apply_burn_effect)
+const BURN_TICK_LOG_PATTERN = /bị thiêu đốt, mất \d+ HP/iu;
+
 // Chọn class màu cho 1 dòng log (xem CSS mục "6. NHẬT KÝ TRẬN ĐẤU")
 function getLogClass(message, state, isLastLog) {
     const isBattleOver =
@@ -14,6 +17,9 @@ function getLogClass(message, state, isLastLog) {
 
     // Dòng cuối của trận đã kết thúc là thông báo thắng / thua
     if (isBattleOver && isLastLog) return "log-system";
+
+    // Sát thương Thiêu đốt mỗi lượt là hiệu ứng hệ thống, dù câu log bắt đầu bằng tên nhân vật bị thiêu
+    if (BURN_TICK_LOG_PATTERN.test(message)) return "log-system";
 
     // Backend viết mỗi dòng log bắt đầu bằng tên bên hành động
     if (state?.player?.name && message.startsWith(state.player.name)) {
@@ -133,16 +139,24 @@ function renderBossIntroduction(state, isBoss, color) {
     hideBossBanner();
     setBossDetailsOpen(false);
     lastIntroducedBossStage = stageKey;
+    bossBannerEl.style.setProperty("--boss-theme", color || "#ef4444");
+    bossBannerEl.style.setProperty("--boss-banner-duration", `${BOSS_BANNER_DURATION_MS}ms`);
+
+    // Ép reflow sau khi gỡ .is-active để animation chạy lại từ đầu khi gắn lại
+    void bossBannerEl.offsetWidth;
+    // Bỏ aria-hidden và hiện banner TRƯỚC khi đổi nội dung: banner ẩn bằng visibility: hidden,
+    // và vùng role="status" chỉ được screen reader đọc khi nội dung đổi lúc nó đang hiển thị.
+    bossBannerEl.setAttribute("aria-hidden", "false");
+    bossBannerEl.classList.add("is-active");
+    // Reflow lần 2 để trình duyệt ghi nhận trạng thái hiển thị trước khi cập nhật chữ
+    void bossBannerEl.offsetWidth;
+
     const skillName = state.bot.signature_skill?.name || "";
     bossBannerEl.querySelector("#boss-banner-eyebrow-text").textContent =
         `CẢNH BÁO BOSS · MÀN ${state.stage}`;
     bossBannerEl.querySelector("#boss-banner-title").textContent = state.bot.name;
     bossBannerEl.querySelector("#boss-banner-skill-name").textContent = skillName;
     bossBannerEl.querySelector("#boss-banner-skill").classList.toggle("hidden", !skillName);
-    bossBannerEl.style.setProperty("--boss-theme", color || "#ef4444");
-    bossBannerEl.style.setProperty("--boss-banner-duration", `${BOSS_BANNER_DURATION_MS}ms`);
-    bossBannerEl.setAttribute("aria-hidden", "false");
-    bossBannerEl.classList.add("is-active");
     bossBannerTimer = setTimeout(hideBossBanner, BOSS_BANNER_DURATION_MS);
 }
 

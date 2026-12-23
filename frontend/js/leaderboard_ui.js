@@ -49,11 +49,15 @@ function setLeaderboardState(state, message = "", { showClearFilters = false } =
     if (tableWrap) tableWrap.hidden = state !== "table";
 }
 
-function clearLeaderboardFilters() {
+function resetLeaderboardFilterControls() {
     const difficultySelect = document.getElementById("leaderboard-filter-difficulty");
     const characterSelect = document.getElementById("leaderboard-filter-character");
     if (difficultySelect) difficultySelect.value = "";
     if (characterSelect) characterSelect.value = "";
+}
+
+function clearLeaderboardFilters() {
+    resetLeaderboardFilterControls();
     loadLeaderboard();
 }
 
@@ -159,6 +163,10 @@ export function bindLeaderboardModalEvents() {
 
     for (const button of openButtons) {
         button.addEventListener("click", () => {
+            // Mở từ popup Game Over: luôn hiện bảng đầy đủ, không giữ bộ lọc cũ của lần xem trước
+            if (button.id === "btn-open-leaderboard-result") {
+                resetLeaderboardFilterControls();
+            }
             if (!dialog.open) {
                 dialog.showModal();
             }
