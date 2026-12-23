@@ -109,6 +109,10 @@ export function getBossShortName(bot) {
 
 const BOSS_BANNER_DURATION_MS = 1900;
 const bossBannerEl = document.getElementById("boss-banner");
+const bossBannerEyebrowEl = bossBannerEl?.querySelector("#boss-banner-eyebrow-text");
+const bossBannerTitleEl = bossBannerEl?.querySelector("#boss-banner-title");
+const bossBannerSkillNameEl = bossBannerEl?.querySelector("#boss-banner-skill-name");
+const bossBannerSkillEl = bossBannerEl?.querySelector("#boss-banner-skill");
 const bossEmblemEl = document.getElementById("boss-emblem");
 const bossSkillInfoEl = document.getElementById("boss-skill-info");
 const bossSkillToggleEl = document.getElementById("boss-skill-toggle");
@@ -126,6 +130,10 @@ function hideBossBanner() {
     clearTimeout(bossBannerTimer);
     bossBannerEl?.classList.remove("is-active");
     bossBannerEl?.setAttribute("aria-hidden", "true");
+    for (const text of [bossBannerEyebrowEl, bossBannerTitleEl, bossBannerSkillNameEl]) {
+        if (text) text.textContent = "";
+    }
+    bossBannerSkillEl?.classList.add("hidden");
 }
 
 export function resetBossPresentation() {
@@ -189,11 +197,11 @@ function renderBossIntroduction(state, isBoss, color) {
 
     const skillName = state.bot.signature_skill?.name || "";
     const cycleLabel = getBossCycleLabel(state.bot);
-    bossBannerEl.querySelector("#boss-banner-eyebrow-text").textContent =
+    bossBannerEyebrowEl.textContent =
         `CẢNH BÁO BOSS · MÀN ${state.stage}${cycleLabel ? ` · ${cycleLabel}` : ""}`;
-    bossBannerEl.querySelector("#boss-banner-title").textContent = getBossDisplayName(state.bot);
-    bossBannerEl.querySelector("#boss-banner-skill-name").textContent = skillName;
-    bossBannerEl.querySelector("#boss-banner-skill").classList.toggle("hidden", !skillName);
+    bossBannerTitleEl.textContent = getBossDisplayName(state.bot);
+    bossBannerSkillNameEl.textContent = skillName;
+    bossBannerSkillEl.classList.toggle("hidden", !skillName);
     bossBannerTimer = setTimeout(hideBossBanner, BOSS_BANNER_DURATION_MS);
 }
 

@@ -13,40 +13,29 @@ function formatCount(value) {
 let leaderboardRequestToken = 0;
 
 function setLeaderboardState(state, message = "", { showClearFilters = false } = {}) {
-    const loading = document.getElementById("leaderboard-loading");
-    const emptyState = document.getElementById("leaderboard-empty-state");
     const empty = document.getElementById("leaderboard-empty");
-    const clearFiltersButton = document.getElementById("btn-clear-leaderboard-filters");
-    const errorState = document.getElementById("leaderboard-error-state");
     const error = document.getElementById("leaderboard-error");
-    const tableWrap = document.getElementById("leaderboard-table-wrap");
-
-    if (loading) loading.hidden = state !== "loading";
-
-    const isEmpty = state === "empty";
-    if (emptyState) {
-        emptyState.hidden = !isEmpty;
-    } else if (empty) {
-        empty.hidden = !isEmpty;
+    const panels = {
+        loading: document.getElementById("leaderboard-loading"),
+        empty: document.getElementById("leaderboard-empty-state") ?? empty,
+        error: document.getElementById("leaderboard-error-state") ?? error,
+        table: document.getElementById("leaderboard-table-wrap"),
+    };
+    for (const [name, panel] of Object.entries(panels)) {
+        if (panel) panel.hidden = name !== state;
     }
-    if (isEmpty && empty && message) {
-        empty.textContent = message;
+
+    if (empty) {
+        empty.textContent = state === "empty" ? message || "Chưa có dữ liệu bảng xếp hạng." : "";
     }
+    if (error) {
+        error.textContent = state === "error" ? message || "Không thể tải bảng xếp hạng. Vui lòng thử lại." : "";
+    }
+
+    const clearFiltersButton = document.getElementById("btn-clear-leaderboard-filters");
     if (clearFiltersButton) {
-        clearFiltersButton.hidden = !(isEmpty && showClearFilters);
+        clearFiltersButton.hidden = !(state === "empty" && showClearFilters);
     }
-
-    const isError = state === "error";
-    if (errorState) {
-        errorState.hidden = !isError;
-    } else if (error) {
-        error.hidden = !isError;
-    }
-    if (isError && error && message) {
-        error.textContent = message;
-    }
-
-    if (tableWrap) tableWrap.hidden = state !== "table";
 }
 
 function resetLeaderboardFilterControls() {
