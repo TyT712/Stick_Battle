@@ -1499,8 +1499,22 @@ function syncAudioControlsPlacement(inBattle) {
 // Cập nhật nút tắt/bật tiếng và thanh âm lượng theo trạng thái đang lưu trong audio.js (SB-67 [FE-5])
 function renderAudioControls() {
     const volume = getVolume();
-    elements.btnMute?.setAttribute("aria-pressed", String(isMuted()));
+    const muted = isMuted();
+    const silent = muted || volume === 0;
+    const muteLabel = muted
+        ? "Bật tiếng (đang tắt tiếng)"
+        : volume === 0
+            ? "Tắt tiếng (âm lượng đang ở 0%)"
+            : "Tắt tiếng (đang bật tiếng)";
+    elements.btnMute?.setAttribute("aria-pressed", String(muted));
+    elements.btnMute?.setAttribute("data-silent", String(silent));
+    elements.btnMute?.setAttribute("aria-label", muteLabel);
+    elements.btnMute?.setAttribute("title", muteLabel);
     if (elements.volumeSlider) elements.volumeSlider.value = String(volume);
+    elements.volumeSlider?.setAttribute(
+        "aria-valuetext",
+        `${volume}%, ${silent ? "tiếng đang tắt" : "tiếng đang bật"}`,
+    );
     if (elements.volumeValue) elements.volumeValue.textContent = `${volume}%`;
 }
 

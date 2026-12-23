@@ -30,6 +30,7 @@ const DEFAULT_VOLUME = 70;
 const GAIN_RAMP_SECONDS = 0.02;
 
 let audioContext = null;
+let audioResumePromise = null;
 // Mọi tiếng đều đi qua nút này, nên chỉ cần chỉnh nút này để đổi âm lượng chung
 let masterGain = null;
 // Độ to đã đưa vào masterGain lần gần nhất (xem applyGain)
@@ -187,14 +188,25 @@ function ensureAudioContext() {
 
 // Yêu cầu trình duyệt cho phát tiếp. Nếu bị từ chối thì bỏ qua, lần bấm sau sẽ thử lại.
 function resumeAudio() {
+    if (audioResumePromise) return audioResumePromise;
+
+    let result;
     try {
-        const result = audioContext.resume();
-        if (result && typeof result.catch === "function") {
-            result.catch(() => {});
-        }
+        result = audioContext.resume();
     } catch (error) {
-        // Bỏ qua, không để lỗi này hiện lên Console
+        result = Promise.reject(error);
     }
+
+    audioResumePromise = Promise.resolve(result).then(
+        () => {
+            audioResumePromise = null;
+        },
+        (error) => {
+            audioResumePromise = null;
+            throw error;
+        },
+    );
+    return audioResumePromise;
 }
 
 // Chạy mỗi khi người dùng bấm/chạm/gõ phím: mở khóa âm thanh ngay từ thao tác đầu tiên
@@ -202,7 +214,7 @@ function unlockAudio() {
     sawUserGesture = true;
     if (!ensureAudioContext()) return;
     if (audioContext.state !== "running") {
-        resumeAudio();
+        resumeAudio().catch(() => {});
     }
 }
 
@@ -237,19 +249,27 @@ function scheduleNote(note, startAt) {
     oscillator.stop(end);
 }
 
-// Phát một mẫu âm theo tên (xem SOUND_TYPES). Trả về true nếu đã phát, false nếu bỏ qua
-// (tên không hợp lệ, đang tắt tiếng hoặc âm lượng 0, trình duyệt đang chặn âm thanh).
+// Phát một mẫu âm theo tên (xem SOUND_TYPES). Trả về true nếu phát ngay, false nếu bỏ qua
+// hoặc đang chờ trình duyệt mở lại âm thanh.
 // Mỗi lần gọi tạo các nốt riêng, nên gọi liên tiếp thì các tiếng chồng lên nhau.
 export function playSound(type) {
     if (!SOUND_TYPES.includes(type)) return false;
     if (currentGain() === 0) return false;
     if (!ensureAudioContext()) return false;
 
-    // Trình duyệt đang chặn hoặc tạm dừng âm thanh: xin phát tiếp và bỏ qua tiếng này
+    // Chờ trình duyệt mở lại âm thanh để không bỏ mất hiệu ứng đầu tiên.
     if (audioContext.state !== "running") {
-        resumeAudio();
+        resumeAudio()
+            .then(() => triggerPreset(type))
+            .catch(() => {});
         return false;
     }
+
+    return triggerPreset(type);
+}
+
+function triggerPreset(type) {
+    if (currentGain() === 0 || audioContext.state !== "running") return false;
 
     try {
         const startAt = audioContext.currentTime;
