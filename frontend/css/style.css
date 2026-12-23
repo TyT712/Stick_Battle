@@ -1760,13 +1760,13 @@ dialog::backdrop {
 }
 
 /* Đang tắt tiếng: nút đổi sang màu hồng và hiện dấu X thay cho sóng âm */
-.audio-mute-button[aria-pressed="true"] {
+.audio-mute-button[data-silent="true"] {
     border-color: rgba(255, 71, 126, 0.7);
     background: rgba(255, 71, 126, 0.16);
     color: #ff79a8;
 }
 
-.audio-mute-button[aria-pressed="true"]:hover {
+.audio-mute-button[data-silent="true"]:hover {
     background: rgba(255, 71, 126, 0.28);
 }
 
@@ -1787,11 +1787,11 @@ dialog::backdrop {
     display: none;
 }
 
-.audio-mute-button[aria-pressed="true"] .audio-icon-waves {
+.audio-mute-button[data-silent="true"] .audio-icon-waves {
     display: none;
 }
 
-.audio-mute-button[aria-pressed="true"] .audio-icon-cross {
+.audio-mute-button[data-silent="true"] .audio-icon-cross {
     display: inline;
 }
 
