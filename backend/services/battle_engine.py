@@ -1584,7 +1584,8 @@ def process_player_action(battle_id: str, action: str) -> dict:
             raise BattleError("Không tìm thấy trận đấu.", 404)
         _touch_battle_session(battle)
         _cleanup_stale_sessions()
-        return _process_player_action_unlocked(battle_id, action)
+        # Sao chép khi còn giữ khóa để lượt sau không sửa response trước lúc serialize
+        return deepcopy(_process_player_action_unlocked(battle_id, action))
     finally:
         _release_battle_lock(battle_id, lock)
 
@@ -1740,7 +1741,7 @@ def upgrade_battle_and_advance(
             raise BattleError("Không tìm thấy trận đấu.", 404)
         _touch_battle_session(battle)
         _cleanup_stale_sessions()
-        return _upgrade_battle_and_advance_unlocked(
+        response = _upgrade_battle_and_advance_unlocked(
             battle_id=battle_id,
             hp_points=hp_points,
             atk_points=atk_points,
@@ -1749,5 +1750,6 @@ def upgrade_battle_and_advance(
             upgrade_skill=upgrade_skill,
             selected_relic_id=selected_relic_id,
         )
+        return deepcopy(response)
     finally:
         _release_battle_lock(battle_id, lock)
