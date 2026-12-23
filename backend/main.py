@@ -1,13 +1,16 @@
 import os
+from pathlib import Path
 from typing import Optional
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 # Lưu ý: Import router theo đúng cấu trúc import của dự án
 from routers import battle
 from routers import leaderboard
 
 app = FastAPI(title="Stick Battle API")
+FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
 
 def get_cors_origins(raw_origins: Optional[str] = None) -> list[str]:
@@ -32,10 +35,15 @@ app.add_middleware(
 app.include_router(leaderboard.router)
 app.include_router(battle.router)
 
-@app.get("/")
-def read_root():
-    return {"message": "Stick Battle API is running"}
-
 @app.get("/api/health", tags=["System"])
 def health_check():
     return {"status": "ok", "service": "Stick Battle API"}
+
+
+if FRONTEND_DIR.is_dir():
+    # Phục vụ trực tiếp giao diện web (HTML/CSS/JS) cùng origin với API khi deploy 1 service (Railway/Render)
+    app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
+else:
+    @app.get("/")
+    def read_root():
+        return {"message": "Stick Battle API is running"}
