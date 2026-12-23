@@ -23,6 +23,7 @@ import {
 import {
     playCombatEffect as playCombatVisual,
     showFloatingText as renderFloatingText,
+    clearCombatEffects,
 } from "./combat_fx.js";
 import { renderBattleStatusEffects } from "./status_ui.js";
 import { getPlayerAvatarSvg } from "./player_avatars.js";
@@ -317,6 +318,16 @@ function playCombatEffect(target, ...effects) {
     if (!target) return;
     if (effects.includes("hit-shake")) playSound("hit");
     playCombatVisual(target, ...effects);
+}
+
+function clearBattleCombatEffects() {
+    for (const element of [
+        elements.battleArena,
+        elements.playerAvatarWrap,
+        elements.botAvatarWrap,
+    ]) {
+        if (element) clearCombatEffects(element);
+    }
 }
 
 function showFloatingText(target, ...args) {
@@ -1265,6 +1276,7 @@ async function initBattle({ button, status, errorBanner }) {
 
     if (controller.signal.aborted) return;
 
+    clearBattleCombatEffects();
     currentBattleId = battleState.battle_id;
     currentBattleState = battleState;
     runStats = {
@@ -1382,6 +1394,7 @@ function returnToCharacterSelect() {
 
     pendingBattleStart?.abort();
     pendingBattleStart = null;
+    clearBattleCombatEffects();
     resetBattleStartControls();
     resetLeaderboardSaveForm(elements.playerNameInput?.value.trim() || "");
     if (elements.resultDialog?.open) {

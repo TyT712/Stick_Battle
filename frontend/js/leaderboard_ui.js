@@ -21,39 +21,41 @@ function setLeaderboardState(state, message = "", { showClearFilters = false } =
     const error = document.getElementById("leaderboard-error");
     const tableWrap = document.getElementById("leaderboard-table-wrap");
 
-    if (loading) loading.hidden = state !== "loading";
-
+    const isLoading = state === "loading";
     const isEmpty = state === "empty";
+    const isError = state === "error";
+    const isTable = state === "table";
+
+    if (loading) loading.hidden = !isLoading;
     if (emptyState) {
         emptyState.hidden = !isEmpty;
     } else if (empty) {
         empty.hidden = !isEmpty;
     }
-    if (isEmpty && empty && message) {
-        empty.textContent = message;
-    }
+    if (empty) empty.textContent = isEmpty ? message : "";
     if (clearFiltersButton) {
         clearFiltersButton.hidden = !(isEmpty && showClearFilters);
     }
 
-    const isError = state === "error";
     if (errorState) {
         errorState.hidden = !isError;
     } else if (error) {
         error.hidden = !isError;
     }
-    if (isError && error && message) {
-        error.textContent = message;
-    }
+    if (error) error.textContent = isError ? message : "";
 
-    if (tableWrap) tableWrap.hidden = state !== "table";
+    if (tableWrap) tableWrap.hidden = !isTable;
 }
 
-function clearLeaderboardFilters() {
+function resetLeaderboardFilterValues() {
     const difficultySelect = document.getElementById("leaderboard-filter-difficulty");
     const characterSelect = document.getElementById("leaderboard-filter-character");
     if (difficultySelect) difficultySelect.value = "";
     if (characterSelect) characterSelect.value = "";
+}
+
+function clearLeaderboardFilters() {
+    resetLeaderboardFilterValues();
     loadLeaderboard();
 }
 
@@ -159,6 +161,9 @@ export function bindLeaderboardModalEvents() {
 
     for (const button of openButtons) {
         button.addEventListener("click", () => {
+            if (button.id === "btn-open-leaderboard-result") {
+                resetLeaderboardFilterValues();
+            }
             if (!dialog.open) {
                 dialog.showModal();
             }
