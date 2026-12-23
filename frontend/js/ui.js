@@ -71,6 +71,42 @@ function calcBarPercent(current, max) {
     return Math.max(0, Math.min(100, (current / max) * 100));
 }
 
+// Danh hiệu Boss từ backend (vd: "Đại Tội Kiêu Ngạo"); quái thường không có danh hiệu
+export function getBossTitle(bot) {
+    if (!bot?.is_boss || typeof bot.title !== "string") return "";
+    return bot.title.trim();
+}
+
+// Chu kỳ Boss: Màn 3-21 là Chu kỳ 1, Màn 24-42 là Chu kỳ 2, ... Thiếu dữ liệu thì coi là Chu kỳ 1
+export function getBossCycle(bot) {
+    const cycle = bot?.cycle;
+    return Number.isInteger(cycle) && cycle >= 1 ? cycle : 1;
+}
+
+// Nhãn Chu kỳ chỉ hiện từ Chu kỳ 2 trở đi (sau khi vượt Màn 21)
+export function getBossCycleLabel(bot) {
+    if (!bot?.is_boss) return "";
+    const cycle = getBossCycle(bot);
+    return cycle >= 2 ? `CHU KỲ ${cycle}` : "";
+}
+
+// Tên Boss để hiển thị: bỏ hậu tố " (Vòng N)" của backend vì chu kỳ đã có nhãn riêng
+export function getBossDisplayName(bot) {
+    const name = String(bot?.name ?? "");
+    if (!bot?.is_boss || !Number.isInteger(bot.cycle) || bot.cycle < 1) return name;
+    return name.replace(/\s*\(Vòng \d+\)$/, "");
+}
+
+// Tên ngắn của Boss (không kèm danh hiệu), vd: "Valkov"; danh hiệu hiển thị ở dòng riêng
+export function getBossShortName(bot) {
+    const displayName = getBossDisplayName(bot);
+    const title = getBossTitle(bot);
+    const suffix = ` - ${title}`;
+    return title && displayName.endsWith(suffix)
+        ? displayName.slice(0, -suffix.length)
+        : displayName;
+}
+
 const BOSS_BANNER_DURATION_MS = 1900;
 const bossBannerEl = document.getElementById("boss-banner");
 const bossEmblemEl = document.getElementById("boss-emblem");
@@ -152,9 +188,10 @@ function renderBossIntroduction(state, isBoss, color) {
     void bossBannerEl.offsetWidth;
 
     const skillName = state.bot.signature_skill?.name || "";
+    const cycleLabel = getBossCycleLabel(state.bot);
     bossBannerEl.querySelector("#boss-banner-eyebrow-text").textContent =
-        `CẢNH BÁO BOSS · MÀN ${state.stage}`;
-    bossBannerEl.querySelector("#boss-banner-title").textContent = state.bot.name;
+        `CẢNH BÁO BOSS · MÀN ${state.stage}${cycleLabel ? ` · ${cycleLabel}` : ""}`;
+    bossBannerEl.querySelector("#boss-banner-title").textContent = getBossDisplayName(state.bot);
     bossBannerEl.querySelector("#boss-banner-skill-name").textContent = skillName;
     bossBannerEl.querySelector("#boss-banner-skill").classList.toggle("hidden", !skillName);
     bossBannerTimer = setTimeout(hideBossBanner, BOSS_BANNER_DURATION_MS);
@@ -322,6 +359,9 @@ export function renderEnemyAndStageHUD(state) {
     const stageEl = document.getElementById("current-stage");
     const difficultyBadgeEl = document.getElementById("difficulty-badge");
     const bossTagEl = document.getElementById("boss-tag");
+    const bossCycleEl = document.getElementById("boss-cycle");
+    const bossTitleEl = document.getElementById("boss-title");
+    const arenaBossBadgeEl = document.getElementById("arena-boss-badge");
     const botNameEl = document.getElementById("bot-name");
     const botHpFillEl = document.getElementById("bot-hp-fill");
     const botHpTextEl = document.getElementById("bot-hp-text");
@@ -360,7 +400,14 @@ export function renderEnemyAndStageHUD(state) {
     const isBoss = Boolean(bot.is_boss);
     if (bossTagEl) bossTagEl.classList.toggle("hidden", !isBoss);
 
-    if (botNameEl) botNameEl.textContent = bot.name;
+    const cycleLabel = getBossCycleLabel(bot);
+    setEnemyTextBadge(bossCycleEl, cycleLabel);
+    setEnemyTextBadge(bossTitleEl, getBossTitle(bot));
+    if (arenaBossBadgeEl) {
+        arenaBossBadgeEl.textContent = cycleLabel ? `BOSS · ${cycleLabel}` : "BOSS";
+    }
+
+    if (botNameEl) botNameEl.textContent = getBossShortName(bot);
 
     if (botHpFillEl) botHpFillEl.style.width = `${calcBarPercent(bot.hp, bot.max_hp)}%`;
     if (botHpTextEl) botHpTextEl.textContent = `${bot.hp} / ${bot.max_hp}`;
