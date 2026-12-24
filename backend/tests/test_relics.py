@@ -250,7 +250,7 @@ def test_skill_mp_gem_reduces_skill_cost_by_five():
 @pytest.mark.parametrize(
     ("relic_id", "player_stat", "expected_value"),
     [
-        ("mp_pendant", "mp", 15),
+        ("mp_pendant", "mp", 20),  # 10 + 5 (đánh thường) + 5 (Mặt Dây Hồi MP)
         ("recovering_heart", "hp", 55),
     ],
 )
