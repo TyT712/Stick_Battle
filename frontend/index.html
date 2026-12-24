@@ -638,12 +638,10 @@
             </div>
         </div>
         <form id="leaderboard-save-form" class="leaderboard-save-form" novalidate>
-            <label for="leaderboard-player-name">Tên người chơi</label>
-            <input type="text" id="leaderboard-player-name" name="player_name" maxlength="20" autocomplete="name"
-                placeholder="Nhập tên của bạn" required>
+            <input type="hidden" id="leaderboard-player-name" name="player_name" maxlength="20">
             <p id="leaderboard-save-status" class="leaderboard-save-status" aria-live="polite"></p>
-            <button type="submit" id="btn-save-record" class="btn btn-save-record">
-                Lưu Kỷ Lục
+            <button type="submit" id="btn-save-record" class="btn btn-save-record hidden">
+                Thử lưu lại
             </button>
         </form>
         <button type="button" id="btn-open-leaderboard-result" class="btn btn-open-leaderboard">
