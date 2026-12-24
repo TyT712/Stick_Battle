@@ -167,10 +167,38 @@
 
 .leaderboard-table {
     width: 100%;
+    table-layout: fixed;
     border-collapse: separate;
     border-spacing: 0 7px;
     text-align: left;
-    white-space: nowrap;
+}
+
+.leaderboard-col-rank {
+    width: 8%;
+    text-align: center;
+}
+
+.leaderboard-col-player {
+    width: 27%;
+}
+
+.leaderboard-col-character {
+    width: 20%;
+}
+
+.leaderboard-col-stage {
+    width: 11%;
+    text-align: center;
+}
+
+.leaderboard-col-damage {
+    width: 22%;
+    text-align: center;
+}
+
+.leaderboard-col-turns {
+    width: 12%;
+    text-align: center;
 }
 
 .leaderboard-table th {
@@ -187,6 +215,14 @@
     background: rgba(0, 210, 255, 0.06);
     color: #e8ecff;
     font-size: 0.9rem;
+    vertical-align: middle;
+    overflow-wrap: anywhere;
+}
+
+.leaderboard-table .leaderboard-cell-rank,
+.leaderboard-table .leaderboard-cell-number {
+    text-align: center;
+    font-variant-numeric: tabular-nums;
 }
 
 .leaderboard-table td:first-child {
@@ -215,6 +251,69 @@
     color: #e6a56b;
 }
 
+.leaderboard-player {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+}
+
+.leaderboard-player-name {
+    min-width: 0;
+    font-weight: 700;
+}
+
+.leaderboard-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 9px;
+    border: 1px solid rgba(174, 184, 232, 0.35);
+    border-radius: 999px;
+    background: rgba(174, 184, 232, 0.12);
+    color: #aeb8e8;
+    font-size: 0.72rem;
+    font-weight: 800;
+    line-height: 1.35;
+    white-space: nowrap;
+}
+
+.leaderboard-badge.difficulty-easy {
+    border-color: rgba(0, 184, 148, 0.55);
+    background: rgba(0, 184, 148, 0.18);
+    color: #55efc4;
+}
+
+.leaderboard-badge.difficulty-normal {
+    border-color: rgba(243, 156, 18, 0.55);
+    background: rgba(243, 156, 18, 0.18);
+    color: #ffd07a;
+}
+
+.leaderboard-badge.difficulty-nightmare {
+    border-color: rgba(255, 71, 126, 0.55);
+    background: rgba(255, 71, 126, 0.18);
+    color: #ff79a8;
+}
+
+.leaderboard-badge.character-warrior {
+    border-color: rgba(0, 242, 254, 0.45);
+    background: rgba(0, 242, 254, 0.14);
+    color: #00f2fe;
+}
+
+.leaderboard-badge.character-archer {
+    border-color: rgba(243, 156, 18, 0.45);
+    background: rgba(243, 156, 18, 0.16);
+    color: #ffeaa7;
+}
+
+.leaderboard-badge.character-mage {
+    border-color: rgba(255, 71, 126, 0.45);
+    background: rgba(255, 71, 126, 0.16);
+    color: #ff79a8;
+}
+
 @media (max-width: 600px) {
     .leaderboard-dialog {
         width: calc(100vw - 20px);
@@ -237,10 +336,83 @@
     .leaderboard-content {
         padding: 14px 16px 18px;
     }
+}
 
-    .leaderboard-table th,
+/* Màn nhỏ: thu gọn chữ + badge để 6 cột vừa khít, không tràn ngang */
+@media (max-width: 720px) {
+    .leaderboard-table {
+        border-spacing: 0 5px;
+    }
+
+    .leaderboard-col-rank {
+        width: 10%;
+    }
+
+    .leaderboard-col-player {
+        width: 24%;
+    }
+
+    .leaderboard-col-character {
+        width: 18%;
+    }
+
+    .leaderboard-col-stage {
+        width: 10%;
+    }
+
+    .leaderboard-col-damage {
+        width: 24%;
+    }
+
+    .leaderboard-col-turns {
+        width: 14%;
+    }
+
+    .leaderboard-table th {
+        padding: 0 2px 4px;
+        font-size: 0.58rem;
+        letter-spacing: 0;
+        overflow-wrap: break-word;
+    }
+
     .leaderboard-table td {
-        padding-right: 9px;
-        padding-left: 9px;
+        padding: 8px 3px;
+        font-size: 0.76rem;
+    }
+
+    .leaderboard-player {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 3px;
+    }
+
+    .leaderboard-badge {
+        gap: 3px;
+        padding: 1px 6px;
+        font-size: 0.62rem;
+    }
+
+    .leaderboard-cell-character .leaderboard-badge {
+        flex-direction: column;
+        gap: 0;
+        padding: 2px 3px;
+        border-radius: 10px;
+        text-align: center;
+        white-space: normal;
+    }
+}
+
+@media (max-width: 380px) {
+    .leaderboard-table th {
+        font-size: 0.52rem;
+    }
+
+    .leaderboard-table td {
+        font-size: 0.68rem;
+    }
+
+    .leaderboard-cell-character .leaderboard-badge {
+        padding: 2px 2px;
+        font-size: 0.56rem;
     }
 }

@@ -29,7 +29,11 @@
             <!-- Ô Nhập tên tướng -->
             <div class="player-name-box">
                 <label for="player-name-input">Tên Tướng:</label>
-                <input type="text" id="player-name-input" value="Stickman" placeholder="Nhập tên..." maxlength="20" />
+                <input type="text" id="player-name-input" placeholder="Nhập tên người chơi..." maxlength="20"
+                    aria-required="true" aria-describedby="player-name-error" />
+            </div>
+            <div id="player-name-error" class="battle-start-error hidden">
+                <p class="battle-start-error-message" role="alert"></p>
             </div>
 
             <!-- Danh sách 3 Thẻ Nhân Vật -->
@@ -734,12 +738,12 @@
                 <table class="leaderboard-table">
                     <thead>
                         <tr>
-                            <th scope="col">Hạng</th>
-                            <th scope="col">Người chơi</th>
-                            <th scope="col">Màn vượt qua</th>
-                            <th scope="col">Sát thương</th>
-                            <th scope="col">Boss</th>
-                            <th scope="col">Lượt</th>
+                            <th scope="col" class="leaderboard-col-rank">Hạng</th>
+                            <th scope="col" class="leaderboard-col-player">Người chơi</th>
+                            <th scope="col" class="leaderboard-col-character">Nhân vật</th>
+                            <th scope="col" class="leaderboard-col-stage">Màn</th>
+                            <th scope="col" class="leaderboard-col-damage">Sát thương</th>
+                            <th scope="col" class="leaderboard-col-turns">Lượt</th>
                         </tr>
                     </thead>
                     <tbody id="leaderboard-table-body"></tbody>

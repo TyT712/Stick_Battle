@@ -62,9 +62,79 @@ function getLeaderboardFilters() {
     };
 }
 
-function appendLeaderboardCell(row, value) {
+// Nhãn và class màu của badge Độ khó (màu khớp nút chọn độ khó ở màn chọn tướng)
+const DIFFICULTY_BADGES = new Map([
+    ["easy", { label: "Dễ", className: "difficulty-easy" }],
+    ["normal", { label: "Thường", className: "difficulty-normal" }],
+    ["nightmare", { label: "Ác Mộng", className: "difficulty-nightmare" }],
+]);
+const UNKNOWN_DIFFICULTY_BADGE = { label: "Không rõ", className: "difficulty-unknown" };
+
+// Nhãn tiếng Việt, icon và class màu của badge Nhân vật
+const CHARACTER_BADGES = new Map([
+    ["warrior", { icon: "⚔️", label: "Kiếm sĩ", className: "character-warrior" }],
+    ["archer", { icon: "🏹", label: "Cung thủ", className: "character-archer" }],
+    ["mage", { icon: "🔥", label: "Pháp sư", className: "character-mage" }],
+]);
+const UNKNOWN_CHARACTER_BADGE = { icon: "❔", label: "Không rõ", className: "character-unknown" };
+
+function createLeaderboardBadge(className, label, icon = "") {
+    const badge = document.createElement("span");
+    badge.className = `leaderboard-badge ${className}`;
+    if (icon) {
+        const iconElement = document.createElement("span");
+        iconElement.className = "leaderboard-badge-icon";
+        iconElement.setAttribute("aria-hidden", "true");
+        iconElement.textContent = icon;
+        badge.appendChild(iconElement);
+    }
+    const labelElement = document.createElement("span");
+    labelElement.textContent = label;
+    badge.appendChild(labelElement);
+    return badge;
+}
+
+function appendLeaderboardCell(row, value, className = "") {
     const cell = document.createElement("td");
+    if (className) cell.className = className;
     cell.textContent = String(value);
+    row.appendChild(cell);
+}
+
+// Ô Người chơi: tên + badge Độ khó nhỏ gọn bên cạnh (xuống dòng dưới nếu hẹp)
+function appendLeaderboardPlayerCell(row, entry) {
+    const cell = document.createElement("td");
+    cell.className = "leaderboard-cell-player";
+
+    const wrapper = document.createElement("div");
+    wrapper.className = "leaderboard-player";
+
+    const name = document.createElement("span");
+    name.className = "leaderboard-player-name";
+    name.textContent = String(entry.player_name ?? "").trim() || "Không rõ";
+
+    const difficulty = DIFFICULTY_BADGES.get(entry.difficulty) ?? UNKNOWN_DIFFICULTY_BADGE;
+    wrapper.append(
+        name,
+        createLeaderboardBadge(`leaderboard-difficulty ${difficulty.className}`, difficulty.label),
+    );
+    cell.appendChild(wrapper);
+    row.appendChild(cell);
+}
+
+// Ô Nhân vật: icon + nhãn tiếng Việt, thiếu hoặc lạ dữ liệu thì hiện "Không rõ"
+function appendLeaderboardCharacterCell(row, entry) {
+    const cell = document.createElement("td");
+    cell.className = "leaderboard-cell-character";
+
+    const character = CHARACTER_BADGES.get(entry.character_type) ?? UNKNOWN_CHARACTER_BADGE;
+    cell.appendChild(
+        createLeaderboardBadge(
+            `leaderboard-character ${character.className}`,
+            character.label,
+            character.icon,
+        ),
+    );
     row.appendChild(cell);
 }
 
@@ -80,12 +150,12 @@ export function renderLeaderboard(entries = []) {
         const rank = normalizeCount(rankedEntry?.rank ?? index + 1) || index + 1;
         const row = document.createElement("tr");
 
-        appendLeaderboardCell(row, rank);
-        appendLeaderboardCell(row, entry.player_name ?? "Không rõ");
-        appendLeaderboardCell(row, formatCount(entry.highest_stage_cleared));
-        appendLeaderboardCell(row, formatCount(stats.total_damage_dealt));
-        appendLeaderboardCell(row, formatCount(stats.bosses_defeated));
-        appendLeaderboardCell(row, formatCount(stats.total_turns));
+        appendLeaderboardCell(row, rank, "leaderboard-cell-rank");
+        appendLeaderboardPlayerCell(row, entry);
+        appendLeaderboardCharacterCell(row, entry);
+        appendLeaderboardCell(row, formatCount(entry.highest_stage_cleared), "leaderboard-cell-number");
+        appendLeaderboardCell(row, formatCount(stats.total_damage_dealt), "leaderboard-cell-number");
+        appendLeaderboardCell(row, formatCount(stats.total_turns), "leaderboard-cell-number");
 
         tableBody.appendChild(row);
     });
