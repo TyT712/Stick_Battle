@@ -3,6 +3,7 @@ import pytest
 from models.battle_models import ActionResponse, StartBattleRequest
 from services import battle_engine
 from services.battle_engine import (
+    PLAYER_ATTACK_MP_RECOVERY,
     BattleError,
     create_initial_fighter,
     handle_defend,
@@ -43,6 +44,45 @@ def test_attack_reduces_both_hp_by_formula_and_returns_logs(battle, force_bot_at
     assert "Máy (Bot) đánh thường, gây 15 sát thương." == result["logs"][1]
     # Dữ liệu trả về phải khớp schema response của API
     ActionResponse(**result)
+
+
+def test_attack_recovers_5_mp_emits_mp_event_and_logs_recovery(battle, force_bot_attack):
+    battle["player"]["mp"] = 10
+
+    result = process_player_action(battle["battle_id"], "attack")
+
+    assert result["player"]["mp"] == 10 + PLAYER_ATTACK_MP_RECOVERY == 15
+    assert {
+        "phase": "player",
+        "target": "player",
+        "type": "mp",
+        "amount": 5,
+        "is_crit": False,
+    } in result["events"]
+    assert "Hồi 5 MP." in result["logs"][0]
+    # Thanh MP trong pha người chơi phải đã gồm +5 MP (FE cập nhật đúng nhịp hud_phases)
+    assert ActionResponse(**result).hud_phases["player"].player.mp == 15
+
+
+def test_attack_mp_recovery_is_capped_at_max_mp(battle, force_bot_attack):
+    battle["player"]["mp"] = battle["player"]["max_mp"] - 2
+
+    result = process_player_action(battle["battle_id"], "attack")
+
+    assert result["player"]["mp"] == result["player"]["max_mp"] == 50
+    mp_events = [event for event in result["events"] if event["type"] == "mp"]
+    assert [(event["target"], event["amount"]) for event in mp_events] == [("player", 2)]
+    assert "Hồi 2 MP." in result["logs"][0]
+
+
+def test_attack_at_full_mp_emits_no_mp_event_or_recovery_log(battle, force_bot_attack):
+    assert battle["player"]["mp"] == battle["player"]["max_mp"]
+
+    result = process_player_action(battle["battle_id"], "attack")
+
+    assert result["player"]["mp"] == result["player"]["max_mp"]
+    assert all(event["type"] != "mp" for event in result["events"])
+    assert "MP" not in result["logs"][0]
 
 
 def test_start_new_battle_saves_requested_difficulty():
