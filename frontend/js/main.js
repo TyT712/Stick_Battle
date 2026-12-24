@@ -49,7 +49,7 @@ const RESULT_POPUP_DELAY_MS = 500;
 const STAT_GAIN_PER_POINT = {
     hp: 15,
     atk: 3,
-    def: 2,
+    def: 3,
     mp: 10,
 };
 

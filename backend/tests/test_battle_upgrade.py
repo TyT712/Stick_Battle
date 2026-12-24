@@ -6,6 +6,7 @@ from models.battle_models import StartBattleRequest, UpgradeResponse
 from routers.battle import router as battle_router
 from services.battle_engine import (
     BATTLE_SESSIONS,
+    DEF_PER_POTENTIAL_POINT,
     start_new_battle,
 )
 from services.normal_enemies import apply_normal_enemy_multipliers, load_normal_enemies
@@ -34,6 +35,10 @@ def _create_won_battle(stage: int = 1, player_hp: int = 60, player_mp: int = 10,
     return battle
 
 
+def test_defense_gain_per_potential_point_is_three():
+    assert DEF_PER_POTENTIAL_POINT == 3
+
+
 def test_upgrade_normal_stage_applies_stats_restores_hp_mp_and_spawns_next_stage():
     # Màn 1, HP 60/120 (<= 70%) => có 3 Điểm Tiềm Năng, 0 Điểm Kỹ Năng
     battle = _create_won_battle(stage=1, player_hp=60, player_mp=10, potions=0)
@@ -59,12 +64,12 @@ def test_upgrade_normal_stage_applies_stats_restores_hp_mp_and_spawns_next_stage
     assert data["status"] == "ongoing"
     assert data["turn"] == "player"
 
-    # Kiểm tra cộng chỉ số (+15 HP, +3 ATK, +2 DEF) và hồi đầy HP/MP + bình máu
+    # Kiểm tra cộng chỉ số (+15 HP, +3 ATK, +3 DEF) và hồi đầy HP/MP + bình máu
     player = data["player"]
     assert player["max_hp"] == 120 + 15
     assert player["hp"] == 120 + 15
     assert player["atk"] == 18 + 3
-    assert player["def_"] == 8 + 2
+    assert player["def_"] == 8 + 3
     assert player["max_mp"] == 50
     assert player["mp"] == 50
     assert player["potions"] == 1
@@ -109,7 +114,7 @@ def test_upgrade_normal_stage_with_high_hp_bonus_allows_4_points():
     player = response.json()["player"]
     assert player["max_hp"] == 135
     assert player["atk"] == 21
-    assert player["def_"] == 10
+    assert player["def_"] == 11
     assert player["max_mp"] == 60
     assert player["mp"] == 60
 
@@ -135,7 +140,7 @@ def test_upgrade_boss_stage_allows_skill_level_up_and_5_plus_1_points():
     assert data["stage"] == 4
     assert data["player"]["max_hp"] == 120 + 30
     assert data["player"]["atk"] == 18 + 6
-    assert data["player"]["def_"] == 8 + 2
+    assert data["player"]["def_"] == 8 + 3
     assert data["player"]["max_mp"] == 50 + 10
     assert data["player"]["skill_level"] == 2
 

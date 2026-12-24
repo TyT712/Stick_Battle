@@ -44,8 +44,9 @@ CHARACTERS_FILE = Path(__file__).resolve().parent.parent / "data" / "characters.
 
 HP_PER_POTENTIAL_POINT = 15
 ATK_PER_POTENTIAL_POINT = 3
-DEF_PER_POTENTIAL_POINT = 2
+DEF_PER_POTENTIAL_POINT = 3
 MP_PER_POTENTIAL_POINT = 10
+DEFENSE_DAMAGE_SCALING_K = 40
 DEFAULT_PLAYER_POTIONS = 1
 PLAYER_MIN_HEAL_AMOUNT = 30
 PLAYER_HEAL_PERCENT = 0.35
@@ -607,8 +608,10 @@ def start_new_battle(
 
 
 def calculate_damage(attacker_atk: int, defender_def_: int) -> int:
-    """Tính sát thương cơ bản: max(1, atk - def) kèm biến thiên ngẫu nhiên ±10%."""
-    base_damage = max(1, attacker_atk - defender_def_)
+    """Giảm sát thương theo tỷ lệ DEF, kèm biến thiên ngẫu nhiên ±10%."""
+    atk = max(1, int(attacker_atk))
+    def_ = max(0, int(defender_def_))
+    base_damage = atk * DEFENSE_DAMAGE_SCALING_K / (DEFENSE_DAMAGE_SCALING_K + def_)
     multiplier = random.uniform(0.9, 1.1)
     return max(1, round(base_damage * multiplier))
 

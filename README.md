@@ -61,7 +61,8 @@ Mỗi nhân vật khởi đầu với **Skill Lv.1** và nâng cấp liên tục
 
 ### 2.4. Nâng cấp & 8 Cổ vật Boss (`relics.json`, `relic_engine.py`)
 Sau mỗi màn thắng, nhân vật được hồi đầy HP/MP, làm mới bình máu và mở **Popup Nâng Cấp**:
-- **Điểm Tiềm Năng:** `+3` (màn thường), `+5` (màn Boss), `+1` thưởng giữ `> 70% HP`, và `+1` thưởng Ác Mộng (Boss). Quy đổi: `+15 Max HP` | `+3 ATK` | `+2 DEF` | `+10 Max MP`.
+- **Điểm Tiềm Năng:** `+3` (màn thường), `+5` (màn Boss), `+1` thưởng giữ `> 70% HP`, và `+1` thưởng Ác Mộng (Boss). Quy đổi: `+15 Max HP` | `+3 ATK` | `+3 DEF` | `+10 Max MP`.
+- **Sát thương cơ bản** được tính theo `atk * (1 - def / (40 + def))`, sau đó biến thiên ngẫu nhiên ±10%, làm tròn và giữ mức tối thiểu 1.
 - **Điểm Kỹ Năng:** `+1` sau mỗi Boss (`Lv.L → Lv.L+1`).
 - **8 Cổ vật Boss** (chọn 1 trong 3 sau khi hạ Boss, mang theo xuyên suốt lượt chơi):
   - *Nhẫn Hút Máu* (`epic`): Hồi `10%` sát thương gây ra thành HP.
