@@ -8,6 +8,24 @@ HIGH_DEF = 10_000  # DEF rất cao: sát thương gốc luôn rơi về mức s�
 WRATH_STAGE = 6
 
 
+@pytest.mark.parametrize(
+    "atk, defense, expected_damage",
+    [
+        (100, 0, 100),
+        (100, 40, 50),
+        (100, 120, 25),
+        (20, 40, 10),
+        (100, -40, 100),
+        (0, 0, 1),
+        (20, HIGH_DEF, 1),
+    ],
+)
+def test_calculate_damage_scales_with_defense(monkeypatch, atk, defense, expected_damage):
+    monkeypatch.setattr(battle_engine.random, "uniform", lambda low, high: 1.0)
+
+    assert battle_engine.calculate_damage(atk, defense) == expected_damage
+
+
 def _make_player(**overrides) -> dict:
     battle = battle_engine.start_new_battle(
         StartBattleRequest(player_name="Hero", character_type="warrior")

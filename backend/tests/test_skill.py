@@ -53,15 +53,15 @@ def test_skill_action_uses_fighter_stats_and_respects_bot_defend(monkeypatch):
         "logs": [],
     }
 
-    # int(18 * 1.8) = 32 -> raw = 32 - 8 = 24 -> bot defend halves to 12
+    # round(32 * 40 / 48) = 27 sát thương, còn 13 sau khi bot phòng thủ.
     updated_state = handle_skill_action(mock_battle_state)
 
     assert updated_state["player"]["mp"] == 25
-    assert updated_state["bot"]["hp"] == 88
+    assert updated_state["bot"]["hp"] == 100 - 13
     assert updated_state["bot"]["is_defending"] is False
     assert updated_state["error"] is None
     assert updated_state["logs"][0]["effects"] == [
-        {"type": "damage", "target": "bot", "amount": 12},
+        {"type": "damage", "target": "bot", "amount": 13},
         {"type": "mana_cost", "target": "player", "amount": 25},
     ]
 
@@ -142,7 +142,7 @@ def test_warrior_skill_level_scaling_and_heal_cap(monkeypatch):
         "bot": {"name": "Quái", "hp": 100, "max_hp": 100, "def_": 5},
         "logs": [],
     }
-    # int(20 * 2.05) = 41 -> raw = 41 - 5 = 36
+    # int(20 * 2.05) = 41, gây round(41 * 40 / 45) = 36 sát thương.
     battle_engine.handle_skill_action(state_lv2)
     assert state_lv2["bot"]["hp"] == 100 - 36
     assert state_lv2["player"]["hp"] == 80 + 12
@@ -164,9 +164,9 @@ def test_warrior_skill_level_scaling_and_heal_cap(monkeypatch):
         "bot": {"name": "Quái", "hp": 200, "max_hp": 200, "def_": 5},
         "logs": [],
     }
-    # Lv.6: (180 + 25*5)% = 305% -> int(20 * 3.05) = 61 -> raw = 56
+    # Lv.6 dùng 305% ATK, gây round(61 * 40 / 45) = 54 sát thương.
     battle_engine.handle_skill_action(state_lv6)
-    assert state_lv6["bot"]["hp"] == 200 - 56
+    assert state_lv6["bot"]["hp"] == 200 - 54
     assert state_lv6["player"]["hp"] == 50 + 30
 
 
@@ -235,15 +235,15 @@ def test_mage_skill_level_scaling_and_two_turn_burn(monkeypatch):
     battle["bot"]["ai_profile"] = None
     battle["bot"]["passive"] = None
 
-    # Lượt 1: dùng Cầu Lửa Lv.2: (190 + 25*1)% = 215% * 25 = int(53.75) = 53; raw = 53 - 5 = 48
+    # Cầu Lửa Lv.2 dùng 215% ATK, gây round(53 * 40 / 45) = 47 sát thương.
     # + Thiêu đốt 10 * 2 = 20 HP ở lượt 1 (còn 1 lượt thiêu đốt)
     turn1 = battle_engine.process_player_action(battle["battle_id"], "skill")
-    assert turn1["bot"]["hp"] == 200 - 48 - 20
+    assert turn1["bot"]["hp"] == 200 - 47 - 20
     assert turn1["bot"]["burn_turns"] == 1
     after_hit = turn1["hud_phases"]["player"]["bot"]
     after_burn = turn1["hud_phases"]["before_bot"]["bot"]
-    assert after_hit["hp"] == 200 - 48
-    assert after_burn["hp"] == 200 - 48 - 20
+    assert after_hit["hp"] == 200 - 47
+    assert after_burn["hp"] == 200 - 47 - 20
     assert any(
         effect["id"] == "burn" and effect["remaining_turns"] == 2
         for effect in after_hit["status_effects"]
@@ -263,8 +263,8 @@ def test_mage_skill_level_scaling_and_two_turn_burn(monkeypatch):
         for event in turn1["events"]
     )
 
-    # Lượt 2: đánh thường (25 - 5 = 20) + Thiêu đốt lượt thứ 2 (20 HP) => hết thiêu đốt
+    # Lượt 2 gây round(25 * 40 / 45) = 22 sát thương và 20 sát thương thiêu đốt cuối.
     turn2 = battle_engine.process_player_action(battle["battle_id"], "attack")
-    assert turn2["bot"]["hp"] == (200 - 48 - 20) - 20 - 20
+    assert turn2["bot"]["hp"] == (200 - 47 - 20) - 22 - 20
     assert turn2["bot"]["burn_turns"] == 0
     assert turn2["bot"]["burn_damage"] == 0

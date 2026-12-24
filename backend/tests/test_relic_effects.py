@@ -293,9 +293,9 @@ def test_armor_breaking_sword_also_applies_to_skills(monkeypatch):
     battle_engine.handle_skill_action(with_sword)
     battle_engine.handle_skill_action(without_sword)
 
-    # 36 - 8 = 28 sát thương khi có kiếm, 36 - 10 = 26 khi không có
-    assert with_sword["bot"]["hp"] == 72
-    assert without_sword["bot"]["hp"] == 74
+    # DEF hiệu dụng là 8 khi có kiếm và 10 khi không có kiếm.
+    assert with_sword["bot"]["hp"] == 100 - 30
+    assert without_sword["bot"]["hp"] == 100 - 29
 
 
 def test_armor_breaking_sword_changes_nothing_when_enemy_has_no_defense(monkeypatch):

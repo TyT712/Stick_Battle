@@ -13,7 +13,7 @@ from services.battle_engine import (
 
 @pytest.fixture(autouse=True)
 def fixed_damage(monkeypatch):
-    """Bỏ biến thiên ngẫu nhiên ±10% để sát thương = max(1, atk - def) cố định."""
+    """Bỏ biến thiên ngẫu nhiên ±10% để sát thương cố định."""
     monkeypatch.setattr(battle_engine.random, "uniform", lambda a, b: 1.0)
 
 
@@ -25,7 +25,7 @@ def force_bot_attack(monkeypatch):
 
 @pytest.fixture
 def battle():
-    # Warrior (ATK 18, DEF 8, HP 120) đấu với Máy cũng là Warrior => mỗi đòn gây 10 sát thương
+    # Hai Warrior có ATK 18 và DEF 8 nên mỗi đòn thường gây 15 sát thương.
     state = start_new_battle(StartBattleRequest(character_type="warrior"))
     state["bot"] = create_initial_fighter("warrior", "Máy (Bot)")
     return state
@@ -34,13 +34,13 @@ def battle():
 def test_attack_reduces_both_hp_by_formula_and_returns_logs(battle, force_bot_attack):
     result = process_player_action(battle["battle_id"], "attack")
 
-    assert result["bot"]["hp"] == 120 - 10
-    assert result["player"]["hp"] == 120 - 10
+    assert result["bot"]["hp"] == 120 - 15
+    assert result["player"]["hp"] == 120 - 15
     assert result["status"] == "ongoing"
     assert result["stage"] == 1
     assert result["player"]["skill_mp_cost"] == 25
     assert len(result["logs"]) == 2
-    assert "Máy (Bot) đánh thường, gây 10 sát thương." == result["logs"][1]
+    assert "Máy (Bot) đánh thường, gây 15 sát thương." == result["logs"][1]
     # Dữ liệu trả về phải khớp schema response của API
     ActionResponse(**result)
 
@@ -55,7 +55,7 @@ def test_start_new_battle_saves_requested_difficulty():
 
 
 def test_bot_attack_event_keeps_minimum_one_damage_when_defense_halves_a_weak_hit(battle, force_bot_attack):
-    battle["bot"]["atk"] = battle["player"]["def_"] + 1
+    battle["bot"]["atk"] = 1
 
     response = ActionResponse(**process_player_action(battle["battle_id"], "defend"))
 
@@ -73,7 +73,7 @@ def test_bot_heal_uses_potion_restores_hp_and_logs_effect(battle, monkeypatch):
 
     result = process_player_action(battle["battle_id"], "attack")
 
-    assert result["bot"]["hp"] == 66
+    assert result["bot"]["hp"] == 40 - 15 + 36
     assert result["bot"]["potions"] == 0
     assert result["player"]["hp"] == 120
     assert "dùng bình máu, hồi 36 HP (0 bình còn lại)" in result["logs"][1]
@@ -86,8 +86,8 @@ def test_bot_skill_spends_mp_deals_damage_and_logs_effect(battle, monkeypatch):
     result = process_player_action(battle["battle_id"], "attack")
 
     assert result["bot"]["mp"] == 0
-    assert result["player"]["hp"] == 120 - 24
-    assert "dùng kỹ năng, gây 24 sát thương và tiêu hao 25 MP" in result["logs"][1]
+    assert result["player"]["hp"] == 120 - 27
+    assert "dùng kỹ năng, gây 27 sát thương và tiêu hao 25 MP" in result["logs"][1]
 
 
 def test_bot_defend_reduces_the_next_player_hit_and_logs_effect(battle, monkeypatch):
@@ -102,10 +102,10 @@ def test_bot_defend_reduces_the_next_player_hit_and_logs_effect(battle, monkeypa
 
     second_turn = process_player_action(battle["battle_id"], "attack")
 
-    assert second_turn["bot"]["hp"] == 120 - 10 - 5
+    assert second_turn["bot"]["hp"] == 120 - 15 - 7
     assert second_turn["bot"]["is_defending"] is False
     assert (
-        "gây 5 sát thương. Bot đã giảm 50% sát thương nhờ phòng thủ."
+        "gây 7 sát thương. Bot đã giảm 50% sát thương nhờ phòng thủ."
         in second_turn["logs"][0]
     )
 
@@ -129,7 +129,7 @@ def test_bot_win_when_player_defeated_and_hp_not_below_zero(battle, force_bot_at
 
     assert result["status"] == "bot_win"
     assert result["player"]["hp"] == 0
-    assert result["bot"]["hp"] == 120 - 10  # Người chơi vẫn đánh trước
+    assert result["bot"]["hp"] == 120 - 15  # Người chơi vẫn đánh trước
 
 
 def test_cannot_act_after_battle_finished(battle):
@@ -161,10 +161,10 @@ def test_skill_action_uses_handler_deals_damage_and_triggers_bot_turn(
 ):
     result = process_player_action(battle["battle_id"], "skill")
 
-    # Warrior: int(18 * 1.8) = 32; raw = 32 - 8 = 24; cost = 25 MP
+    # Kỹ năng Warrior gây round(32 * 40 / 48) = 27 sát thương và tốn 25 MP.
     assert result["player"]["mp"] == 50 - 25
-    assert result["bot"]["hp"] == 120 - 24
-    assert result["player"]["hp"] == 120 - 10
+    assert result["bot"]["hp"] == 120 - 27
+    assert result["player"]["hp"] == 120 - 15
     assert result["status"] == "ongoing"
     assert result["turn"] == "player"
     assert len(result["logs"]) == 2
@@ -203,9 +203,9 @@ def test_heal_action_uses_handler_caps_max_hp_and_triggers_bot_turn(
 
     result = process_player_action(battle["battle_id"], "heal")
 
-    # Hồi 105 -> 120 (không vượt max_hp=120), tiêu 1 bình, sau đó Bot đánh 10 sát thương -> 110
+    # Hồi từ 105 lên 120 HP, sau đó nhận đòn đánh thường 15 sát thương.
     assert result["player"]["potions"] == 0
-    assert result["player"]["hp"] == 110
+    assert result["player"]["hp"] == 120 - 15
     assert result["status"] == "ongoing"
     assert len(result["logs"]) == 2
     assert "hồi phục 15 HP" in result["logs"][0]
@@ -238,14 +238,14 @@ def test_defend_action_clears_is_defending_after_bot_turn(battle, force_bot_atta
     result = process_player_action(battle["battle_id"], "defend")
 
     assert result["player"]["mp"] == 30
-    assert result["player"]["hp"] == 120 - 5
+    assert result["player"]["hp"] == 120 - 7
     assert result["player"]["is_defending"] is False
     assert "phòng thủ" in result["logs"][0]
     phases = ActionResponse(**result).hud_phases
     assert phases["player"].player.mp == 30
     assert phases["player"].player.hp == 120
     assert any(effect.id == "defend" for effect in phases["player"].player.status_effects)
-    assert phases["bot"].player.hp == 115
+    assert phases["bot"].player.hp == 120 - 7
     assert all(effect.id != "defend" for effect in phases["bot"].player.status_effects)
 
 
@@ -258,7 +258,7 @@ def test_handle_defend_recovers_mana_and_halves_counterattack_damage(
     logs = handle_defend(player, battle["bot"])
 
     assert player["mp"] == 30
-    assert player["hp"] == 120 - 5
+    assert player["hp"] == 120 - 7
     assert battle["bot"]["hp"] == 120
     assert len(logs) == 2
 
