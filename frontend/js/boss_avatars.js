@@ -1,7 +1,8 @@
 // SB-70 [FE-1][FE-2]: Tạo hình SVG toàn thân (190x180, quay mặt sang trái) cho đủ 7 Boss Đại Tội
 
+// ViewBox offsets align the feet with the player after the 1.06 arena scale.
 export const DEFAULT_ENEMY_AVATAR_SVG = `
-<svg width="190" height="180" viewBox="0 0 190 180" xmlns="http://www.w3.org/2000/svg" aria-label="Quái mặc định">
+<svg width="190" height="180" viewBox="0 1.36 190 180" xmlns="http://www.w3.org/2000/svg" aria-label="Quái mặc định">
     <defs>
         <linearGradient id="defaultDemonArmor" x1="0%" y1="0%" x2="0%" y2="100%">
             <stop offset="0%" stop-color="#2c041c" />
@@ -40,7 +41,7 @@ export const DEFAULT_ENEMY_AVATAR_SVG = `
 
 // 1. Kiêu Ngạo (Pride - Valkov, #F59E0B): Vương miện vàng 3 đỉnh, áo choàng đế vương, đại kiếm hoàng kim
 const PRIDE_AVATAR_SVG = `
-<svg width="190" height="180" viewBox="0 0 190 180" xmlns="http://www.w3.org/2000/svg" aria-label="Valkov - Đại Tội Kiêu Ngạo">
+<svg width="190" height="180" viewBox="0 2.26 190 180" xmlns="http://www.w3.org/2000/svg" aria-label="Valkov - Đại Tội Kiêu Ngạo">
     <defs>
         <radialGradient id="prideAura" cx="55%" cy="46%" r="48%">
             <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.38" />
@@ -107,7 +108,7 @@ const PRIDE_AVATAR_SVG = `
 
 // 2. Phẫn Nộ (Wrath - Malakor, #EF4444): Dáng lao tới hung hãn, sừng quỷ, song đao đỏ rực
 const WRATH_AVATAR_SVG = `
-<svg width="190" height="180" viewBox="0 0 190 180" xmlns="http://www.w3.org/2000/svg" aria-label="Malakor - Đại Tội Phẫn Nộ">
+<svg width="190" height="180" viewBox="0 2.26 190 180" xmlns="http://www.w3.org/2000/svg" aria-label="Malakor - Đại Tội Phẫn Nộ">
     <defs>
         <radialGradient id="wrathAura" cx="50%" cy="50%" r="50%">
             <stop offset="0%" stop-color="#EF4444" stop-opacity="0.42" />
@@ -173,7 +174,7 @@ const WRATH_AVATAR_SVG = `
 
 // 3. Tham Lam (Greed - Avalon, #10B981): Áo choàng lãnh chúa, trượng vàng đồng nạm ngọc lục bảo
 const GREED_AVATAR_SVG = `
-<svg width="190" height="180" viewBox="0 0 190 180" xmlns="http://www.w3.org/2000/svg" aria-label="Avalon - Đại Tội Tham Lam">
+<svg width="190" height="180" viewBox="0 2.16 190 180" xmlns="http://www.w3.org/2000/svg" aria-label="Avalon - Đại Tội Tham Lam">
     <defs>
         <radialGradient id="greedAura" cx="50%" cy="50%" r="48%">
             <stop offset="0%" stop-color="#10B981" stop-opacity="0.36" />
@@ -243,7 +244,7 @@ const GREED_AVATAR_SVG = `
 
 // 4. Đố Kỵ (Envy - Nvidia, #14B8A6): Mắt quỷ xanh lục sắc lẹm trên khuôn mặt & ấn mắt quỷ sau lưng
 const ENVY_AVATAR_SVG = `
-<svg width="190" height="180" viewBox="0 0 190 180" xmlns="http://www.w3.org/2000/svg" aria-label="Nvidia - Đại Tội Đố Kỵ">
+<svg width="190" height="180" viewBox="0 3.16 190 180" xmlns="http://www.w3.org/2000/svg" aria-label="Nvidia - Đại Tội Đố Kỵ">
     <defs>
         <radialGradient id="envyAura" cx="52%" cy="48%" r="48%">
             <stop offset="0%" stop-color="#14B8A6" stop-opacity="0.38" />
@@ -308,7 +309,7 @@ const ENVY_AVATAR_SVG = `
 
 // 5. Ham Ăn (Gluttony - Gorgonath, #F97316 + tím đậm): Hàm quái tím đậm khổng lồ, hào quang & axit cam cháy
 const GLUTTONY_AVATAR_SVG = `
-<svg width="190" height="180" viewBox="0 0 190 180" xmlns="http://www.w3.org/2000/svg" aria-label="Gorgonath - Đại Tội Phàm Ăn">
+<svg width="190" height="180" viewBox="0 3.61 190 180" xmlns="http://www.w3.org/2000/svg" aria-label="Gorgonath - Đại Tội Phàm Ăn">
     <defs>
         <radialGradient id="gluttonyAura" cx="48%" cy="52%" r="50%">
             <stop offset="0%" stop-color="#F97316" stop-opacity="0.38" />
@@ -379,7 +380,7 @@ const GLUTTONY_AVATAR_SVG = `
 
 // 6. Sắc Dục (Lust - Lilithra, #EC4899): Hào quang hồng cánh sen nhiều lớp, cánh mộng mị & dải năng lượng hồng tím
 const LUST_AVATAR_SVG = `
-<svg width="190" height="180" viewBox="0 0 190 180" xmlns="http://www.w3.org/2000/svg" aria-label="Lilithra - Đại Tội Dục Vọng">
+<svg width="190" height="180" viewBox="0 -1.04 190 180" xmlns="http://www.w3.org/2000/svg" aria-label="Lilithra - Đại Tội Dục Vọng">
     <defs>
         <radialGradient id="lustLotusAura" cx="52%" cy="48%" r="52%">
             <stop offset="0%" stop-color="#F472B6" stop-opacity="0.5" />
@@ -443,7 +444,7 @@ const LUST_AVATAR_SVG = `
 
 // 7. Lười Biếng (Sloth - Somnior, #6366F1): Khiên nặng xanh chàm to bản phía trước, áo choàng tím than & trăng khuyết
 const SLOTH_AVATAR_SVG = `
-<svg width="190" height="180" viewBox="0 0 190 180" xmlns="http://www.w3.org/2000/svg" aria-label="Somnior - Đại Tội Lười Biếng">
+<svg width="190" height="180" viewBox="0 2.36 190 180" xmlns="http://www.w3.org/2000/svg" aria-label="Somnior - Đại Tội Lười Biếng">
     <defs>
         <radialGradient id="slothAura" cx="50%" cy="50%" r="50%">
             <stop offset="0%" stop-color="#6366F1" stop-opacity="0.38" />

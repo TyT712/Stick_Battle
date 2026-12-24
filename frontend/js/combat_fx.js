@@ -1,7 +1,6 @@
 const COMBAT_EFFECTS = Object.freeze({
     "attack-lunge-player": 550,
     "attack-lunge-bot": 550,
-    "skill-cast-burst": 550,
     "hit-shake": 480,
     "damage-flash": 720,
     "shield-glow": 1050,
@@ -10,6 +9,7 @@ const COMBAT_EFFECTS = Object.freeze({
 });
 
 const activeEffects = new Map();
+const activeSkillEffects = new Map();
 const activeFloatingText = new WeakMap();
 const motionPreference =
     typeof window !== "undefined" && typeof window.matchMedia === "function"
@@ -81,7 +81,10 @@ function clearAllActiveEffects() {
 
 if (motionPreference) {
     const handleMotionPreferenceChange = (event) => {
-        if (event.matches) clearAllActiveEffects();
+        if (event.matches) {
+            clearAllActiveEffects();
+            for (const remove of activeSkillEffects.values()) remove();
+        }
     };
 
     if (typeof motionPreference.addEventListener === "function") {
@@ -139,6 +142,7 @@ export function clearCombatEffects(element, ...effects) {
     const names = effects.length > 0 ? getEffectNames(effects) : Object.keys(COMBAT_EFFECTS);
     for (const name of names) clearEffect(element, name);
     if (effects.length === 0) {
+        activeSkillEffects.get(element)?.();
         activeFloatingText.get(element)?.forEach((remove) => remove());
     }
 }
@@ -184,4 +188,82 @@ export function showFloatingText(element, text, variant = "damage", options = {}
     const timeout = setTimeout(remove, motionPreference?.matches ? 500 : 1400);
     element.appendChild(label);
     return remove;
+}
+
+const SKILL_CAST_POSES = {
+    warrior: [
+        { translate: "-8px 0", rotate: "-16deg", offset: 0.2 },
+        { translate: "36px 0", rotate: "22deg", offset: 0.46 },
+        { translate: "20px 0", rotate: "-8deg", offset: 0.68 },
+    ],
+    archer: [
+        { translate: "-7px 0", rotate: "-7deg", offset: 0.34 },
+        { translate: "7px 0", rotate: "4deg", offset: 0.48 },
+    ],
+    mage: [
+        { translate: "0 -9px", scale: "1.06", offset: 0.36 },
+        { translate: "7px -3px", scale: "1.02", offset: 0.52 },
+    ],
+    boss: [
+        { scale: "1.12", offset: 0.4 },
+        { translate: "-13px 0", scale: "1.06", offset: 0.57 },
+    ],
+};
+
+export async function playSkillEffect(arena, caster, target, kind, duration) {
+    if (!arena || !caster || !target || !SKILL_CAST_POSES[kind]) return;
+    if (motionPreference?.matches) return;
+    activeSkillEffects.get(arena)?.();
+
+    const from = caster.getBoundingClientRect();
+    const to = target.getBoundingClientRect();
+    const bounds = arena.getBoundingClientRect();
+    const x = from.left + from.width / 2 - bounds.left - arena.clientLeft;
+    const y = from.top + from.height * 0.48 - bounds.top - arena.clientTop;
+    const dx = to.left + to.width / 2 - from.left - from.width / 2;
+    const dy = to.top + to.height * 0.48 - from.top - from.height * 0.48;
+    const pose = SKILL_CAST_POSES[kind];
+
+    const layer = document.createElement("div");
+    layer.className = "skill-fx skill-fx--" + kind;
+    layer.setAttribute("aria-hidden", "true");
+    layer.style.setProperty("--skill-duration", duration + "ms");
+    layer.style.setProperty("--skill-x", x + "px");
+    layer.style.setProperty("--skill-y", y + "px");
+    layer.style.setProperty("--skill-dx", dx + "px");
+    layer.style.setProperty("--skill-dy", dy + "px");
+
+    const [charge, projectile, impact] = ["charge", "projectile", "impact"].map((part) => {
+        const element = document.createElement("span");
+        element.className = "skill-fx__" + part;
+        return element;
+    });
+    layer.append(charge, projectile, impact);
+    arena.append(layer);
+
+    const idle = { translate: "0 0", rotate: "0deg", scale: "1" };
+    const cast = caster.querySelector(":scope > svg")?.animate([idle, ...pose, idle], {
+        duration,
+        easing: "ease-in-out",
+    });
+    const remove = () => {
+        if (activeSkillEffects.get(arena) !== remove) return;
+        activeSkillEffects.delete(arena);
+        cast?.cancel();
+        layer.remove();
+    };
+    activeSkillEffects.set(arena, remove);
+
+    try {
+        await projectile.getAnimations()[0]?.finished;
+    } catch {
+        remove();
+        return;
+    }
+    if (!layer.isConnected) return;
+
+    layer.classList.add("skill-fx--impact");
+    const burst = impact.getAnimations()[0];
+    if (burst) void burst.finished.then(remove, remove);
+    else remove();
 }

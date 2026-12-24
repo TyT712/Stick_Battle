@@ -24,6 +24,7 @@ import {
 import {
     clearCombatEffects,
     playCombatEffect as playCombatVisual,
+    playSkillEffect,
     showFloatingText as renderFloatingText,
 } from "./combat_fx.js";
 import { renderBattleStatusEffects } from "./status_ui.js";
@@ -44,6 +45,7 @@ import {
 
 const DEFAULT_SKILL_MP_COST = 25;
 const ATTACK_ANIMATION_MS = 550;
+const SKILL_ANIMATION_MS = 650;
 const BOT_COUNTER_DELAY_MS = 450;
 const RESULT_POPUP_DELAY_MS = 500;
 const STAT_GAIN_PER_POINT = {
@@ -340,11 +342,49 @@ function resetCombatEffects() {
 
 const PLAYER_TURN_EFFECTS = {
     attack: "attack-lunge-player",
-    skill: "skill-cast-burst",
     defend: "shield-glow",
     heal: "heal-aura",
 };
 const END_TURN_EFFECT_DELAY_MS = 180;
+
+function playPlayerSkill(player) {
+    const type = player?.character_type || selectedCharacterId;
+    const kind = Object.hasOwn(DEFAULT_SKILL_NAMES, type) ? type : "warrior";
+    return playSkillEffect(
+        elements.battleArena, elements.playerAvatarWrap, elements.botAvatarWrap, kind, SKILL_ANIMATION_MS
+    );
+}
+
+function usesBossSkill(bot, logs, events = []) {
+    if (!bot?.is_boss) return false;
+    // Paid skills emit a bot MP event. Wrath can cast for free and logs the burst.
+    const actionPrefix = bot.name + " ";
+    return events.some(({ target, type, amount }) => target === "bot" && type === "mp" && amount < 0)
+        || logs.some((message) => {
+            if (typeof message !== "string") return false;
+            let actionStart = 0;
+            if (!message.startsWith(actionPrefix)) {
+                if (!message.startsWith(bot.name + ":")) return false;
+                const actionIndex = message.indexOf(" " + actionPrefix);
+                if (actionIndex === -1) return false;
+                actionStart = actionIndex + 1;
+            }
+            return /^(?:dùng kỹ năng|đầy Nộ tung kỹ năng|tung kỹ năng|bùng nổ kỹ năng)/iu.test(
+                message.slice(actionStart + actionPrefix.length)
+            );
+        });
+}
+
+async function playBotAttack(bot, logs, events) {
+    if (usesBossSkill(bot, logs, events)) {
+        await playSkillEffect(
+            elements.battleArena, elements.botAvatarWrap, elements.playerAvatarWrap, "boss", SKILL_ANIMATION_MS
+        );
+    } else {
+        playCombatEffect(elements.botAvatarWrap, "attack-lunge-bot");
+        await waitForCombatBeat(ATTACK_ANIMATION_MS);
+    }
+}
 
 function playDamageEffect(target, text, isCrit, offsetY = 0) {
     playCombatEffect(target, "hit-shake", "damage-flash");
@@ -440,12 +480,13 @@ async function playTurnEffects(action, previousState, nextState) {
         renderCombatHud(previousState, hud);
     };
 
-    const playerAttacked = action === "attack" || action === "skill";
-    if (playerAttacked) {
-        playCombatEffect(elements.playerAvatarWrap, PLAYER_TURN_EFFECTS[action]);
+    if (action === "attack") {
+        playCombatEffect(elements.playerAvatarWrap, PLAYER_TURN_EFFECTS.attack);
     }
     for (const event of playerMpEvents) playEvent(event);
-    if (playerAttacked) {
+    if (action === "skill") {
+        await playPlayerSkill(previousState.player);
+    } else if (action === "attack") {
         await waitForCombatBeat(ATTACK_ANIMATION_MS);
     }
     hud.player.potions = playerAtStart.potions;
@@ -462,8 +503,7 @@ async function playTurnEffects(action, previousState, nextState) {
     if (botEvents.length > 0 || phases.bot) {
         await waitForCombatBeat(BOT_COUNTER_DELAY_MS);
         if (botEvents.some(({ target, type }) => target === "player" && type === "damage")) {
-            playCombatEffect(elements.botAvatarWrap, "attack-lunge-bot");
-            await waitForCombatBeat(ATTACK_ANIMATION_MS);
+            await playBotAttack(previousState.bot, nextState.logs ?? [], botEvents);
         }
         renderPhase(botEvents, phases.bot);
     }
@@ -534,7 +574,11 @@ async function playLegacyTurnEffects(action, previousState, nextState, playerAtS
         showFloatingText(elements.botAvatarWrap, `+${botHpGained} HP`, "heal");
     }
 
-    await waitForCombatBeat(ATTACK_ANIMATION_MS);
+    if (action === "skill") {
+        await playPlayerSkill(previousState.player);
+    } else {
+        await waitForCombatBeat(ATTACK_ANIMATION_MS);
+    }
     if (botHpLost > 0) {
         playDamageEffect(elements.botAvatarWrap, `-${botHpLost}`, playerCrit);
     }
@@ -548,8 +592,7 @@ async function playLegacyTurnEffects(action, previousState, nextState, playerAtS
     }
 
     await waitForCombatBeat(BOT_COUNTER_DELAY_MS);
-    playCombatEffect(elements.botAvatarWrap, "attack-lunge-bot");
-    await waitForCombatBeat(ATTACK_ANIMATION_MS);
+    await playBotAttack(previousState.bot, logs);
 
     if (playerHpLost > 0) {
         playDamageEffect(elements.playerAvatarWrap, `-${playerHpLost}`, botCrit);

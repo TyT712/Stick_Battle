@@ -1,6 +1,5 @@
 .stickman-avatar.attack-lunge-player,
-.stickman-avatar.attack-lunge-bot,
-.stickman-avatar.skill-cast-burst {
+.stickman-avatar.attack-lunge-bot {
     position: relative;
     isolation: isolate;
     will-change: transform, filter;
@@ -12,10 +11,6 @@
 
 .stickman-avatar.attack-lunge-bot {
     animation: attack-lunge-bot 550ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
-}
-
-.stickman-avatar.skill-cast-burst {
-    animation: skill-cast-burst 550ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
 }
 
 .stickman-avatar.attack-lunge-player::before,
@@ -73,39 +68,6 @@
 .stickman-avatar.attack-lunge-bot::after {
     color: #ff477e;
     box-shadow: 0 0 16px rgba(255, 71, 126, 0.65), inset 0 0 10px rgba(255, 71, 126, 0.25);
-}
-
-.stickman-avatar.skill-cast-burst::before,
-.stickman-avatar.skill-cast-burst::after {
-    position: absolute;
-    inset: 7%;
-    border-radius: 50%;
-    content: "";
-    opacity: 0;
-    pointer-events: none;
-    z-index: -1;
-    will-change: transform, opacity;
-}
-
-.stickman-avatar.skill-cast-burst::before {
-    inset: 12%;
-    border: 2px solid rgba(0, 242, 254, 0.9);
-    border-left-color: rgba(155, 89, 182, 0.85);
-    border-right-color: transparent;
-    box-shadow: 0 0 18px rgba(0, 242, 254, 0.8), inset 0 0 16px rgba(155, 89, 182, 0.45);
-    animation: skill-energy-ring 550ms cubic-bezier(0.16, 0.8, 0.3, 1) both;
-}
-
-.stickman-avatar.skill-cast-burst::after {
-    background: repeating-conic-gradient(
-        from 7deg,
-        rgba(255, 255, 255, 0.9) 0deg 1.5deg,
-        transparent 1.5deg 30deg
-    );
-    filter: drop-shadow(0 0 12px rgba(0, 242, 254, 0.8));
-    mask: radial-gradient(circle, transparent 0 24%, #000000 34% 64%, transparent 75%);
-    -webkit-mask: radial-gradient(circle, transparent 0 24%, #000000 34% 64%, transparent 75%);
-    animation: skill-energy-rays 550ms ease-out both;
 }
 
 .stickman-avatar.hit-shake,
@@ -401,42 +363,6 @@
     }
 }
 
-@keyframes skill-cast-burst {
-    0%,
-    100% {
-        transform: translate3d(0, 0, 0) scale(1);
-        filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.7)) brightness(1) saturate(1);
-    }
-
-    16% {
-        transform: translate3d(0, 2px, 0) scale(0.94);
-        filter: drop-shadow(0 0 10px rgba(0, 242, 254, 0.45)) brightness(1.08) saturate(1.1);
-    }
-
-    42% {
-        transform: translate3d(0, -4px, 0) scale(1.1);
-        filter:
-            drop-shadow(0 0 24px rgba(0, 242, 254, 0.9))
-            drop-shadow(0 0 38px rgba(155, 89, 182, 0.55))
-            brightness(1.35)
-            saturate(1.3);
-    }
-
-    62% {
-        transform: translate3d(0, -2px, 0) scale(1.045);
-        filter:
-            drop-shadow(0 0 18px rgba(0, 242, 254, 0.7))
-            drop-shadow(0 0 28px rgba(155, 89, 182, 0.4))
-            brightness(1.2)
-            saturate(1.2);
-    }
-
-    82% {
-        transform: translate3d(0, 1px, 0) scale(0.99);
-        filter: drop-shadow(0 0 10px rgba(0, 242, 254, 0.35)) brightness(1.05);
-    }
-}
-
 @keyframes attack-trail-player {
     0%,
     14% {
@@ -529,52 +455,6 @@
     100% {
         opacity: 0;
         transform: translate(-50%, -50%) scale(1.85) rotate(78deg);
-    }
-}
-
-@keyframes skill-energy-ring {
-    0%,
-    100% {
-        opacity: 0;
-        transform: scale(0.42) rotate(-35deg);
-    }
-
-    24% {
-        opacity: 0.9;
-        transform: scale(0.78) rotate(18deg);
-    }
-
-    48% {
-        opacity: 1;
-        transform: scale(1.12) rotate(78deg);
-    }
-
-    76% {
-        opacity: 0.45;
-        transform: scale(1.28) rotate(145deg);
-    }
-}
-
-@keyframes skill-energy-rays {
-    0%,
-    100% {
-        opacity: 0;
-        transform: scale(0.3) rotate(-18deg);
-    }
-
-    30% {
-        opacity: 0.75;
-        transform: scale(0.8) rotate(10deg);
-    }
-
-    46% {
-        opacity: 0.95;
-        transform: scale(1.08) rotate(28deg);
-    }
-
-    72% {
-        opacity: 0.2;
-        transform: scale(1.4) rotate(58deg);
     }
 }
 
@@ -783,7 +663,6 @@
 @media (prefers-reduced-motion: reduce) {
     .stickman-avatar.attack-lunge-player,
     .stickman-avatar.attack-lunge-bot,
-    .stickman-avatar.skill-cast-burst,
     .stickman-avatar.hit-shake,
     .stickman-avatar.hit-shake.damage-flash,
     .stickman-avatar.damage-flash,
@@ -816,5 +695,213 @@
         animation: none;
         opacity: 1;
         will-change: auto;
+    }
+}
+
+/* All three parts share arena coordinates. The impact starts when travel finishes. */
+.skill-fx {
+    --skill-color: #5ff6ff;
+    --skill-light: #ffe38a;
+    --skill-angle: 0deg;
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+}
+
+.skill-fx--archer {
+    --skill-color: #fbbf24;
+    --skill-light: #fff4bd;
+}
+
+.skill-fx--mage {
+    --skill-color: #ff5324;
+    --skill-light: #ffdb83;
+}
+
+.skill-fx--boss {
+    --skill-color: var(--boss-accent, #ef4444);
+    --skill-light: color-mix(in srgb, var(--skill-color) 35%, white);
+    --skill-angle: 180deg;
+}
+
+.skill-fx .skill-fx__charge,
+.skill-fx .skill-fx__projectile,
+.skill-fx .skill-fx__impact {
+    position: absolute;
+    top: var(--skill-y);
+    left: var(--skill-x);
+    translate: -50% -50%;
+    color: var(--skill-color);
+    filter: drop-shadow(0 0 9px currentColor);
+}
+
+.skill-fx__charge {
+    width: 52px;
+    aspect-ratio: 1;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--skill-light), transparent 65%);
+    animation: skill-charge var(--skill-duration) ease-out both;
+}
+
+.skill-fx--archer .skill-fx__charge {
+    width: 34px;
+    border-inline-color: transparent;
+}
+
+.skill-fx--boss .skill-fx__charge {
+    width: 88px;
+    outline: 3px double currentColor;
+    outline-offset: 7px;
+    background: radial-gradient(circle, var(--skill-light), currentColor 25%, transparent 68%);
+}
+
+.skill-fx__projectile {
+    animation: skill-travel var(--skill-duration) linear both;
+}
+
+.skill-fx__projectile::before,
+.skill-fx__projectile::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
+.skill-fx--warrior .skill-fx__projectile {
+    width: 87px;
+    height: 74px;
+}
+
+.skill-fx--warrior .skill-fx__projectile::before,
+.skill-fx--warrior .skill-fx__projectile::after {
+    border-radius: 50%;
+    border: solid transparent;
+    border-width: 3px 9px 6px 0;
+    border-right-color: var(--skill-color);
+    border-bottom-color: var(--skill-light);
+    animation: skill-slash-spin var(--skill-duration) linear both;
+}
+
+.skill-fx--warrior .skill-fx__projectile::after {
+    inset: 16% 5%;
+    animation-direction: reverse;
+}
+
+.skill-fx--archer .skill-fx__projectile {
+    width: 100px;
+    height: 22px;
+}
+
+.skill-fx--archer .skill-fx__projectile::before {
+    background: linear-gradient(90deg, transparent, var(--skill-color) 50%, white);
+    clip-path: polygon(0 43%, 76% 36%, 76% 0, 100% 50%, 76% 100%, 76% 64%, 0 57%);
+}
+
+.skill-fx--mage .skill-fx__projectile {
+    width: 87px;
+    height: 40px;
+}
+
+.skill-fx--mage .skill-fx__projectile::before {
+    background: linear-gradient(90deg, transparent, #ca3100, var(--skill-color), var(--skill-light));
+    clip-path: polygon(0 20%, 54% 30%, 37% 0%, 83% 23%, 100% 50%, 82% 79%, 33% 100%, 53% 70%, 10% 81%);
+}
+
+.skill-fx--mage .skill-fx__projectile::after {
+    inset: 10% 0 10% auto;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle at 68% 45%, white, var(--skill-light) 32%, var(--skill-color) 65%, transparent 74%);
+}
+
+.skill-fx--boss .skill-fx__projectile {
+    width: 118px;
+    height: 90px;
+}
+
+.skill-fx--boss .skill-fx__projectile::before,
+.skill-fx--boss .skill-fx__projectile::after {
+    border: 9px double var(--skill-light);
+    border-left-color: transparent;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at right, var(--skill-color), transparent 62%);
+}
+
+.skill-fx--boss .skill-fx__projectile::after {
+    inset: 14% 23% 14% 0;
+    opacity: 0.65;
+}
+
+.skill-fx .skill-fx__impact {
+    top: calc(var(--skill-y) + var(--skill-dy));
+    left: calc(var(--skill-x) + var(--skill-dx));
+    width: 94px;
+    aspect-ratio: 1;
+    opacity: 0;
+    background: radial-gradient(circle, white, var(--skill-light) 19%, var(--skill-color) 48%, transparent 71%);
+    clip-path: polygon(50% 0, 58% 37%, 93% 12%, 68% 41%, 100% 50%, 69% 60%, 87% 94%, 58% 68%, 49% 100%, 40% 66%, 11% 92%, 29% 58%, 0 50%, 30% 39%, 8% 12%, 40% 31%);
+}
+
+.skill-fx--archer .skill-fx__impact {
+    width: 114px;
+    aspect-ratio: 2;
+}
+
+.skill-fx--mage .skill-fx__impact {
+    width: 114px;
+    border-radius: 50%;
+    clip-path: none;
+    background:
+        radial-gradient(circle at 28% 31%, #fff1aa, var(--skill-color) 14%, transparent 34%),
+        radial-gradient(circle at 68% 64%, white, #ff7b22 17%, transparent 40%),
+        radial-gradient(circle, var(--skill-light), var(--skill-color) 40%, transparent 69%);
+}
+
+.skill-fx--boss .skill-fx__impact {
+    width: 126px;
+    border-radius: 50%;
+    border: 6px double var(--skill-light);
+    clip-path: none;
+    background: radial-gradient(circle, white, var(--skill-color) 34%, transparent 61%);
+}
+
+.skill-fx--impact .skill-fx__impact {
+    animation: skill-impact 240ms ease-out both;
+}
+
+@keyframes skill-charge {
+    0%, 60%, 100% { opacity: 0; scale: 0.4; }
+    34% { opacity: 1; scale: 1; }
+    50% { opacity: 0.5; scale: 1.3; }
+}
+
+@keyframes skill-travel {
+    0%, 38% { opacity: 0; transform: rotate(var(--skill-angle)) scale(0.5); }
+    46% { opacity: 1; }
+    100% {
+        opacity: 1;
+        transform: translate(var(--skill-dx), var(--skill-dy)) rotate(var(--skill-angle)) scale(1);
+    }
+}
+
+.skill-fx--impact .skill-fx__projectile {
+    visibility: hidden;
+}
+
+@keyframes skill-slash-spin {
+    from { rotate: -100deg; }
+    to { rotate: 450deg; }
+}
+
+@keyframes skill-impact {
+    0% { opacity: 1; scale: 0.55; }
+    36% { opacity: 0.95; scale: 1; }
+    100% { opacity: 0; scale: 1.45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .skill-fx {
+        display: none;
     }
 }
