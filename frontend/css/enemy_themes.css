@@ -118,22 +118,6 @@
     transition: border-color 0.28s ease, box-shadow 0.28s ease, background 0.28s ease;
 }
 
-.bot-box.has-enemy-theme,
-.bot-box[data-enemy-variant] {
-    position: relative;
-    padding: 12px 14px 10px;
-    border-radius: 16px;
-    border: 1.5px solid var(--enemy-theme-border);
-    background:
-        radial-gradient(circle at 50% 72%, var(--enemy-theme-soft) 0%, transparent 66%),
-        linear-gradient(180deg, rgba(10, 12, 28, 0.46) 0%, rgba(10, 12, 28, 0.24) 100%);
-    box-shadow:
-        inset 0 0 22px var(--enemy-theme-soft),
-        0 0 22px -6px var(--enemy-theme-glow),
-        0 10px 22px rgba(0, 0, 0, 0.35);
-    transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
-}
-
 .bot-box.has-enemy-theme .fighter-name,
 .bot-box[data-enemy-variant] .fighter-name {
     color: var(--enemy-theme-text);
@@ -268,7 +252,9 @@
 
 .bot-box .enemy-passive-desc {
     width: 100%;
-    margin-top: 4px;
+    margin-top: 2px;
+    padding: 2px 6px;
+    font-size: 0.69rem;
     justify-content: center;
     text-align: center;
 }
@@ -277,11 +263,6 @@
  * 6. Responsive & giảm chuyển động theo cấu hình hệ thống
  * -------------------------------------------------------------------------- */
 @media (max-width: 900px) {
-
-    .bot-box.has-enemy-theme,
-    .bot-box[data-enemy-variant] {
-        padding: 10px 10px 8px;
-    }
 
     .enemy-hud .enemy-passive-desc {
         max-width: 220px;
@@ -292,8 +273,6 @@
 
     .battle-arena.has-enemy-theme,
     .battle-arena[data-enemy-variant],
-    .bot-box.has-enemy-theme,
-    .bot-box[data-enemy-variant],
     .monster-avatar.has-enemy-theme,
     .monster-avatar[data-enemy-variant],
     .enemy-hud.has-enemy-theme,

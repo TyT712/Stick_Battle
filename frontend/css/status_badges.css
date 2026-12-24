@@ -89,8 +89,20 @@
     border-color: #a5b4fc;
 }
 
-@media (max-width: 720px) {
-    .status-badges {
-        justify-content: center;
-    }
+#battle-arena .status-badges {
+    display: flex;
+    min-height: 26px;
+    flex-wrap: nowrap;
+    justify-content: safe center;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 2px 0 4px;
+}
+
+#battle-arena .status-badges[hidden] {
+    visibility: hidden;
+}
+
+#battle-arena .status-badge {
+    flex: none;
 }
