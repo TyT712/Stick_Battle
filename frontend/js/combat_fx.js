@@ -211,6 +211,7 @@ const SKILL_CAST_POSES = {
 };
 
 export async function playSkillEffect(arena, caster, target, kind, duration) {
+    if (!arena || !caster || !target || !SKILL_CAST_POSES[kind]) return;
     if (motionPreference?.matches) return;
     activeSkillEffects.get(arena)?.();
 

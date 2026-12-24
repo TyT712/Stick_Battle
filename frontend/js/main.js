@@ -348,7 +348,7 @@ const PLAYER_TURN_EFFECTS = {
 const END_TURN_EFFECT_DELAY_MS = 180;
 
 function playPlayerSkill(player) {
-    const type = player.character_type || selectedCharacterId;
+    const type = player?.character_type || selectedCharacterId;
     const kind = Object.hasOwn(DEFAULT_SKILL_NAMES, type) ? type : "warrior";
     return playSkillEffect(
         elements.battleArena, elements.playerAvatarWrap, elements.botAvatarWrap, kind, SKILL_ANIMATION_MS
@@ -358,11 +358,21 @@ function playPlayerSkill(player) {
 function usesBossSkill(bot, logs, events = []) {
     if (!bot?.is_boss) return false;
     // Paid skills emit a bot MP event. Wrath can cast for free and logs the burst.
+    const actionPrefix = bot.name + " ";
     return events.some(({ target, type, amount }) => target === "bot" && type === "mp" && amount < 0)
-        || logs.some((message) => typeof message === "string" && message.startsWith(bot.name + " ")
-            && /^(?:dùng kỹ năng|đầy Nộ tung kỹ năng|tung kỹ năng|bùng nổ kỹ năng)/iu.test(
-                message.slice(bot.name.length + 1)
-            ));
+        || logs.some((message) => {
+            if (typeof message !== "string") return false;
+            let actionStart = 0;
+            if (!message.startsWith(actionPrefix)) {
+                if (!message.startsWith(bot.name + ":")) return false;
+                const actionIndex = message.indexOf(" " + actionPrefix);
+                if (actionIndex === -1) return false;
+                actionStart = actionIndex + 1;
+            }
+            return /^(?:dùng kỹ năng|đầy Nộ tung kỹ năng|tung kỹ năng|bùng nổ kỹ năng)/iu.test(
+                message.slice(actionStart + actionPrefix.length)
+            );
+        });
 }
 
 async function playBotAttack(bot, logs, events) {
