@@ -449,6 +449,11 @@
     color: #cbd5e1;
 }
 
+.stickman-avatar.is-boss-avatar > svg {
+    transform: scale(1.06);
+    transform-origin: bottom center;
+}
+
 #battle-arena.is-boss-arena {
     background:
         radial-gradient(circle at 20% 75%, rgba(0, 210, 255, 0.28), transparent 48%),

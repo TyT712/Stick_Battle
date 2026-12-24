@@ -400,9 +400,9 @@ def test_shadow_assassin_crit_passive_threshold_15_percent():
 @pytest.mark.parametrize(
     ("action_rolls", "expected_action", "expected_base_damage"),
     [
-        # atk=25, def_=5 -> attack base=20; roll1=0.9 (không skill), roll2=0.0 (không defend), roll3=0.05 (crit!)
-        ((0.9, 0.0, 0.05), "attack", 20),
-        # skill: int(25*1.8)=45, def_=5 -> base=40; roll1=0.1 (skill), roll2=0.05 (crit!)
+        # Đánh thường gây round(25 * 40 / 45) = 22 sát thương trước chí mạng.
+        ((0.9, 0.0, 0.05), "attack", 22),
+        # Kỹ năng gây round(45 * 40 / 45) = 40 sát thương trước chí mạng.
         ((0.1, 0.05), "skill", 40),
     ],
 )
@@ -441,13 +441,13 @@ def test_flame_imp_burn_passive_inflicts_1_turn_burn_ticks_and_clears_on_upgrade
         "flame_imp", hp=200, max_hp=200, atk=15, def_=3, mp=0, potions=0
     )
 
-    # Lượt 1: Quỷ Lửa Nhỏ đánh thường (15 - 8 = 7 dmg) -> gắn thiêu đốt 8 HP trong 1 lượt
+    # Lượt 1: Quỷ Lửa Nhỏ đánh thường gây round(15 * 40 / 48) = 12 sát thương và gắn thiêu đốt.
     rolls_turn_1 = iter((0.0,))  # mp=0 bỏ qua roll skill; roll defend=0.0 < 0.85 -> attack
     monkeypatch.setattr(battle_engine.random, "random", lambda: next(rolls_turn_1))
 
     turn_1 = process_player_action(battle_id, "attack")
     ActionResponse(**turn_1)
-    assert turn_1["player"]["hp"] == 120 - 7
+    assert turn_1["player"]["hp"] == 120 - 12
     assert turn_1["player"]["burn_damage"] == 8
     assert turn_1["player"]["burn_turns"] == 1
     assert any("thiêu đốt nhẹ 8 sát thương trong 1 lượt" in log for log in turn_1["logs"])
@@ -457,7 +457,7 @@ def test_flame_imp_burn_passive_inflicts_1_turn_burn_ticks_and_clears_on_upgrade
     monkeypatch.setattr(battle_engine.random, "random", lambda: next(rolls_turn_2))
 
     turn_2 = process_player_action(battle_id, "attack")
-    assert turn_2["player"]["hp"] == 120 - 7 - 8
+    assert turn_2["player"]["hp"] == 120 - 12 - 8
     assert turn_2["player"]["burn_turns"] == 0
     assert turn_2["player"]["burn_damage"] == 0
     assert any("bị thiêu đốt, mất 8 HP" in log for log in turn_2["logs"])

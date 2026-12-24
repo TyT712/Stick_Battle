@@ -44,14 +44,18 @@ CHARACTERS_FILE = Path(__file__).resolve().parent.parent / "data" / "characters.
 
 HP_PER_POTENTIAL_POINT = 15
 ATK_PER_POTENTIAL_POINT = 3
-DEF_PER_POTENTIAL_POINT = 2
+DEF_PER_POTENTIAL_POINT = 3
 MP_PER_POTENTIAL_POINT = 10
+DEFENSE_DAMAGE_SCALING_K = 40
 DEFAULT_PLAYER_POTIONS = 1
 PLAYER_MIN_HEAL_AMOUNT = 30
 PLAYER_HEAL_PERCENT = 0.35
 NORMAL_BOT_HEAL_PERCENT = 0.30
 BOSS_HEAL_PERCENT = 0.15
 PLAYER_DEFEND_MP_RECOVERY = 20
+PLAYER_ATTACK_MP_RECOVERY = 5
+# Sau màn thường hồi thêm 50% Max MP (giữ MP còn dư); sau màn Boss hồi đầy 100% Max MP
+NORMAL_STAGE_MP_RECOVERY_PERCENT = 0.50
 PLAYER_SKILL_DAMAGE_MULTIPLIER = 1.8
 SKILL_LEVEL_BONUS_PER_LEVEL = 0.25
 WARRIOR_SKILL_BASE_MULTIPLIER = 1.80
@@ -607,8 +611,10 @@ def start_new_battle(
 
 
 def calculate_damage(attacker_atk: int, defender_def_: int) -> int:
-    """Tính sát thương cơ bản: max(1, atk - def) kèm biến thiên ngẫu nhiên ±10%."""
-    base_damage = max(1, attacker_atk - defender_def_)
+    """Giảm sát thương theo tỷ lệ DEF, kèm biến thiên ngẫu nhiên ±10%."""
+    atk = max(1, int(attacker_atk))
+    def_ = max(0, int(defender_def_))
+    base_damage = atk * DEFENSE_DAMAGE_SCALING_K / (DEFENSE_DAMAGE_SCALING_K + def_)
     multiplier = random.uniform(0.9, 1.1)
     return max(1, round(base_damage * multiplier))
 
@@ -1018,6 +1024,22 @@ def _handle_attack_action(battle_state: dict) -> dict:
             "is_crit": False,
         })
 
+    # Đánh thường hồi nhẹ MP (không vượt max_mp) để có đường tích MP ngoài phòng thủ
+    current_mp = player.get("mp", 0)
+    max_mp = player.get("max_mp", 50)
+    mp_recovered = min(PLAYER_ATTACK_MP_RECOVERY, max(0, max_mp - current_mp))
+    player["mp"] = current_mp + mp_recovered
+    mp_message = ""
+    if mp_recovered > 0:
+        events.append({
+            "phase": "player",
+            "target": "player",
+            "type": "mp",
+            "amount": mp_recovered,
+            "is_crit": False,
+        })
+        mp_message = f" Hồi {mp_recovered} MP."
+
     new_log = {
         "turn": battle_state.get("turn", 1),
         "actor": "player",
@@ -1025,7 +1047,7 @@ def _handle_attack_action(battle_state: dict) -> dict:
         "message": (
             f'{player["name"]} đánh thường, gây {damage} sát thương.'
             f"{slow_message}{defend_message}{crit_message}"
-            f"{lifesteal_message}{recoil_message}"
+            f"{lifesteal_message}{recoil_message}{mp_message}"
         ),
         "effects": effects,
     }
@@ -1646,7 +1668,7 @@ def _upgrade_battle_and_advance_unlocked(
     upgrade_skill: bool = False,
     selected_relic_id: Optional[str] = None,
 ) -> dict:
-    """Validate điểm thưởng, cộng chỉ số/skill_level, hồi đầy HP/MP và sinh Quái cho màn n + 1."""
+    """Validate điểm thưởng, cộng chỉ số/skill_level, hồi đầy HP, hồi MP phân tầng và sinh Quái cho màn n + 1."""
     battle = BATTLE_SESSIONS.get(battle_id)
     if battle is None:
         raise BattleError("Không tìm thấy trận đấu.", 404)
@@ -1711,11 +1733,20 @@ def _upgrade_battle_and_advance_unlocked(
     else:
         player.setdefault("skill_level", 1)
 
-    # Hồi đầy HP/MP, làm mới bình máu và xóa debuff Boss/Quái khi bước sang màn mới
+    # Hồi đầy HP, hồi MP phân tầng, làm mới bình máu và xóa debuff Boss/Quái khi bước sang màn mới
     from services.boss_sins import clear_player_boss_debuffs
 
     player["hp"] = player["max_hp"]
-    player["mp"] = player["max_mp"]
+    mp_before_recovery = player.get("mp", 0)
+    is_boss_stage = bool(reward.get("is_boss"))
+    if is_boss_stage:
+        # Sau màn Boss: hồi đầy 100% Max MP (tính trên Max MP mới nếu vừa cộng điểm MP)
+        player["mp"] = player["max_mp"]
+    else:
+        # Sau màn thường: giữ MP còn dư + hồi thêm 50% Max MP (Max MP mới), chặn trần max_mp
+        mp_bonus = round(player["max_mp"] * NORMAL_STAGE_MP_RECOVERY_PERCENT)
+        player["mp"] = min(player["max_mp"], mp_before_recovery + mp_bonus)
+    mp_recovered = player["mp"] - mp_before_recovery
     player["potions"] = DEFAULT_PLAYER_POTIONS + get_extra_potions(player)
     clear_player_boss_debuffs(player)
     clear_player_normal_enemy_debuffs(player)
@@ -1766,6 +1797,13 @@ def _upgrade_battle_and_advance_unlocked(
         relic_name = relic["name"] if relic else selected_relic_id
         relic_note = f': {relic["description"]}' if relic else "."
         logs.append(f'{player["name"]} đã nhận Cổ vật {relic_name}{relic_note}')
+    if is_boss_stage:
+        logs.append(f'{player["name"]} hồi đầy HP/MP.')
+    else:
+        logs.append(
+            f'{player["name"]} hồi đầy HP và hồi '
+            f"{round(NORMAL_STAGE_MP_RECOVERY_PERCENT * 100)}% MP (+{mp_recovered} MP)."
+        )
     logs.append(f'Bước sang Màn {next_stage}! Đối thủ mới: {next_enemy["name"]}.')
 
     return build_battle_response(battle, logs=logs)

@@ -6,6 +6,8 @@ from models.battle_models import StartBattleRequest, UpgradeResponse
 from routers.battle import router as battle_router
 from services.battle_engine import (
     BATTLE_SESSIONS,
+    DEF_PER_POTENTIAL_POINT,
+    NORMAL_STAGE_MP_RECOVERY_PERCENT,
     start_new_battle,
 )
 from services.normal_enemies import apply_normal_enemy_multipliers, load_normal_enemies
@@ -34,6 +36,10 @@ def _create_won_battle(stage: int = 1, player_hp: int = 60, player_mp: int = 10,
     return battle
 
 
+def test_defense_gain_per_potential_point_is_three():
+    assert DEF_PER_POTENTIAL_POINT == 3
+
+
 def test_upgrade_normal_stage_applies_stats_restores_hp_mp_and_spawns_next_stage():
     # Màn 1, HP 60/120 (<= 70%) => có 3 Điểm Tiềm Năng, 0 Điểm Kỹ Năng
     battle = _create_won_battle(stage=1, player_hp=60, player_mp=10, potions=0)
@@ -59,15 +65,16 @@ def test_upgrade_normal_stage_applies_stats_restores_hp_mp_and_spawns_next_stage
     assert data["status"] == "ongoing"
     assert data["turn"] == "player"
 
-    # Kiểm tra cộng chỉ số (+15 HP, +3 ATK, +2 DEF) và hồi đầy HP/MP + bình máu
+    # Kiểm tra cộng chỉ số (+15 HP, +3 ATK, +3 DEF), hồi đầy HP, hồi 50% Max MP (giữ MP dư) + bình máu
     player = data["player"]
     assert player["max_hp"] == 120 + 15
     assert player["hp"] == 120 + 15
     assert player["atk"] == 18 + 3
-    assert player["def_"] == 8 + 2
+    assert player["def_"] == 8 + 3
     assert player["max_mp"] == 50
-    assert player["mp"] == 50
+    assert player["mp"] == 10 + round(50 * NORMAL_STAGE_MP_RECOVERY_PERCENT) == 35  # 10 dư + 25
     assert player["potions"] == 1
+    assert "hồi đầy HP và hồi 50% MP (+25 MP)." in " ".join(data["logs"])
     assert player["skill_level"] == 1
 
     # Kiểm tra Quái Màn 2 khớp hệ số quái thường trên nền stage_generator.generate_enemy(2)
@@ -109,9 +116,59 @@ def test_upgrade_normal_stage_with_high_hp_bonus_allows_4_points():
     player = response.json()["player"]
     assert player["max_hp"] == 135
     assert player["atk"] == 21
-    assert player["def_"] == 10
+    assert player["def_"] == 11
     assert player["max_mp"] == 60
-    assert player["mp"] == 60
+    # Hồi 50% tính trên Max MP mới (60): 20 dư + round(60 * 0.50) = 50
+    assert player["mp"] == 20 + round(60 * NORMAL_STAGE_MP_RECOVERY_PERCENT) == 50
+
+
+def _upgrade_player(battle: dict, **points) -> dict:
+    payload = {"battle_id": battle["battle_id"], "upgrade_skill": False, **points}
+    response = client.post("/api/battle/upgrade", json=payload)
+    assert response.status_code == 200
+    return response.json()
+
+
+def test_upgrade_normal_stage_keeps_leftover_mp_and_adds_50_percent_of_max_mp():
+    battle = _create_won_battle(stage=1, player_hp=60, player_mp=7)
+
+    data = _upgrade_player(battle, hp_points=3)
+
+    # Max MP = 50: round(50 * 0.50) = 25 => 7 + 25, không hồi đầy
+    assert data["player"]["max_mp"] == 50
+    assert data["player"]["mp"] == 32
+    assert data["player"]["hp"] == data["player"]["max_hp"]
+
+
+def test_upgrade_normal_stage_mp_recovery_never_exceeds_max_mp():
+    battle = _create_won_battle(stage=1, player_hp=60, player_mp=45)
+
+    data = _upgrade_player(battle, hp_points=3)
+
+    assert data["player"]["mp"] == data["player"]["max_mp"] == 50
+    # Chỉ hồi phần còn thiếu (5 MP), log ghi đúng lượng MP thực nhận
+    assert "(+5 MP)" in " ".join(data["logs"])
+
+
+def test_upgrade_normal_stage_with_empty_mp_recovers_exactly_50_percent():
+    battle = _create_won_battle(stage=1, player_hp=60, player_mp=0)
+
+    data = _upgrade_player(battle, hp_points=3)
+
+    assert data["player"]["mp"] == round(50 * 0.50) == 25
+
+
+def test_upgrade_boss_stage_fully_restores_mp_and_hp():
+    battle = _create_won_battle(stage=3, player_hp=10, player_mp=0)
+
+    # HP 10/120 (<= 70%) => Boss chỉ có 5 Điểm Tiềm Năng
+    data = _upgrade_player(battle, hp_points=2, atk_points=1, def_points=1, mp_points=1)
+
+    assert data["player"]["max_mp"] == 60
+    assert data["player"]["mp"] == 60  # hồi đầy 100% Max MP mới
+    assert data["player"]["hp"] == data["player"]["max_hp"]
+    assert "hồi đầy HP/MP." in " ".join(data["logs"])
+    assert "50% MP" not in " ".join(data["logs"])
 
 
 def test_upgrade_boss_stage_allows_skill_level_up_and_5_plus_1_points():
@@ -135,7 +192,7 @@ def test_upgrade_boss_stage_allows_skill_level_up_and_5_plus_1_points():
     assert data["stage"] == 4
     assert data["player"]["max_hp"] == 120 + 30
     assert data["player"]["atk"] == 18 + 6
-    assert data["player"]["def_"] == 8 + 2
+    assert data["player"]["def_"] == 8 + 3
     assert data["player"]["max_mp"] == 50 + 10
     assert data["player"]["skill_level"] == 2
 

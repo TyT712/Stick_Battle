@@ -77,6 +77,7 @@ function buildDefaultEnemyAvatarSvg(idPrefix = "") {
 
     return createEnemySvg({
         variant: "default",
+        viewBox: "0 2.25 190 180",
         ariaLabel: "Quái mặc định",
         defs: `
         <linearGradient id="${ids.id("armor")}" x1="0%" y1="0%" x2="0%" y2="100%">
@@ -122,6 +123,7 @@ function buildShadowSlimeSvg(idPrefix = "") {
 
     return createEnemySvg({
         variant: "shadow_slime",
+        viewBox: "0 6.55 190 180",
         ariaLabel: "Slime Bóng Tối",
         defs: `
         <radialGradient id="${ids.id("aura")}" cx="50%" cy="62%" r="46%">
@@ -199,6 +201,7 @@ function buildGoblinRogueSvg(idPrefix = "") {
 
     return createEnemySvg({
         variant: "goblin_rogue",
+        viewBox: "0 1.95 190 180",
         ariaLabel: "Goblin Đạo Tặc",
         defs: `
         <radialGradient id="${ids.id("aura")}" cx="48%" cy="54%" r="48%">
@@ -274,6 +277,7 @@ function buildSkeletonSwordsmanSvg(idPrefix = "") {
 
     return createEnemySvg({
         variant: "skeleton_swordsman",
+        viewBox: "0 1.85 190 180",
         ariaLabel: "Bộ Xương Kiếm Sĩ",
         defs: `
         <radialGradient id="${ids.id("aura")}" cx="50%" cy="50%" r="48%">
@@ -350,6 +354,7 @@ function buildIronKnightSvg(idPrefix = "") {
 
     return createEnemySvg({
         variant: "iron_knight",
+        viewBox: "0 2.35 190 180",
         ariaLabel: "Kỵ Sĩ Giáp Sắt",
         defs: `
         <radialGradient id="${ids.id("aura")}" cx="50%" cy="52%" r="48%">
@@ -429,6 +434,7 @@ function buildAncientGolemSvg(idPrefix = "") {
 
     return createEnemySvg({
         variant: "ancient_golem",
+        viewBox: "0 0.75 190 180",
         ariaLabel: "Golem Đá Cổ",
         defs: `
         <radialGradient id="${ids.id("aura")}" cx="50%" cy="54%" r="50%">
@@ -513,6 +519,7 @@ function buildFeralWerewolfSvg(idPrefix = "") {
 
     return createEnemySvg({
         variant: "feral_werewolf",
+        viewBox: "0 2.15 190 180",
         ariaLabel: "Ma Sói Hoang",
         defs: `
         <radialGradient id="${ids.id("aura")}" cx="48%" cy="54%" r="48%">
@@ -589,6 +596,7 @@ function buildDarkMageSvg(idPrefix = "") {
 
     return createEnemySvg({
         variant: "dark_mage",
+        viewBox: "0 2.35 190 180",
         ariaLabel: "Pháp Sư Hắc Ám",
         defs: `
         <radialGradient id="${ids.id("aura")}" cx="48%" cy="50%" r="50%">
@@ -665,6 +673,7 @@ function buildVampireBatSvg(idPrefix = "") {
 
     return createEnemySvg({
         variant: "vampire_bat",
+        viewBox: "0 2.75 190 180",
         ariaLabel: "Dơi Hút Máu",
         defs: `
         <radialGradient id="${ids.id("aura")}" cx="50%" cy="48%" r="48%">
@@ -741,6 +750,7 @@ function buildShadowAssassinSvg(idPrefix = "") {
 
     return createEnemySvg({
         variant: "shadow_assassin",
+        viewBox: "0 1.95 190 180",
         ariaLabel: "Sát Thủ Bóng Đêm",
         defs: `
         <radialGradient id="${ids.id("aura")}" cx="48%" cy="52%" r="48%">
@@ -816,6 +826,7 @@ function buildFlameImpSvg(idPrefix = "") {
 
     return createEnemySvg({
         variant: "flame_imp",
+        viewBox: "0 -4.05 190 180",
         ariaLabel: "Quỷ Lửa Nhỏ",
         defs: `
         <radialGradient id="${ids.id("aura")}" cx="48%" cy="54%" r="50%">

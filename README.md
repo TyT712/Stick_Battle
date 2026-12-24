@@ -21,7 +21,7 @@
 - Người chơi chọn 1 trong 3 lớp chiến binh Stickman và 1 trong 3 chế độ độ khó để leo tháp vô tận qua từng màn chơi (Quái thường có nội tại riêng xen kẽ với **7 Boss Thất Đại Tội**).
 - Trò chơi diễn ra **theo lượt (Turn-Based)**:
   1. **Lượt người chơi:** Chọn 1 trong 4 hành động:
-     - **Đánh thường (`attack`):** Gây sát thương cơ bản, hồi nhẹ Mana (`+10 MP`).
+     - **Đánh thường (`attack`):** Gây sát thương cơ bản và hồi nhẹ Mana `+5 MP` (không vượt `Max MP`; nút hiển thị `⚔️ Đánh thường (+5 MP)`).
      - **Kỹ năng (`skill`):** Tiêu tốn Mana (`MP`) để tung chiêu đặc trưng theo lớp nhân vật & cấp độ kỹ năng `Lv.L`.
      - **Phòng thủ (`defend`):** Giảm `50%` sát thương nhận vào ở lượt kế tiếp (tối thiểu vẫn nhận `1` sát thương nếu đòn gốc `> 0`) và hồi thêm `+20 MP`.
      - **Hồi máu (`heal`):** Tiêu hao 1 bình máu để hồi `max(30, round(35% Max HP))` HP (không vượt quá `Max HP`, tự khóa nút khi HP đã đầy hoặc hết bình).
@@ -60,8 +60,13 @@ Mỗi nhân vật khởi đầu với **Skill Lv.1** và nâng cấp liên tục
   7. **Màn 21 — Somnior (Lười Biếng / `sloth`):** *Áp Lực Trì Trệ* xóa buff phòng thủ xuyên giáp và làm suy yếu đòn đánh + vô hiệu hóa chí mạng trong 2 lượt.
 
 ### 2.4. Nâng cấp & 8 Cổ vật Boss (`relics.json`, `relic_engine.py`)
-Sau mỗi màn thắng, nhân vật được hồi đầy HP/MP, làm mới bình máu và mở **Popup Nâng Cấp**:
-- **Điểm Tiềm Năng:** `+3` (màn thường), `+5` (màn Boss), `+1` thưởng giữ `> 70% HP`, và `+1` thưởng Ác Mộng (Boss). Quy đổi: `+15 Max HP` | `+3 ATK` | `+2 DEF` | `+10 Max MP`.
+Sau mỗi màn thắng, nhân vật được hồi đầy HP, làm mới bình máu, hồi Mana theo từng tầng và mở **Popup Nâng Cấp**:
+- **Hồi Mana sau khi vượt màn (tính trên `Max MP` mới, sau khi cộng điểm nâng cấp):**
+  - **Màn thường:** giữ lại MP còn dư và hồi thêm `50% Max MP` (`round(Max MP × 0.50)`), không vượt quá `Max MP`.
+  - **Màn Boss:** hồi đầy `100% Max MP`.
+  - Vì vậy nên tiết kiệm MP ở màn thường để dành cho Boss, hoặc dùng *Đánh thường* (`+5 MP`) và *Phòng thủ* (`+20 MP`) để tích Mana.
+- **Điểm Tiềm Năng:** `+3` (màn thường), `+5` (màn Boss), `+1` thưởng giữ `> 70% HP`, và `+1` thưởng Ác Mộng (Boss). Quy đổi: `+15 Max HP` | `+3 ATK` | `+3 DEF` | `+10 Max MP`.
+- **Sát thương cơ bản** được tính theo `atk * (1 - def / (40 + def))`, sau đó biến thiên ngẫu nhiên ±10%, làm tròn và giữ mức tối thiểu 1.
 - **Điểm Kỹ Năng:** `+1` sau mỗi Boss (`Lv.L → Lv.L+1`).
 - **8 Cổ vật Boss** (chọn 1 trong 3 sau khi hạ Boss, mang theo xuyên suốt lượt chơi):
   - *Nhẫn Hút Máu* (`epic`): Hồi `10%` sát thương gây ra thành HP.

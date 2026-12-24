@@ -778,7 +778,7 @@ body {
     display: flex;
     flex-direction: row;
     justify-content: space-between;
-    align-items: center;
+    align-items: stretch;
     position: relative;
     overflow: hidden;
     background:
@@ -919,6 +919,7 @@ body {
 }
 
 .vs-badge {
+    align-self: center;
     font-size: 2.5rem;
     font-weight: 900;
     font-style: italic;
@@ -933,11 +934,11 @@ body {
 .stickman-avatar {
     /* BUG-H4: cố định làm mốc cho .floating-text (position: absolute), tránh số nhảy ra giữa sân khi class FX kết thúc */
     position: relative;
-    margin-top: 4px;
+    margin-top: auto;
     max-width: 100%;
     display: flex;
     justify-content: center;
-    align-items: center;
+    align-items: flex-end;
     filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.7));
 }
 
@@ -946,16 +947,11 @@ body {
     width: auto;
     max-width: 100%;
     display: block;
+    overflow: visible;
 }
 
 .stickman-avatar.is-boss-avatar {
     filter: drop-shadow(0 0 20px rgba(255, 0, 68, 0.85));
-}
-
-/* BUG-M12: phóng to Boss ở SVG con, vì hit-shake / attack-lunge animate transform của wrapper
- * và sẽ ghi đè scale nếu đặt trực tiếp trên .stickman-avatar. */
-.stickman-avatar.is-boss-avatar > svg {
-    transform: scale(1.06);
 }
 
 /* NHẬT KÝ TRẬN ĐẤU (BATTLE LOG) */
@@ -1671,6 +1667,16 @@ dialog::backdrop {
 
     .stickman-avatar svg {
         height: clamp(88px, 16vh, 120px);
+    }
+}
+
+@media (min-width: 721px) and (max-height: 760px) {
+    .stickman-avatar svg {
+        height: clamp(105px, 18vh, 140px);
+    }
+
+    .battle-log-list {
+        height: clamp(62px, 9vh, 76px);
     }
 }
 

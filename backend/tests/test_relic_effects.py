@@ -293,9 +293,9 @@ def test_armor_breaking_sword_also_applies_to_skills(monkeypatch):
     battle_engine.handle_skill_action(with_sword)
     battle_engine.handle_skill_action(without_sword)
 
-    # 36 - 8 = 28 sát thương khi có kiếm, 36 - 10 = 26 khi không có
-    assert with_sword["bot"]["hp"] == 72
-    assert without_sword["bot"]["hp"] == 74
+    # DEF hiệu dụng là 8 khi có kiếm và 10 khi không có kiếm.
+    assert with_sword["bot"]["hp"] == 100 - 30
+    assert without_sword["bot"]["hp"] == 100 - 29
 
 
 def test_armor_breaking_sword_changes_nothing_when_enemy_has_no_defense(monkeypatch):
@@ -428,7 +428,8 @@ def test_regeneration_never_goes_above_the_maximum(monkeypatch):
     _bot_defends(monkeypatch)
     battle = _battle_with(
         ["mp_pendant", "recovering_heart"],
-        {"hp": 98, "max_hp": 100, "mp": 48, "max_mp": 50, "atk": 1},
+        # Đánh thường +5 MP (43 -> 48), rồi Mặt Dây +5 bị chặn ở trần: chỉ nhận 2 MP
+        {"hp": 98, "max_hp": 100, "mp": 43, "max_mp": 50, "atk": 1},
         _plain_bot(1000),
     )
 
@@ -451,7 +452,8 @@ def test_regeneration_can_run_together_with_both_relics(monkeypatch):
     result = process_player_action(battle["battle_id"], "attack")
 
     assert result["player"]["hp"] == 55
-    assert result["player"]["mp"] == 15
+    # 10 + 5 (đánh thường) + 5 (Mặt Dây Hồi MP)
+    assert result["player"]["mp"] == 20
 
 
 def test_no_regeneration_for_a_player_who_was_defeated(monkeypatch):

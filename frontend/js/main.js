@@ -24,6 +24,7 @@ import {
 import {
     clearCombatEffects,
     playCombatEffect as playCombatVisual,
+    playSkillEffect,
     showFloatingText as renderFloatingText,
 } from "./combat_fx.js";
 import { renderBattleStatusEffects } from "./status_ui.js";
@@ -44,12 +45,13 @@ import {
 
 const DEFAULT_SKILL_MP_COST = 25;
 const ATTACK_ANIMATION_MS = 550;
+const SKILL_ANIMATION_MS = 650;
 const BOT_COUNTER_DELAY_MS = 450;
 const RESULT_POPUP_DELAY_MS = 500;
 const STAT_GAIN_PER_POINT = {
     hp: 15,
     atk: 3,
-    def: 2,
+    def: 3,
     mp: 10,
 };
 
@@ -96,6 +98,7 @@ const elements = {
     selectScreen: document.getElementById("character-select-screen"),
     battleScreen: document.getElementById("battle-screen"),
     playerNameInput: document.getElementById("player-name-input"),
+    playerNameError: document.getElementById("player-name-error"),
     btnStartGame: document.getElementById("btn-start-game"),
     startGameStatus: document.getElementById("start-game-status"),
     btnExitBattle: document.getElementById("btn-exit-battle"),
@@ -340,11 +343,49 @@ function resetCombatEffects() {
 
 const PLAYER_TURN_EFFECTS = {
     attack: "attack-lunge-player",
-    skill: "skill-cast-burst",
     defend: "shield-glow",
     heal: "heal-aura",
 };
 const END_TURN_EFFECT_DELAY_MS = 180;
+
+function playPlayerSkill(player) {
+    const type = player?.character_type || selectedCharacterId;
+    const kind = Object.hasOwn(DEFAULT_SKILL_NAMES, type) ? type : "warrior";
+    return playSkillEffect(
+        elements.battleArena, elements.playerAvatarWrap, elements.botAvatarWrap, kind, SKILL_ANIMATION_MS
+    );
+}
+
+function usesBossSkill(bot, logs, events = []) {
+    if (!bot?.is_boss) return false;
+    // Paid skills emit a bot MP event. Wrath can cast for free and logs the burst.
+    const actionPrefix = bot.name + " ";
+    return events.some(({ target, type, amount }) => target === "bot" && type === "mp" && amount < 0)
+        || logs.some((message) => {
+            if (typeof message !== "string") return false;
+            let actionStart = 0;
+            if (!message.startsWith(actionPrefix)) {
+                if (!message.startsWith(bot.name + ":")) return false;
+                const actionIndex = message.indexOf(" " + actionPrefix);
+                if (actionIndex === -1) return false;
+                actionStart = actionIndex + 1;
+            }
+            return /^(?:dùng kỹ năng|đầy Nộ tung kỹ năng|tung kỹ năng|bùng nổ kỹ năng)/iu.test(
+                message.slice(actionStart + actionPrefix.length)
+            );
+        });
+}
+
+async function playBotAttack(bot, logs, events) {
+    if (usesBossSkill(bot, logs, events)) {
+        await playSkillEffect(
+            elements.battleArena, elements.botAvatarWrap, elements.playerAvatarWrap, "boss", SKILL_ANIMATION_MS
+        );
+    } else {
+        playCombatEffect(elements.botAvatarWrap, "attack-lunge-bot");
+        await waitForCombatBeat(ATTACK_ANIMATION_MS);
+    }
+}
 
 function playDamageEffect(target, text, isCrit, offsetY = 0) {
     playCombatEffect(target, "hit-shake", "damage-flash");
@@ -440,12 +481,13 @@ async function playTurnEffects(action, previousState, nextState) {
         renderCombatHud(previousState, hud);
     };
 
-    const playerAttacked = action === "attack" || action === "skill";
-    if (playerAttacked) {
-        playCombatEffect(elements.playerAvatarWrap, PLAYER_TURN_EFFECTS[action]);
+    if (action === "attack") {
+        playCombatEffect(elements.playerAvatarWrap, PLAYER_TURN_EFFECTS.attack);
     }
     for (const event of playerMpEvents) playEvent(event);
-    if (playerAttacked) {
+    if (action === "skill") {
+        await playPlayerSkill(previousState.player);
+    } else if (action === "attack") {
         await waitForCombatBeat(ATTACK_ANIMATION_MS);
     }
     hud.player.potions = playerAtStart.potions;
@@ -462,8 +504,7 @@ async function playTurnEffects(action, previousState, nextState) {
     if (botEvents.length > 0 || phases.bot) {
         await waitForCombatBeat(BOT_COUNTER_DELAY_MS);
         if (botEvents.some(({ target, type }) => target === "player" && type === "damage")) {
-            playCombatEffect(elements.botAvatarWrap, "attack-lunge-bot");
-            await waitForCombatBeat(ATTACK_ANIMATION_MS);
+            await playBotAttack(previousState.bot, nextState.logs ?? [], botEvents);
         }
         renderPhase(botEvents, phases.bot);
     }
@@ -534,7 +575,11 @@ async function playLegacyTurnEffects(action, previousState, nextState, playerAtS
         showFloatingText(elements.botAvatarWrap, `+${botHpGained} HP`, "heal");
     }
 
-    await waitForCombatBeat(ATTACK_ANIMATION_MS);
+    if (action === "skill") {
+        await playPlayerSkill(previousState.player);
+    } else {
+        await waitForCombatBeat(ATTACK_ANIMATION_MS);
+    }
     if (botHpLost > 0) {
         playDamageEffect(elements.botAvatarWrap, `-${botHpLost}`, playerCrit);
     }
@@ -548,8 +593,7 @@ async function playLegacyTurnEffects(action, previousState, nextState, playerAtS
     }
 
     await waitForCombatBeat(BOT_COUNTER_DELAY_MS);
-    playCombatEffect(elements.botAvatarWrap, "attack-lunge-bot");
-    await waitForCombatBeat(ATTACK_ANIMATION_MS);
+    await playBotAttack(previousState.bot, logs);
 
     if (playerHpLost > 0) {
         playDamageEffect(elements.playerAvatarWrap, `-${playerHpLost}`, botCrit);
@@ -1254,6 +1298,51 @@ function setBattleStartError(banner, message = "") {
     banner.querySelector(".battle-start-error-message").textContent = message;
 }
 
+const PLAYER_NAME_STORAGE_KEY = "stick_battle_player_name";
+const PLAYER_NAME_MAX_LENGTH = 20;
+const DEFAULT_PLAYER_NAME = "Stickman";
+const PLAYER_NAME_REQUIRED_MESSAGE = "Vui lòng nhập tên người chơi trước khi vào trận.";
+
+// Lưu tên để lần mở trang sau tự điền lại. Bọc try/catch vì trình duyệt có thể chặn localStorage (Private Mode).
+function savePlayerName(name) {
+    try {
+        globalThis.localStorage.setItem(PLAYER_NAME_STORAGE_KEY, name);
+    } catch {
+        // Không ghi được thì lần sau người chơi nhập lại tên.
+    }
+}
+
+// Điền sẵn tên đã lưu vào ô tên (bỏ qua nếu trống hoặc là tên mặc định cũ "Stickman").
+function restoreSavedPlayerName() {
+    const input = elements.playerNameInput;
+    if (!input || input.value.trim()) return;
+    try {
+        const saved = globalThis.localStorage.getItem(PLAYER_NAME_STORAGE_KEY)?.trim() ?? "";
+        if (saved && saved !== DEFAULT_PLAYER_NAME) {
+            input.value = saved.slice(0, PLAYER_NAME_MAX_LENGTH);
+        }
+    } catch {
+        // Không đọc được thì để trống ô tên.
+    }
+}
+
+// Thiếu tên: hiện lỗi inline rồi đưa con trỏ về ô tên.
+// Màn chọn tướng dùng banner ngay dưới ô tên; popup Chơi lại dùng banner riêng của nó.
+function showPlayerNameRequiredError(errorBanner) {
+    const banner =
+        errorBanner === startGameControls.errorBanner
+            ? elements.playerNameError ?? errorBanner
+            : errorBanner;
+    setBattleStartError(banner, PLAYER_NAME_REQUIRED_MESSAGE);
+    elements.playerNameInput?.setAttribute("aria-invalid", "true");
+    elements.playerNameInput?.focus();
+}
+
+function clearPlayerNameError() {
+    elements.playerNameInput?.removeAttribute("aria-invalid");
+    setBattleStartError(elements.playerNameError);
+}
+
 function resetBattleStartControls() {
     for (const { button, status, errorBanner } of [startGameControls, replayControls]) {
         if (button) button.disabled = false;
@@ -1265,9 +1354,16 @@ function resetBattleStartControls() {
 async function initBattle({ button, status, errorBanner }) {
     if (pendingBattleStart || isRequestPending || isLeaderboardSubmitting) return;
 
+    const name = (elements.playerNameInput?.value ?? "").trim().slice(0, PLAYER_NAME_MAX_LENGTH);
+    if (!name) {
+        showPlayerNameRequiredError(errorBanner);
+        return;
+    }
+    clearPlayerNameError();
+    savePlayerName(name);
+
     const controller = new AbortController();
     pendingBattleStart = controller;
-    const name = elements.playerNameInput?.value.trim() || "Stickman";
     const charType = selectedCharacterId || "warrior";
     if (button) button.disabled = true;
     if (status) status.textContent = "Đang tạo trận mới...";
@@ -1522,6 +1618,7 @@ function bindCharacterSelectEvents() {
         event.preventDefault();
         initBattle(startGameControls);
     });
+    elements.playerNameInput?.addEventListener("input", clearPlayerNameError);
 }
 
 // Đặt cụm điều khiển âm thanh vào thanh đỉnh của màn đang hiển thị
@@ -1641,6 +1738,7 @@ async function loadCharactersOnInit() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+    restoreSavedPlayerName();
     bindCharacterSelectEvents();
     bindBattleEvents();
     bindLeaderboardModalEvents();
