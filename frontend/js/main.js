@@ -98,6 +98,7 @@ const elements = {
     selectScreen: document.getElementById("character-select-screen"),
     battleScreen: document.getElementById("battle-screen"),
     playerNameInput: document.getElementById("player-name-input"),
+    playerNameError: document.getElementById("player-name-error"),
     btnStartGame: document.getElementById("btn-start-game"),
     startGameStatus: document.getElementById("start-game-status"),
     btnExitBattle: document.getElementById("btn-exit-battle"),
@@ -1297,6 +1298,51 @@ function setBattleStartError(banner, message = "") {
     banner.querySelector(".battle-start-error-message").textContent = message;
 }
 
+const PLAYER_NAME_STORAGE_KEY = "stick_battle_player_name";
+const PLAYER_NAME_MAX_LENGTH = 20;
+const DEFAULT_PLAYER_NAME = "Stickman";
+const PLAYER_NAME_REQUIRED_MESSAGE = "Vui lòng nhập tên người chơi trước khi vào trận.";
+
+// Lưu tên để lần mở trang sau tự điền lại. Bọc try/catch vì trình duyệt có thể chặn localStorage (Private Mode).
+function savePlayerName(name) {
+    try {
+        globalThis.localStorage.setItem(PLAYER_NAME_STORAGE_KEY, name);
+    } catch {
+        // Không ghi được thì lần sau người chơi nhập lại tên.
+    }
+}
+
+// Điền sẵn tên đã lưu vào ô tên (bỏ qua nếu trống hoặc là tên mặc định cũ "Stickman").
+function restoreSavedPlayerName() {
+    const input = elements.playerNameInput;
+    if (!input || input.value.trim()) return;
+    try {
+        const saved = globalThis.localStorage.getItem(PLAYER_NAME_STORAGE_KEY)?.trim() ?? "";
+        if (saved && saved !== DEFAULT_PLAYER_NAME) {
+            input.value = saved.slice(0, PLAYER_NAME_MAX_LENGTH);
+        }
+    } catch {
+        // Không đọc được thì để trống ô tên.
+    }
+}
+
+// Thiếu tên: hiện lỗi inline rồi đưa con trỏ về ô tên.
+// Màn chọn tướng dùng banner ngay dưới ô tên; popup Chơi lại dùng banner riêng của nó.
+function showPlayerNameRequiredError(errorBanner) {
+    const banner =
+        errorBanner === startGameControls.errorBanner
+            ? elements.playerNameError ?? errorBanner
+            : errorBanner;
+    setBattleStartError(banner, PLAYER_NAME_REQUIRED_MESSAGE);
+    elements.playerNameInput?.setAttribute("aria-invalid", "true");
+    elements.playerNameInput?.focus();
+}
+
+function clearPlayerNameError() {
+    elements.playerNameInput?.removeAttribute("aria-invalid");
+    setBattleStartError(elements.playerNameError);
+}
+
 function resetBattleStartControls() {
     for (const { button, status, errorBanner } of [startGameControls, replayControls]) {
         if (button) button.disabled = false;
@@ -1308,9 +1354,16 @@ function resetBattleStartControls() {
 async function initBattle({ button, status, errorBanner }) {
     if (pendingBattleStart || isRequestPending || isLeaderboardSubmitting) return;
 
+    const name = (elements.playerNameInput?.value ?? "").trim().slice(0, PLAYER_NAME_MAX_LENGTH);
+    if (!name) {
+        showPlayerNameRequiredError(errorBanner);
+        return;
+    }
+    clearPlayerNameError();
+    savePlayerName(name);
+
     const controller = new AbortController();
     pendingBattleStart = controller;
-    const name = elements.playerNameInput?.value.trim() || "Stickman";
     const charType = selectedCharacterId || "warrior";
     if (button) button.disabled = true;
     if (status) status.textContent = "Đang tạo trận mới...";
@@ -1565,6 +1618,7 @@ function bindCharacterSelectEvents() {
         event.preventDefault();
         initBattle(startGameControls);
     });
+    elements.playerNameInput?.addEventListener("input", clearPlayerNameError);
 }
 
 // Đặt cụm điều khiển âm thanh vào thanh đỉnh của màn đang hiển thị
@@ -1684,6 +1738,7 @@ async function loadCharactersOnInit() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+    restoreSavedPlayerName();
     bindCharacterSelectEvents();
     bindBattleEvents();
     bindLeaderboardModalEvents();
