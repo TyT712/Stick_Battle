@@ -1300,6 +1300,10 @@ dialog::backdrop {
     text-align: center;
 }
 
+.leaderboard-save-status.is-loading {
+    color: #aeb8e8;
+}
+
 .leaderboard-save-status.is-success {
     color: #70e6a1;
 }
