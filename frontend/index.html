@@ -507,19 +507,30 @@
     <dialog id="upgrade-dialog" class="upgrade-dialog" aria-labelledby="upgrade-title">
         <div class="upgrade-dialog-scroll">
         <h1 id="upgrade-title" class="upgrade-title" tabindex="-1" autofocus>🎉 VƯỢT MÀN <span id="upgrade-cleared-stage">1</span>!</h1>
-        <p id="upgrade-reward-summary" class="upgrade-reward-summary"></p>
-        <p id="upgrade-nightmare-bonus" class="upgrade-nightmare-bonus hidden"></p>
+        <div id="upgrade-reward-chips" class="upgrade-reward-chips"></div>
 
         <div class="upgrade-points-bar">
-            <div class="points-pill">
-                <span>Điểm Tiềm Năng còn lại:</span>
-                <strong id="upgrade-points-remaining">3</strong>
-            </div>
-            <div class="points-pill skill-pill">
-                <span>Điểm Kỹ Năng:</span>
-                <strong id="upgrade-skill-points-remaining">0</strong>
-            </div>
+            <span>Điểm Tiềm Năng còn lại:</span>
+            <strong id="upgrade-points-remaining">3</strong>
         </div>
+
+        <section id="relic-choice-section" class="relic-choice-section" aria-labelledby="relic-choice-title" hidden>
+            <div class="relic-choice-heading">
+                <h2 id="relic-choice-title">CHỌN 1 CỔ VẬT</h2>
+                <p>Chọn một Cổ vật để mang theo xuyên suốt lượt chơi</p>
+            </div>
+            <div id="relic-choice-list" class="relic-choice-list" role="radiogroup" aria-label="Ba Cổ vật Boss để chọn">
+                <article class="relic-card" data-relic-slot="1" role="radio" aria-checked="false" tabindex="0">
+                    <span class="relic-card-placeholder">Cổ vật 1</span>
+                </article>
+                <article class="relic-card" data-relic-slot="2" role="radio" aria-checked="false" tabindex="0">
+                    <span class="relic-card-placeholder">Cổ vật 2</span>
+                </article>
+                <article class="relic-card" data-relic-slot="3" role="radio" aria-checked="false" tabindex="0">
+                    <span class="relic-card-placeholder">Cổ vật 3</span>
+                </article>
+            </div>
+        </section>
 
         <div class="upgrade-stat-list">
             <div class="upgrade-stat-row">
@@ -571,38 +582,10 @@
             </div>
         </div>
 
-        <section id="relic-choice-section" class="relic-choice-section" aria-labelledby="relic-choice-title" hidden>
-            <div class="relic-choice-heading">
-                <h2 id="relic-choice-title">CHỌN 1 CỔ VẬT</h2>
-                <p>Chọn một Cổ vật để mang theo xuyên suốt lượt chơi</p>
-            </div>
-            <div id="relic-choice-list" class="relic-choice-list" role="radiogroup" aria-label="Ba Cổ vật Boss để chọn">
-                <article class="relic-card" data-relic-slot="1" role="radio" aria-checked="false" tabindex="0">
-                    <span class="relic-card-placeholder">Cổ vật 1</span>
-                </article>
-                <article class="relic-card" data-relic-slot="2" role="radio" aria-checked="false" tabindex="0">
-                    <span class="relic-card-placeholder">Cổ vật 2</span>
-                </article>
-                <article class="relic-card" data-relic-slot="3" role="radio" aria-checked="false" tabindex="0">
-                    <span class="relic-card-placeholder">Cổ vật 3</span>
-                </article>
-            </div>
-        </section>
-
-        <div class="upgrade-skill-box">
-            <button type="button" id="btn-upgrade-skill" class="btn btn-upgrade-skill" disabled>
-                ⚡ Nâng cấp Skill (<span id="upgrade-skill-level-preview">Lv.1 → Lv.2</span>)
-            </button>
-            <p id="upgrade-skill-hint" class="upgrade-skill-hint">Chỉ mở khóa khi đánh bại Boss (Màn 3, 6, 9...).</p>
-        </div>
-
-        
         </div>
         <footer class="upgrade-dialog-actions">
-            <p id="upgrade-confirm-hint" class="upgrade-confirm-hint hidden" role="status"></p>
             <p id="upgrade-error" class="upgrade-error hidden" role="alert"></p>
-            <button type="button" id="btn-confirm-upgrade" class="btn btn-confirm-upgrade"
-                aria-describedby="upgrade-confirm-hint">
+            <button type="button" id="btn-confirm-upgrade" class="btn btn-confirm-upgrade">
                 ✨ Xác nhận &amp; Sang Màn tiếp theo
             </button>
             <button type="button" id="btn-exit-upgrade" class="btn btn-upgrade-exit">
@@ -638,12 +621,10 @@
             </div>
         </div>
         <form id="leaderboard-save-form" class="leaderboard-save-form" novalidate>
-            <label for="leaderboard-player-name">Tên người chơi</label>
-            <input type="text" id="leaderboard-player-name" name="player_name" maxlength="20" autocomplete="name"
-                placeholder="Nhập tên của bạn" required>
+            <input type="hidden" id="leaderboard-player-name" name="player_name">
             <p id="leaderboard-save-status" class="leaderboard-save-status" aria-live="polite"></p>
-            <button type="submit" id="btn-save-record" class="btn btn-save-record">
-                Lưu Kỷ Lục
+            <button type="submit" id="btn-save-record" class="btn btn-save-record hidden">
+                Thử lưu lại
             </button>
         </form>
         <button type="button" id="btn-open-leaderboard-result" class="btn btn-open-leaderboard">

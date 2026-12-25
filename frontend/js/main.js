@@ -143,10 +143,8 @@ const elements = {
     upgradeDialog: document.getElementById("upgrade-dialog"),
     upgradeDialogScroll: document.querySelector("#upgrade-dialog .upgrade-dialog-scroll"),
     upgradeClearedStage: document.getElementById("upgrade-cleared-stage"),
-    upgradeRewardSummary: document.getElementById("upgrade-reward-summary"),
-    upgradeNightmareBonus: document.getElementById("upgrade-nightmare-bonus"),
+    upgradeRewardChips: document.getElementById("upgrade-reward-chips"),
     upgradePointsRemaining: document.getElementById("upgrade-points-remaining"),
-    upgradeSkillPointsRemaining: document.getElementById("upgrade-skill-points-remaining"),
     upgradeHpPreview: document.getElementById("upgrade-hp-preview"),
     upgradeAtkPreview: document.getElementById("upgrade-atk-preview"),
     upgradeDefPreview: document.getElementById("upgrade-def-preview"),
@@ -163,10 +161,6 @@ const elements = {
     upgradeDefPlus: document.getElementById("upgrade-def-plus"),
     upgradeMpMinus: document.getElementById("upgrade-mp-minus"),
     upgradeMpPlus: document.getElementById("upgrade-mp-plus"),
-    btnUpgradeSkill: document.getElementById("btn-upgrade-skill"),
-    upgradeSkillLevelPreview: document.getElementById("upgrade-skill-level-preview"),
-    upgradeSkillHint: document.getElementById("upgrade-skill-hint"),
-    upgradeConfirmHint: document.getElementById("upgrade-confirm-hint"),
     upgradeError: document.getElementById("upgrade-error"),
     btnConfirmUpgrade: document.getElementById("btn-confirm-upgrade"),
     btnExitUpgrade: document.getElementById("btn-exit-upgrade"),
@@ -181,6 +175,7 @@ const elements = {
     leaderboardPlayerName: document.getElementById("leaderboard-player-name"),
     leaderboardSaveStatus: document.getElementById("leaderboard-save-status"),
     btnSaveRecord: document.getElementById("btn-save-record"),
+    btnOpenLeaderboardResult: document.getElementById("btn-open-leaderboard-result"),
     btnReplay: document.getElementById("btn-replay"),
     replayStatus: document.getElementById("replay-status"),
     btnBackSelect: document.getElementById("btn-back-select"),
@@ -789,17 +784,47 @@ function getSpentPotentialPoints() {
     return upgradeState.hp + upgradeState.atk + upgradeState.def + upgradeState.mp;
 }
 
-function getUpgradeConfirmationHint(reward, remainingPotential) {
-    const hints = [];
-    if (Array.isArray(reward.relic_choices) && reward.relic_choices.length > 0 && !getSelectedRelicId()) {
-        hints.push("Hãy chọn 1 Cổ vật trước khi tiếp tục");
+function getUpgradeConfirmationBlocker(reward, remainingPotential) {
+    const needsRelic = Array.isArray(reward.relic_choices) &&
+        reward.relic_choices.length > 0 && !getSelectedRelicId();
+    if (needsRelic && remainingPotential > 0) {
+        return `Chọn 1 Cổ vật & cộng hết ${remainingPotential} điểm`;
     }
+    if (needsRelic) return "Chọn 1 Cổ vật để tiếp tục";
     if (remainingPotential > 0) {
-        hints.push(`Còn ${remainingPotential} Điểm Tiềm Năng chưa phân bổ. Hãy cộng hết điểm trước khi xác nhận.`);
-    } else if (reward.skill_points > 0 && !upgradeState.upgradeSkill) {
-        hints.push("Hãy nâng cấp Kỹ năng trước khi xác nhận.");
+        return `Còn ${remainingPotential} điểm chưa cộng`;
     }
-    return hints.join("\n");
+    return "";
+}
+
+function renderUpgradeRewardChips(reward, currentSkillLevel) {
+    const container = elements.upgradeRewardChips;
+    if (!container) return;
+
+    const chips = [];
+    const addChip = (label, variant) => {
+        const chip = document.createElement("span");
+        chip.className = "upgrade-reward-chip";
+        if (variant) chip.classList.add(variant);
+        chip.textContent = label;
+        chips.push(chip);
+    };
+
+    const stageLabel = reward.is_boss ? "Hạ Boss" : "Màn thường";
+    addChip(`${stageLabel} +${reward.base_potential_points}`);
+    if (reward.has_high_hp_bonus) {
+        addChip(`>70% HP +${reward.hp_bonus_potential_points}`);
+    }
+    if (reward.is_boss) {
+        const nightmareBonus = reward.difficulty_bonus_potential_points ?? 0;
+        if (nightmareBonus > 0) {
+            addChip(`Ác Mộng +${nightmareBonus}`, "upgrade-reward-chip-nightmare");
+        }
+        if (upgradeState.upgradeSkill) {
+            addChip(`⚡ Skill Lv.${currentSkillLevel} → Lv.${currentSkillLevel + 1}`, "upgrade-reward-chip-skill");
+        }
+    }
+    container.replaceChildren(...chips);
 }
 
 function formatStatPreview(baseValue, points, gainPerPoint) {
@@ -815,38 +840,9 @@ function renderUpgradeDialog() {
 
     const spent = getSpentPotentialPoints();
     const remainingPotential = Math.max(0, reward.potential_points - spent);
-    const hasSkillPoint = reward.skill_points >= 1;
-    const remainingSkill = hasSkillPoint ? (upgradeState.upgradeSkill ? 0 : 1) : 0;
-    const currentSkillLevel = player.skill_level ?? 1;
-
-    if (elements.upgradeClearedStage) {
-        elements.upgradeClearedStage.textContent = String(reward.stage);
-    }
-
-    if (elements.upgradeRewardSummary) {
-        const parts = [
-            reward.is_boss
-                ? `Hạ gục BOSS (+${reward.base_potential_points} Tiềm Năng, +${reward.skill_points} Kỹ Năng)`
-                : `Vượt màn thường (+${reward.base_potential_points} Tiềm Năng)`,
-        ];
-        if (reward.has_high_hp_bonus) {
-            parts.push(`Thưởng còn >70% HP (+${reward.hp_bonus_potential_points} Tiềm Năng)`);
-        }
-        elements.upgradeRewardSummary.textContent = parts.join(" · ");
-    }
-    if (elements.upgradeNightmareBonus) {
-        const nightmareBonus = reward.difficulty_bonus_potential_points ??
-            (reward.is_boss && currentBattleState?.difficulty === "nightmare" ? 1 : 0);
-        elements.upgradeNightmareBonus.textContent =
-            nightmareBonus > 0 ? `+${nightmareBonus} thưởng Ác Mộng (Điểm Tiềm Năng)` : "";
-        elements.upgradeNightmareBonus.classList.toggle("hidden", !(nightmareBonus > 0));
-    }
 
     if (elements.upgradePointsRemaining) {
         elements.upgradePointsRemaining.textContent = String(remainingPotential);
-    }
-    if (elements.upgradeSkillPointsRemaining) {
-        elements.upgradeSkillPointsRemaining.textContent = String(remainingSkill);
     }
 
     // Hiển thị số điểm đã phân bổ & chỉ số dự kiến
@@ -897,35 +893,12 @@ function renderUpgradeDialog() {
     if (elements.upgradeDefPlus) elements.upgradeDefPlus.disabled = noMorePoints;
     if (elements.upgradeMpPlus) elements.upgradeMpPlus.disabled = noMorePoints;
 
-    // Nút Nâng cấp Skill (chỉ bật khi có Điểm Kỹ Năng từ Boss)
-    if (elements.upgradeSkillLevelPreview) {
-        elements.upgradeSkillLevelPreview.textContent = `Lv.${currentSkillLevel} → Lv.${currentSkillLevel + 1}`;
-    }
-    if (elements.btnUpgradeSkill) {
-        elements.btnUpgradeSkill.disabled = lockAll || !hasSkillPoint;
-        elements.btnUpgradeSkill.classList.toggle("is-selected", upgradeState.upgradeSkill);
-        elements.btnUpgradeSkill.setAttribute("aria-pressed", String(upgradeState.upgradeSkill));
-    }
-    if (elements.upgradeSkillHint) {
-        if (!hasSkillPoint) {
-            elements.upgradeSkillHint.textContent =
-                "Chỉ mở khóa khi đánh bại Boss (Màn 3, 6, 9...).";
-        } else if (upgradeState.upgradeSkill) {
-            elements.upgradeSkillHint.textContent =
-                `Đã chọn nâng cấp Kỹ năng lên Lv.${currentSkillLevel + 1}! (Bấm lại để bỏ chọn)`;
-        } else {
-            elements.upgradeSkillHint.textContent =
-                "Bạn có 1 Điểm Kỹ Năng từ Boss — bấm nút trên để nâng cấp Skill!";
-        }
-    }
-
-    const confirmationHint = getUpgradeConfirmationHint(reward, remainingPotential);
     if (elements.btnConfirmUpgrade) {
-        elements.btnConfirmUpgrade.disabled = lockAll || Boolean(confirmationHint);
-    }
-    if (elements.upgradeConfirmHint) {
-        elements.upgradeConfirmHint.textContent = confirmationHint;
-        elements.upgradeConfirmHint.classList.toggle("hidden", !confirmationHint);
+        const blocker = getUpgradeConfirmationBlocker(reward, remainingPotential);
+        elements.btnConfirmUpgrade.disabled = lockAll || Boolean(blocker);
+        elements.btnConfirmUpgrade.textContent = lockAll
+            ? "Đang nâng cấp..."
+            : blocker || "✨ Xác nhận & Sang Màn tiếp theo";
     }
 }
 
@@ -951,8 +924,13 @@ function openUpgradeDialog(state) {
         atk: 0,
         def: 0,
         mp: 0,
-        upgradeSkill: false,
+        upgradeSkill: (reward.skill_points ?? 0) >= 1,
     };
+
+    if (elements.upgradeClearedStage) {
+        elements.upgradeClearedStage.textContent = String(reward.stage);
+    }
+    renderUpgradeRewardChips(reward, state?.player?.skill_level ?? 1);
 
     if (elements.upgradeError) {
         elements.upgradeError.textContent = "";
@@ -987,7 +965,7 @@ async function handleConfirmUpgrade() {
 
     const remainingPotential =
         upgradeState.reward.potential_points - getSpentPotentialPoints();
-    if (getUpgradeConfirmationHint(upgradeState.reward, remainingPotential)) {
+    if (getUpgradeConfirmationBlocker(upgradeState.reward, remainingPotential)) {
         renderUpgradeDialog();
         return;
     }
@@ -1131,6 +1109,10 @@ function showResultPopup(status, state = currentBattleState) {
         elements.resultDialog.showModal();
         // Hiện popup kết quả: phát tiếng thắng hoặc thua (SB-67 [FE-5])
         playSound(isWin ? "win" : "lose");
+        // Thua (bot_win) = kết thúc lượt chơi: tự lưu kết quả lên bảng xếp hạng
+        if (status === "bot_win") {
+            saveLeaderboardEntry();
+        }
     }
 }
 
@@ -1141,6 +1123,10 @@ function setLeaderboardNavigationDisabled(disabled) {
     }
     if (elements.btnBackSelect) {
         elements.btnBackSelect.disabled = disabled;
+    }
+    // Khóa nút xem Top 10 khi đang lưu để không đọc bảng cũ thiếu lượt vừa chơi
+    if (elements.btnOpenLeaderboardResult) {
+        elements.btnOpenLeaderboardResult.disabled = disabled;
     }
     const retryReplayButton = elements.replayError?.querySelector("[data-retry-start]");
     if (retryReplayButton) {
@@ -1159,25 +1145,36 @@ function resetLeaderboardSaveForm(playerName = "") {
     }
     if (elements.btnSaveRecord) {
         elements.btnSaveRecord.disabled = false;
-        elements.btnSaveRecord.textContent = "Lưu Kỷ Lục";
+        elements.btnSaveRecord.textContent = "Thử lưu lại";
+        elements.btnSaveRecord.classList.add("hidden");
     }
     if (elements.leaderboardSaveStatus) {
         elements.leaderboardSaveStatus.textContent = "";
-        elements.leaderboardSaveStatus.classList.remove("is-success");
+        elements.leaderboardSaveStatus.classList.remove("is-success", "is-loading");
     }
 }
 
-async function handleSaveLeaderboard(event) {
+function handleSaveLeaderboard(event) {
     event.preventDefault();
+    return saveLeaderboardEntry();
+}
+
+// Tự động lưu kỷ lục khi Game Over; nút "Thử lại" chỉ hiện khi lưu thất bại.
+async function saveLeaderboardEntry() {
     if (isLeaderboardSubmitting || hasSavedLeaderboardEntry || pendingBattleStart) return;
 
-    const playerName = elements.leaderboardPlayerName?.value.trim() || "";
+    const playerName = (
+        elements.leaderboardPlayerName?.value ||
+        currentBattleState?.player?.name ||
+        elements.playerNameInput?.value ||
+        ""
+    ).trim().slice(0, PLAYER_NAME_MAX_LENGTH);
     if (!playerName) {
         if (elements.leaderboardSaveStatus) {
-            elements.leaderboardSaveStatus.textContent = "Vui lòng nhập tên người chơi.";
-            elements.leaderboardSaveStatus.classList.remove("is-success");
+            elements.leaderboardSaveStatus.textContent =
+                "Không tìm thấy tên người chơi để lưu kỷ lục.";
+            elements.leaderboardSaveStatus.classList.remove("is-success", "is-loading");
         }
-        elements.leaderboardPlayerName?.focus();
         return;
     }
 
@@ -1185,7 +1182,7 @@ async function handleSaveLeaderboard(event) {
         if (elements.leaderboardSaveStatus) {
             elements.leaderboardSaveStatus.textContent =
                 "Không tìm thấy dữ liệu lượt chơi để lưu.";
-            elements.leaderboardSaveStatus.classList.remove("is-success");
+            elements.leaderboardSaveStatus.classList.remove("is-success", "is-loading");
         }
         return;
     }
@@ -1195,14 +1192,15 @@ async function handleSaveLeaderboard(event) {
     setLeaderboardNavigationDisabled(true);
     if (elements.btnSaveRecord) {
         elements.btnSaveRecord.disabled = true;
-        elements.btnSaveRecord.textContent = "Đang lưu...";
+        elements.btnSaveRecord.classList.add("hidden");
     }
     if (elements.leaderboardPlayerName) {
         elements.leaderboardPlayerName.disabled = true;
     }
     if (elements.leaderboardSaveStatus) {
-        elements.leaderboardSaveStatus.textContent = "";
+        elements.leaderboardSaveStatus.textContent = "Đang tự động lưu kết quả...";
         elements.leaderboardSaveStatus.classList.remove("is-success");
+        elements.leaderboardSaveStatus.classList.add("is-loading");
     }
 
     const state = currentBattleState;
@@ -1257,10 +1255,11 @@ async function handleSaveLeaderboard(event) {
                 : "Đã lưu kỷ lục thành công! Chưa có thông tin thứ hạng.";
         if (elements.leaderboardSaveStatus) {
             elements.leaderboardSaveStatus.textContent = successMessage;
+            elements.leaderboardSaveStatus.classList.remove("is-loading");
             elements.leaderboardSaveStatus.classList.add("is-success");
         }
         if (elements.btnSaveRecord) {
-            elements.btnSaveRecord.textContent = "Đã lưu";
+            elements.btnSaveRecord.classList.add("hidden");
         }
     } catch (error) {
         if (runToken !== leaderboardRunToken) return;
@@ -1268,11 +1267,12 @@ async function handleSaveLeaderboard(event) {
         if (elements.leaderboardSaveStatus) {
             elements.leaderboardSaveStatus.textContent =
                 `Không thể lưu kỷ lục: ${getErrorText(error)}`;
-            elements.leaderboardSaveStatus.classList.remove("is-success");
+            elements.leaderboardSaveStatus.classList.remove("is-success", "is-loading");
         }
         if (elements.btnSaveRecord) {
             elements.btnSaveRecord.disabled = false;
-            elements.btnSaveRecord.textContent = "Lưu Kỷ Lục";
+            elements.btnSaveRecord.textContent = "Thử lưu lại";
+            elements.btnSaveRecord.classList.remove("hidden");
         }
         if (elements.leaderboardPlayerName) {
             elements.leaderboardPlayerName.disabled = false;
@@ -1696,14 +1696,6 @@ function bindBattleEvents() {
     elements.upgradeDefPlus?.addEventListener("click", () => adjustUpgradeStat("def", 1));
     elements.upgradeMpMinus?.addEventListener("click", () => adjustUpgradeStat("mp", -1));
     elements.upgradeMpPlus?.addEventListener("click", () => adjustUpgradeStat("mp", 1));
-
-    elements.btnUpgradeSkill?.addEventListener("click", () => {
-        if (isRequestPending || !upgradeState.reward || upgradeState.reward.skill_points < 1) {
-            return;
-        }
-        upgradeState.upgradeSkill = !upgradeState.upgradeSkill;
-        renderUpgradeDialog();
-    });
 
     elements.btnConfirmUpgrade?.addEventListener("click", handleConfirmUpgrade);
     elements.btnExitUpgrade?.addEventListener("click", returnToCharacterSelect);
