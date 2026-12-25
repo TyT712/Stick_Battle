@@ -1357,8 +1357,28 @@ dialog::backdrop {
     gap: 14px;
     overflow-y: auto;
     overscroll-behavior: contain;
-    scrollbar-gutter: stable;
-    padding-right: 4px;
+}
+
+.upgrade-dialog[open],
+.upgrade-dialog-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: #417384 #151833;
+}
+
+.upgrade-dialog[open]::-webkit-scrollbar,
+.upgrade-dialog-scroll::-webkit-scrollbar {
+    width: 6px;
+}
+
+.upgrade-dialog[open]::-webkit-scrollbar-track,
+.upgrade-dialog-scroll::-webkit-scrollbar-track {
+    background: #151833;
+}
+
+.upgrade-dialog[open]::-webkit-scrollbar-thumb,
+.upgrade-dialog-scroll::-webkit-scrollbar-thumb {
+    border-radius: 6px;
+    background: #417384;
 }
 
 .upgrade-dialog-actions {
@@ -1366,14 +1386,6 @@ dialog::backdrop {
     display: flex;
     flex-direction: column;
     gap: 8px;
-}
-
-.upgrade-confirm-hint {
-    color: #ffe3a3;
-    font-size: 0.82rem;
-    text-align: center;
-    line-height: 1.35;
-    white-space: pre-line;
 }
 
 .upgrade-title {
@@ -1385,32 +1397,36 @@ dialog::backdrop {
     text-shadow: 0 0 12px rgba(46, 204, 113, 0.55);
 }
 
-.upgrade-reward-summary {
-    font-size: 0.9rem;
-    color: #d0d8ff;
-    text-align: center;
-    line-height: 1.4;
+.upgrade-reward-chips {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
 }
 
-.upgrade-nightmare-bonus {
-    align-self: center;
+.upgrade-reward-chip {
     padding: 4px 10px;
-    border: 1px solid #bd659d;
-    border-radius: 8px;
+    border: 1px solid #3c557e;
+    border-radius: 999px;
+    background: #202c4b;
+    color: #d0d8ff;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.upgrade-reward-chip-nightmare {
+    border-color: #bd659d;
     background: #422740;
     color: #ffd1ed;
-    font-size: 0.84rem;
-    font-weight: 700;
-    text-align: center;
+}
+
+.upgrade-reward-chip-skill {
+    border-color: #99793d;
+    background: #3d3221;
+    color: #ffe3a3;
 }
 
 .upgrade-points-bar {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-}
-
-.points-pill {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -1422,18 +1438,9 @@ dialog::backdrop {
     color: #d0d8ff;
 }
 
-.points-pill strong {
+.upgrade-points-bar strong {
     font-size: 1.15rem;
     color: #00f2fe;
-}
-
-.points-pill.skill-pill {
-    background: rgba(241, 196, 15, 0.1);
-    border-color: rgba(241, 196, 15, 0.4);
-}
-
-.points-pill.skill-pill strong {
-    color: #f1c40f;
 }
 
 .upgrade-stat-list {
@@ -1514,34 +1521,6 @@ dialog::backdrop {
     color: #ffeaa7;
 }
 
-.upgrade-skill-box {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 12px 14px;
-    border-radius: 12px;
-    background: rgba(142, 68, 173, 0.14);
-    border: 1px solid rgba(155, 89, 182, 0.4);
-}
-
-.btn-upgrade-skill {
-    width: 100%;
-    background: linear-gradient(135deg, #8e44ad, #c0392b);
-    box-shadow: 0 4px 14px rgba(155, 89, 182, 0.4);
-}
-
-.btn-upgrade-skill.is-selected {
-    background: linear-gradient(135deg, #f39c12, #e67e22);
-    box-shadow: 0 0 18px rgba(243, 156, 18, 0.65);
-    outline: 2px solid #ffeaa7;
-}
-
-.upgrade-skill-hint {
-    font-size: 0.78rem;
-    color: #cbd5e1;
-    text-align: center;
-}
-
 .upgrade-error {
     font-size: 0.85rem;
     font-weight: 700;
@@ -1574,14 +1553,17 @@ dialog::backdrop {
     box-shadow: 0 6px 18px rgba(0, 206, 201, 0.4);
 }
 
+.btn-confirm-upgrade:disabled {
+    opacity: 1;
+    filter: none;
+    background: #22334b;
+    color: #d0d8ff;
+}
+
 @media (max-width: 760px) {
     .action-controls {
         grid-template-columns: repeat(2, 1fr);
         gap: 8px;
-    }
-
-    .upgrade-points-bar {
-        grid-template-columns: 1fr;
     }
 }
 @media (max-width: 720px) {
@@ -1706,7 +1688,6 @@ dialog::backdrop {
         padding: 7px 10px;
     }
 
-    .upgrade-skill-box,
     .relic-choice-section:not([hidden]) {
         padding: 8px 10px;
     }
