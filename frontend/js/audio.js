@@ -5,16 +5,54 @@
 //   setVolume(50);         // đặt âm lượng 0-100 (%), mặc định 70
 //   toggleMute();          // tắt/bật tiếng, trả về true nếu đang tắt tiếng
 //   getVolume(), isMuted(), setMuted(true)   // đọc hoặc đặt trạng thái
-// - Tên hợp lệ nằm trong SOUND_TYPES của audio_presets.js.
-// - Gọi liên tiếp nhiều lần thì các tiếng chồng lên nhau, không cắt tiếng đang phát.
+// - Phát preset từ audio_presets.js; hit_burn có lớp âm mặc định riêng.
+// - Âm chiến đấu cùng loại có khoảng nghỉ ngắn, các âm khác có thể chồng lên nhau.
 // - Âm lượng và trạng thái tắt tiếng được lưu trong localStorage, tải lại trang vẫn giữ nguyên.
 // - Trình duyệt chỉ cho phát âm thanh sau khi người dùng đã bấm, chạm hoặc gõ phím trên trang.
 //   Trước đó playSound() âm thầm bỏ qua, không tạo cảnh báo hay lỗi nào trên Console.
 
-import { SOUND_PRESETS, SOUND_TYPES } from "./audio_presets.js";
+import { SOUND_PRESETS } from "./audio_presets.js";
 
-// Thời gian tăng/giảm độ to ở đầu và cuối mỗi nốt (giây), để không bị tiếng "tạch"
-const FADE_SECONDS = 0.005;
+const DEFAULT_ATTACK_SECONDS = 0.008;
+const RELEASE_SECONDS = 0.005;
+const ENVELOPE_FLOOR = 0.0001;
+const NOISE_SECONDS = 0.75;
+const COMBAT_COOLDOWN_SECONDS = 0.05;
+const COMBAT_PITCH_JITTER = 0.04;
+const LAYER_HEADROOM = 0.75;
+
+const FILTER_TYPES = new Set(["lowpass", "bandpass", "highpass"]);
+const COMBAT_TONE_FILTERS = {
+    attack: { type: "lowpass", from: 1900, to: 750, q: 0.7 },
+    skill: { type: "lowpass", from: 2600, q: 0.7 },
+    defend: { type: "lowpass", from: 1600, q: 0.7 },
+    hit: { type: "lowpass", from: 1050, to: 380, q: 0.7 },
+    hit_burn: { type: "lowpass", from: 1350, to: 500, q: 0.7 },
+};
+const COMBAT_NOISE_LAYERS = {
+    attack: {
+        noise: "pink", duration: 0.15, volume: 0.24,
+        filter: { type: "bandpass", from: 1500, to: 420, q: 0.8 },
+    },
+    skill: {
+        noise: "pink", duration: 0.23, attack: 0.01, volume: 0.15,
+        filter: { type: "bandpass", from: 700, to: 1850, q: 0.7 },
+    },
+    hit: {
+        noise: "pink", duration: 0.08, volume: 0.26,
+        filter: { type: "lowpass", from: 1350, to: 550, q: 0.7 },
+    },
+    hit_burn: {
+        noise: "white", duration: 0.20, attack: 0.009, volume: 0.17,
+        filter: { type: "bandpass", from: 1650, to: 650, q: 0.75 },
+    },
+};
+const BURN_FALLBACK = [
+    { wave: "triangle", from: 165, to: 55, duration: 0.13, volume: 0.3, freqCurve: "exp" },
+];
+
+const noiseBuffersByContext = new WeakMap();
+const lastCombatSound = new Map();
 
 // Các thao tác của người dùng mà trình duyệt chấp nhận để cho phép phát âm thanh
 const UNLOCK_EVENTS = ["pointerdown", "pointerup", "touchend", "keydown", "click"];
@@ -145,20 +183,21 @@ function userHasInteracted() {
     return sawUserGesture;
 }
 
-// Nối nút tổng ra loa qua bộ giới hạn âm lượng (limiter). Khi nhiều tiếng chồng nhau mà tổng độ to
-// vượt 1 thì bị ép xuống để không bị rè; một tiếng đơn gần như không bị thay đổi.
+// Dành khoảng trống cho các tiếng chồng nhau và nén nhanh phần đỉnh trước khi đưa ra loa.
 // Nếu trình duyệt không hỗ trợ thì nối thẳng ra loa.
 function connectToOutput(node) {
+    let limiter;
     try {
-        const limiter = audioContext.createDynamicsCompressor();
-        limiter.threshold.value = -1;
-        limiter.knee.value = 0;
+        limiter = audioContext.createDynamicsCompressor();
+        limiter.threshold.value = -7;
+        limiter.knee.value = 4;
         limiter.ratio.value = 20;
-        limiter.attack.value = 0.001;
-        limiter.release.value = 0.1;
-        node.connect(limiter);
+        limiter.attack.value = 0.002;
+        limiter.release.value = 0.09;
         limiter.connect(audioContext.destination);
+        node.connect(limiter);
     } catch (error) {
+        limiter?.disconnect();
         node.connect(audioContext.destination);
     }
 }
@@ -178,6 +217,7 @@ function ensureAudioContext() {
         appliedGain = currentGain();
         masterGain.gain.value = appliedGain;
         connectToOutput(masterGain);
+        lastCombatSound.clear();
         return true;
     } catch (error) {
         audioContext = null;
@@ -218,42 +258,148 @@ function unlockAudio() {
     }
 }
 
-// Lên lịch phát một nốt: dạng sóng, cao độ trượt từ `from` đến `to`, độ to tăng nhanh rồi tắt dần
-function scheduleNote(note, startAt) {
-    const begin = startAt + note.start;
-    const end = begin + note.duration;
-    const fadeOutStart = Math.max(begin + FADE_SECONDS, end - FADE_SECONDS);
-
-    const oscillator = audioContext.createOscillator();
-    const gain = audioContext.createGain();
-
-    oscillator.type = note.wave;
-    oscillator.frequency.setValueAtTime(note.from, begin);
-    oscillator.frequency.linearRampToValueAtTime(note.to, end);
-
-    gain.gain.setValueAtTime(0, begin);
-    gain.gain.linearRampToValueAtTime(note.volume, begin + FADE_SECONDS);
-    gain.gain.setValueAtTime(note.volume, fadeOutStart);
-    gain.gain.linearRampToValueAtTime(0, end);
-
-    oscillator.connect(gain);
-    gain.connect(masterGain);
-
-    // Phát xong thì ngắt kết nối để trình duyệt thu hồi bộ nhớ
-    oscillator.onended = () => {
-        oscillator.disconnect();
-        gain.disconnect();
-    };
-
-    oscillator.start(begin);
-    oscillator.stop(end);
+function getNoiseType(note) {
+    if (note?.noise === "white" || note?.noise === "pink") return note.noise;
+    return note?.wave === "noise" ? "pink" : null;
 }
 
-// Phát một mẫu âm theo tên (xem SOUND_TYPES). Trả về true nếu phát ngay, false nếu bỏ qua
-// hoặc đang chờ trình duyệt mở lại âm thanh.
-// Mỗi lần gọi tạo các nốt riêng, nên gọi liên tiếp thì các tiếng chồng lên nhau.
+function getNoiseBuffer(type) {
+    let buffers = noiseBuffersByContext.get(audioContext);
+    if (!buffers) {
+        buffers = new Map();
+        noiseBuffersByContext.set(audioContext, buffers);
+    }
+    if (buffers.has(type)) return buffers.get(type);
+
+    const sampleRate = audioContext.sampleRate;
+    const buffer = audioContext.createBuffer(1, Math.round(sampleRate * NOISE_SECONDS), sampleRate);
+    const samples = buffer.getChannelData(0);
+    let low = 0;
+    let mid = 0;
+    let high = 0;
+    let peak = 0;
+    for (let index = 0; index < samples.length; index += 1) {
+        const white = Math.random() * 2 - 1;
+        if (type === "white") {
+            samples[index] = white;
+        } else {
+            // Xấp xỉ phổ pink noise bằng ba bộ lọc với tốc độ suy giảm khác nhau.
+            low = 0.99765 * low + white * 0.099046;
+            mid = 0.96300 * mid + white * 0.2965164;
+            high = 0.57 * high + white * 1.0526913;
+            samples[index] = (low + mid + high + white * 0.1848) * 0.16;
+            peak = Math.max(peak, Math.abs(samples[index]));
+        }
+    }
+    if (peak > 1) {
+        for (let index = 0; index < samples.length; index += 1) {
+            samples[index] /= peak;
+        }
+    }
+    buffers.set(type, buffer);
+    return buffer;
+}
+
+function scheduleFrequency(param, from, to, begin, end, curve) {
+    const nyquist = audioContext.sampleRate / 2;
+    const initial = Math.min(nyquist, Math.max(1, from));
+    param.setValueAtTime(initial, begin);
+    if (!Number.isFinite(to) || from === to) return;
+
+    const target = Math.min(nyquist, Math.max(1, to));
+    if (curve === "exp") param.exponentialRampToValueAtTime(target, end);
+    else param.linearRampToValueAtTime(target, end);
+}
+
+function scheduleEnvelope(param, note, peak, begin) {
+    const { duration } = note;
+    const attack = Math.min(duration / 2, Math.max(0.001, note.attack ?? DEFAULT_ATTACK_SECONDS));
+    const release = Math.min(RELEASE_SECONDS, duration / 4);
+    const decayWindow = duration - attack - release;
+    const decay = Math.min(decayWindow, Math.max(0.0001, note.decay ?? decayWindow));
+    const peakAt = begin + attack;
+    const decayAt = peakAt + decay;
+    const end = decayAt + release;
+    const floor = Math.min(peak, ENVELOPE_FLOOR);
+
+    param.setValueAtTime(0, begin);
+    param.linearRampToValueAtTime(peak, peakAt);
+    if (note.curve === "linear") param.linearRampToValueAtTime(floor, decayAt);
+    else param.exponentialRampToValueAtTime(floor, decayAt);
+    param.linearRampToValueAtTime(0, end);
+    return end;
+}
+
+// Một layer có thể chọn noise: "white" | "pink", filter, attack/decay, curve và freqCurve.
+// Preset cũ vẫn dùng wave/from/to/start/duration/volume và có decay mềm mặc định.
+function scheduleLayer(note, startAt, type, pitch) {
+    if (!note || !Number.isFinite(note.duration) || note.duration <= 0 ||
+        !Number.isFinite(note.volume) || note.volume <= 0) return false;
+
+    let source;
+    let filter;
+    let gain;
+    const disconnect = () => {
+        if (source) {
+            source.onended = null;
+            source.disconnect();
+        }
+        filter?.disconnect();
+        gain?.disconnect();
+    };
+
+    try {
+        const begin = startAt + Math.max(0, note.start ?? 0);
+        const peak = Math.min(1, note.volume) * LAYER_HEADROOM;
+        const noiseType = getNoiseType(note);
+        gain = audioContext.createGain();
+        const end = scheduleEnvelope(gain.gain, note, peak, begin);
+        let offset = 0;
+        if (noiseType) {
+            source = audioContext.createBufferSource();
+            source.buffer = getNoiseBuffer(noiseType);
+            const available = source.buffer.duration - (end - begin);
+            source.loop = available < 0;
+            offset = Math.random() * Math.max(0, available);
+        } else {
+            source = audioContext.createOscillator();
+            source.type = note.wave ?? "sine";
+            const pitchScale = note.pitchJitter === false ? 1 : pitch;
+            const defaultCurve = type === "attack" || type === "hit" || type === "hit_burn"
+                ? "exp"
+                : "linear";
+            scheduleFrequency(
+                source.frequency, note.from * pitchScale, note.to * pitchScale,
+                begin, end, note.freqCurve ?? defaultCurve
+            );
+        }
+
+        const spec = note.filter === undefined && !noiseType ? COMBAT_TONE_FILTERS[type] : note.filter;
+        if (spec && FILTER_TYPES.has(spec.type) && Number.isFinite(spec.from)) {
+            filter = audioContext.createBiquadFilter();
+            filter.type = spec.type;
+            if (Number.isFinite(spec.q)) filter.Q.setValueAtTime(spec.q, begin);
+            scheduleFrequency(filter.frequency, spec.from, spec.to, begin, end, "exp");
+            source.connect(filter);
+            filter.connect(gain);
+        } else {
+            source.connect(gain);
+        }
+        gain.connect(masterGain);
+        source.onended = disconnect;
+        if (noiseType) source.start(begin, offset);
+        else source.start(begin);
+        source.stop(end);
+        return true;
+    } catch (error) {
+        disconnect();
+        return false;
+    }
+}
+
+// Trả về true khi lên lịch phát ngay, false khi bỏ qua hoặc đang chờ audio được mở lại.
 export function playSound(type) {
-    if (!SOUND_TYPES.includes(type)) return false;
+    if (!Object.hasOwn(SOUND_PRESETS, type) && type !== "hit_burn") return false;
     if (currentGain() === 0) return false;
     if (!ensureAudioContext()) return false;
 
@@ -271,15 +417,23 @@ export function playSound(type) {
 function triggerPreset(type) {
     if (currentGain() === 0 || audioContext.state !== "running") return false;
 
-    try {
-        const startAt = audioContext.currentTime;
-        for (const note of SOUND_PRESETS[type]) {
-            scheduleNote(note, startAt);
-        }
-        return true;
-    } catch (error) {
+    const startAt = audioContext.currentTime;
+    const isCombat = Object.hasOwn(COMBAT_TONE_FILTERS, type);
+    const cooldownKey = type === "hit_burn" ? "hit" : type;
+    if (isCombat && startAt - (lastCombatSound.get(cooldownKey) ?? -Infinity) < COMBAT_COOLDOWN_SECONDS) {
         return false;
     }
+
+    const pitch = isCombat ? 1 + (Math.random() * 2 - 1) * COMBAT_PITCH_JITTER : 1;
+    const preset = SOUND_PRESETS[type] ?? BURN_FALLBACK;
+    const noiseLayer = COMBAT_NOISE_LAYERS[type];
+    const layers = noiseLayer && !preset.some(getNoiseType) ? [...preset, noiseLayer] : preset;
+    let played = false;
+    for (const note of layers) {
+        if (scheduleLayer(note, startAt, type, pitch)) played = true;
+    }
+    if (played && isCombat) lastCombatSound.set(cooldownKey, startAt);
+    return played;
 }
 
 // Lấy âm lượng và trạng thái tắt tiếng đã lưu ngay khi tải file
