@@ -181,6 +181,7 @@ const elements = {
     leaderboardPlayerName: document.getElementById("leaderboard-player-name"),
     leaderboardSaveStatus: document.getElementById("leaderboard-save-status"),
     btnSaveRecord: document.getElementById("btn-save-record"),
+    btnOpenLeaderboardResult: document.getElementById("btn-open-leaderboard-result"),
     btnReplay: document.getElementById("btn-replay"),
     replayStatus: document.getElementById("replay-status"),
     btnBackSelect: document.getElementById("btn-back-select"),
@@ -1131,6 +1132,10 @@ function showResultPopup(status, state = currentBattleState) {
         elements.resultDialog.showModal();
         // Hiện popup kết quả: phát tiếng thắng hoặc thua (SB-67 [FE-5])
         playSound(isWin ? "win" : "lose");
+        // Thua (bot_win) = kết thúc lượt chơi: tự lưu kết quả lên bảng xếp hạng
+        if (status === "bot_win") {
+            saveLeaderboardEntry();
+        }
     }
 }
 
@@ -1141,6 +1146,10 @@ function setLeaderboardNavigationDisabled(disabled) {
     }
     if (elements.btnBackSelect) {
         elements.btnBackSelect.disabled = disabled;
+    }
+    // Khóa nút xem Top 10 khi đang lưu để không đọc bảng cũ thiếu lượt vừa chơi
+    if (elements.btnOpenLeaderboardResult) {
+        elements.btnOpenLeaderboardResult.disabled = disabled;
     }
     const retryReplayButton = elements.replayError?.querySelector("[data-retry-start]");
     if (retryReplayButton) {
@@ -1159,25 +1168,36 @@ function resetLeaderboardSaveForm(playerName = "") {
     }
     if (elements.btnSaveRecord) {
         elements.btnSaveRecord.disabled = false;
-        elements.btnSaveRecord.textContent = "Lưu Kỷ Lục";
+        elements.btnSaveRecord.textContent = "Thử lưu lại";
+        elements.btnSaveRecord.classList.add("hidden");
     }
     if (elements.leaderboardSaveStatus) {
         elements.leaderboardSaveStatus.textContent = "";
-        elements.leaderboardSaveStatus.classList.remove("is-success");
+        elements.leaderboardSaveStatus.classList.remove("is-success", "is-loading");
     }
 }
 
-async function handleSaveLeaderboard(event) {
+function handleSaveLeaderboard(event) {
     event.preventDefault();
+    return saveLeaderboardEntry();
+}
+
+// Tự động lưu kỷ lục khi Game Over; nút "Thử lại" chỉ hiện khi lưu thất bại.
+async function saveLeaderboardEntry() {
     if (isLeaderboardSubmitting || hasSavedLeaderboardEntry || pendingBattleStart) return;
 
-    const playerName = elements.leaderboardPlayerName?.value.trim() || "";
+    const playerName = (
+        elements.leaderboardPlayerName?.value ||
+        currentBattleState?.player?.name ||
+        elements.playerNameInput?.value ||
+        ""
+    ).trim().slice(0, PLAYER_NAME_MAX_LENGTH);
     if (!playerName) {
         if (elements.leaderboardSaveStatus) {
-            elements.leaderboardSaveStatus.textContent = "Vui lòng nhập tên người chơi.";
-            elements.leaderboardSaveStatus.classList.remove("is-success");
+            elements.leaderboardSaveStatus.textContent =
+                "Không tìm thấy tên người chơi để lưu kỷ lục.";
+            elements.leaderboardSaveStatus.classList.remove("is-success", "is-loading");
         }
-        elements.leaderboardPlayerName?.focus();
         return;
     }
 
@@ -1185,7 +1205,7 @@ async function handleSaveLeaderboard(event) {
         if (elements.leaderboardSaveStatus) {
             elements.leaderboardSaveStatus.textContent =
                 "Không tìm thấy dữ liệu lượt chơi để lưu.";
-            elements.leaderboardSaveStatus.classList.remove("is-success");
+            elements.leaderboardSaveStatus.classList.remove("is-success", "is-loading");
         }
         return;
     }
@@ -1195,14 +1215,15 @@ async function handleSaveLeaderboard(event) {
     setLeaderboardNavigationDisabled(true);
     if (elements.btnSaveRecord) {
         elements.btnSaveRecord.disabled = true;
-        elements.btnSaveRecord.textContent = "Đang lưu...";
+        elements.btnSaveRecord.classList.add("hidden");
     }
     if (elements.leaderboardPlayerName) {
         elements.leaderboardPlayerName.disabled = true;
     }
     if (elements.leaderboardSaveStatus) {
-        elements.leaderboardSaveStatus.textContent = "";
+        elements.leaderboardSaveStatus.textContent = "Đang tự động lưu kết quả...";
         elements.leaderboardSaveStatus.classList.remove("is-success");
+        elements.leaderboardSaveStatus.classList.add("is-loading");
     }
 
     const state = currentBattleState;
@@ -1257,10 +1278,11 @@ async function handleSaveLeaderboard(event) {
                 : "Đã lưu kỷ lục thành công! Chưa có thông tin thứ hạng.";
         if (elements.leaderboardSaveStatus) {
             elements.leaderboardSaveStatus.textContent = successMessage;
+            elements.leaderboardSaveStatus.classList.remove("is-loading");
             elements.leaderboardSaveStatus.classList.add("is-success");
         }
         if (elements.btnSaveRecord) {
-            elements.btnSaveRecord.textContent = "Đã lưu";
+            elements.btnSaveRecord.classList.add("hidden");
         }
     } catch (error) {
         if (runToken !== leaderboardRunToken) return;
@@ -1268,11 +1290,12 @@ async function handleSaveLeaderboard(event) {
         if (elements.leaderboardSaveStatus) {
             elements.leaderboardSaveStatus.textContent =
                 `Không thể lưu kỷ lục: ${getErrorText(error)}`;
-            elements.leaderboardSaveStatus.classList.remove("is-success");
+            elements.leaderboardSaveStatus.classList.remove("is-success", "is-loading");
         }
         if (elements.btnSaveRecord) {
             elements.btnSaveRecord.disabled = false;
-            elements.btnSaveRecord.textContent = "Lưu Kỷ Lục";
+            elements.btnSaveRecord.textContent = "Thử lưu lại";
+            elements.btnSaveRecord.classList.remove("hidden");
         }
         if (elements.leaderboardPlayerName) {
             elements.leaderboardPlayerName.disabled = false;
