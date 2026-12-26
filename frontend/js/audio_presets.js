@@ -41,8 +41,66 @@ export const SOUND_PRESETS = {
 
     // Trúng đòn: tiếng "bốp" trầm, tụt nhanh xuống thấp
     hit: [
-        { wave: "sawtooth", from: 260, to: 70, start: 0, duration: 0.18, volume: 0.5 },
-        { wave: "square", from: 120, to: 50, start: 0.02, duration: 0.15, volume: 0.3 },
+        // Âm trừ máu: mọi lớp đều là sine/triangle hoặc noise đã lọc, không dùng sawtooth/square.
+        // Ngoài wave/from/to/start/duration/volume, audio.js còn hiểu thêm:
+        //   noise    : "pink" | "white" - lớp tiếng ồn thay cho sóng nhạc (không cần from/to)
+        //   filter   : { type, from, to, q } - bộ lọc lowpass/bandpass/highpass, tần số trượt từ `from` đến `to`
+        //   attack   : thời gian vào âm (giây), càng nhỏ càng gọn
+        //   freqCurve: "exp" để tần số trượt theo đường cong mũ (nghe tự nhiên hơn "linear")
+        // Thang độ to (đã đo ở âm lượng mặc định 70%): hit_crit > hit ≈ hit_player > attack ≈ các tiếng skill > hit_recoil ≈ hit_burn
+        // Địch trúng đòn thường: tiếng "bịch" trầm gọn (~110 ms)
+        { wave: "sine", from: 170, to: 55, start: 0, duration: 0.11, volume: 0.5, attack: 0.003, freqCurve: "exp" },
+        {
+            noise: "pink", start: 0, duration: 0.035, volume: 0.24, attack: 0.002,
+            filter: { type: "lowpass", from: 900, q: 0.7 },
+        },
+    ],
+
+    // Người chơi trúng đòn: sâu và trầm hơn "hit" một chút (~120 ms)
+    hit_player: [
+        {
+            wave: "sine", from: 135, to: 45, start: 0, duration: 0.12, volume: 0.48, attack: 0.004, freqCurve: "exp",
+            filter: { type: "lowpass", from: 700, q: 0.7 },
+        },
+        {
+            noise: "pink", start: 0, duration: 0.035, volume: 0.17, attack: 0.002,
+            filter: { type: "lowpass", from: 700, q: 0.7 },
+        },
+    ],
+
+    // Chí mạng: nặng và đã tay hơn "hit" (~180 ms), lớp sub-punch to hơn "hit" khoảng 16%.
+    // Hai nốt trung ấm ngắn (520 Hz và 780 Hz, quãng năm) tạo cảm giác "nổ" mà không chói.
+    hit_crit: [
+        { wave: "sine", from: 190, to: 50, start: 0, duration: 0.18, volume: 0.58, attack: 0.003, freqCurve: "exp" },
+        {
+            noise: "pink", start: 0, duration: 0.04, volume: 0.16, attack: 0.002,
+            filter: { type: "lowpass", from: 900, q: 0.7 },
+        },
+        {
+            wave: "triangle", from: 520, to: 520, start: 0.005, duration: 0.07, volume: 0.11, attack: 0.003,
+            filter: { type: "lowpass", from: 1800, q: 0.7 },
+        },
+        {
+            wave: "triangle", from: 780, to: 780, start: 0.025, duration: 0.07, volume: 0.09, attack: 0.003,
+            filter: { type: "lowpass", from: 1800, q: 0.7 },
+        },
+    ],
+
+    // Thiêu đốt (sát thương theo lượt): tiếng xèo nhẹ, ngắn, không có tiếng đập bass (~120 ms).
+    // Noise băng hẹp ít năng lượng nên volume phải cao hơn các tiếng khác; độ to đo được chỉ khoảng 45% "hit".
+    hit_burn: [
+        {
+            noise: "white", start: 0, duration: 0.12, volume: 0.82, attack: 0.012, curve: "linear",
+            filter: { type: "bandpass", from: 1400, to: 700, q: 2 },
+        },
+    ],
+
+    // Phản đòn: tiếng chạm đục, rất gọn và nhẹ (~80 ms), độ to khoảng 40% "hit" để không giống một đòn đánh chính
+    hit_recoil: [
+        {
+            wave: "triangle", from: 140, to: 75, start: 0, duration: 0.08, volume: 0.28, attack: 0.003, freqCurve: "exp",
+            filter: { type: "lowpass", from: 600, q: 0.7 },
+        },
     ],
 
     // Thắng: kèn mừng chiến thắng (Đô - Mi - Sol - Đô cao)
