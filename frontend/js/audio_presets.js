@@ -1,73 +1,153 @@
 // SB-21 [FE-1]: Bộ mẫu âm thanh cho Audio FX (tạo bằng Web Audio API, không cần file .mp3)
 //
-// Mỗi mẫu âm là một danh sách "nốt". Các nốt có thể phát nối tiếp hoặc chồng nhau.
-// Mỗi nốt gồm:
-//   wave     : dạng sóng - "sine" (êm), "triangle" (mềm), "square" (gắt), "sawtooth" (sắc)
-//   from     : tần số lúc bắt đầu nốt (Hz)
-//   to       : tần số lúc kết thúc nốt (Hz), bằng `from` nếu giữ nguyên cao độ
-//   start    : nốt bắt đầu sau bao nhiêu giây kể từ lúc phát mẫu âm
-//   duration : nốt kéo dài bao nhiêu giây
-//   volume   : độ to của nốt, từ 0 đến 1 (âm lượng chung sẽ do audio.js điều chỉnh)
-//
-// Tổng volume của các nốt vang cùng lúc luôn giữ dưới 1 để âm thanh không bị rè.
-// File này chỉ chứa dữ liệu. Việc phát âm thanh do audio.js ([FE-2]) đảm nhiệm.
+// Mỗi mẫu âm là một danh sách "nốt" có thể phát nối tiếp hoặc chồng nhau.
+// Các lớp noise và filter được audio.js xử lý cùng oscillator.
 
 export const SOUND_PRESETS = {
-    // Đánh thường: tiếng "vút" của nhát chém kèm một tiếng "bịch" nhẹ
+    // Nhát đánh gọn: gió lướt và lực tay trầm.
     attack: [
-        { wave: "sawtooth", from: 720, to: 180, start: 0, duration: 0.12, volume: 0.45 },
-        { wave: "square", from: 150, to: 80, start: 0.06, duration: 0.08, volume: 0.3 },
+        {
+            noise: "pink", start: 0, duration: 0.13, volume: 0.24, attack: 0.002,
+            filter: { type: "bandpass", from: 1200, to: 450, q: 1.5 },
+        },
+        {
+            wave: "triangle", from: 260, to: 110, start: 0, duration: 0.13, volume: 0.3,
+            filter: { type: "lowpass", from: 900, q: 0.7 },
+        },
     ],
 
-    // Dùng kỹ năng: ba nốt lung linh bay dần lên cao
+    // Fallback cho caller cũ: cast ấm, trung tính, không có thành phần cao chói.
     skill: [
-        { wave: "triangle", from: 440, to: 880, start: 0, duration: 0.18, volume: 0.35 },
-        { wave: "sine", from: 660, to: 1320, start: 0.08, duration: 0.22, volume: 0.3 },
-        { wave: "sine", from: 880, to: 1760, start: 0.16, duration: 0.3, volume: 0.25 },
+        {
+            wave: "triangle", from: 330, to: 440, start: 0, duration: 0.2, volume: 0.2,
+            filter: { type: "lowpass", from: 900, q: 0.7 },
+        },
+        {
+            wave: "sine", from: 440, to: 330, start: 0.08, duration: 0.24, volume: 0.16,
+            filter: { type: "lowpass", from: 900, q: 0.7 },
+        },
     ],
 
-    // Phòng thủ: tiếng "keng" của khiên
+    // Chém Xoáy: hai nhịp gió và thân trầm nối tiếp.
+    skill_warrior: [
+        {
+            noise: "pink", start: 0, duration: 0.22, volume: 0.2, attack: 0.008,
+            filter: { type: "bandpass", from: 900, to: 350, q: 1.4 },
+        },
+        {
+            wave: "triangle", from: 220, to: 95, start: 0, duration: 0.22, volume: 0.24,
+            filter: { type: "lowpass", from: 700, q: 0.7 },
+        },
+        {
+            noise: "pink", start: 0.19, duration: 0.23, volume: 0.19, attack: 0.008,
+            filter: { type: "bandpass", from: 900, to: 350, q: 1.4 },
+        },
+        {
+            wave: "triangle", from: 220, to: 95, start: 0.19, duration: 0.23, volume: 0.22,
+            filter: { type: "lowpass", from: 700, q: 0.7 },
+        },
+    ],
+
+    // Tên Xuyên Phá: bật dây ngắn, sau đó là tiếng gió mũi tên.
+    skill_archer: [
+        {
+            wave: "triangle", from: 320, to: 160, start: 0, duration: 0.06, volume: 0.28,
+            filter: { type: "lowpass", from: 850, q: 0.7 },
+        },
+        {
+            noise: "pink", start: 0.025, duration: 0.16, volume: 0.2, attack: 0.004,
+            filter: { type: "bandpass", from: 1800, to: 700, q: 1.2 },
+        },
+    ],
+
+    // Cầu Lửa: bùng lửa ấm cùng hòa âm trung trầm.
+    skill_mage: [
+        {
+            noise: "pink", start: 0, duration: 0.17, volume: 0.21, attack: 0.004,
+            filter: { type: "bandpass", from: 400, to: 1100, q: 0.8 },
+        },
+        {
+            noise: "pink", start: 0.14, duration: 0.21, volume: 0.19, attack: 0.004,
+            filter: { type: "bandpass", from: 1100, to: 350, q: 0.8 },
+        },
+        {
+            wave: "sine", from: 330, to: 440, start: 0.015, duration: 0.34, volume: 0.17,
+            filter: { type: "lowpass", from: 850, q: 0.7 },
+        },
+        {
+            wave: "triangle", from: 440, to: 660, start: 0.055, duration: 0.29, volume: 0.1,
+            filter: { type: "lowpass", from: 900, q: 0.7 },
+        },
+    ],
+
+    // Chiêu cuối Boss: tụ lực sine/triangle và sub-rumble được lọc thấp.
+    skill_boss: [
+        {
+            wave: "sine", from: 140, to: 65, start: 0, duration: 0.48, volume: 0.3,
+            filter: { type: "lowpass", from: 600, q: 0.7 },
+        },
+        {
+            wave: "triangle", from: 110, to: 55, start: 0.025, duration: 0.44, volume: 0.2,
+            filter: { type: "lowpass", from: 500, q: 0.7 },
+        },
+        {
+            noise: "pink", start: 0, duration: 0.46, volume: 0.16, attack: 0.06,
+            filter: { type: "lowpass", from: 180, to: 90, q: 0.7 },
+        },
+    ],
+
+    // Khiên đầm nhẹ, có một lớp vọng ngắn thay cho tiếng square gắt.
     defend: [
-        { wave: "square", from: 260, to: 200, start: 0, duration: 0.1, volume: 0.3 },
-        { wave: "triangle", from: 330, to: 330, start: 0.04, duration: 0.2, volume: 0.35 },
+        {
+            wave: "triangle", from: 210, to: 170, start: 0, duration: 0.19, volume: 0.25,
+            filter: { type: "lowpass", from: 1200, q: 0.7 },
+        },
+        {
+            wave: "sine", from: 330, to: 260, start: 0.015, duration: 0.2, volume: 0.18,
+            filter: { type: "lowpass", from: 1200, q: 0.7 },
+        },
+        {
+            wave: "sine", from: 330, to: 260, start: 0.065, duration: 0.17, volume: 0.07,
+            filter: { type: "lowpass", from: 1000, q: 0.7 },
+        },
     ],
 
-    // Hồi máu: ba nốt trong trẻo đi lên (Đô - Mi - Sol)
+    // Hồi máu: ba nốt trong trẻo đi lên (Đô - Mi - Sol), với đuôi fade mềm.
     heal: [
-        { wave: "sine", from: 523, to: 523, start: 0, duration: 0.14, volume: 0.4 },
-        { wave: "sine", from: 659, to: 659, start: 0.1, duration: 0.14, volume: 0.4 },
-        { wave: "sine", from: 784, to: 784, start: 0.2, duration: 0.3, volume: 0.4 },
+        { wave: "sine", from: 523, to: 523, start: 0, duration: 0.16, volume: 0.32 },
+        { wave: "sine", from: 659, to: 659, start: 0.1, duration: 0.16, volume: 0.32 },
+        { wave: "sine", from: 784, to: 784, start: 0.2, duration: 0.32, volume: 0.32 },
     ],
 
-    // Trúng đòn: tiếng "bốp" trầm, tụt nhanh xuống thấp
+    // Trúng đòn: giữ cú tụt trầm hiện có.
     hit: [
         { wave: "sawtooth", from: 260, to: 70, start: 0, duration: 0.18, volume: 0.5 },
         { wave: "square", from: 120, to: 50, start: 0.02, duration: 0.15, volume: 0.3 },
     ],
 
-    // Thắng: kèn mừng chiến thắng (Đô - Mi - Sol - Đô cao)
+    // Thắng: giữ giai điệu chiến thắng, giảm đỉnh và kéo đuôi mềm hơn.
     win: [
-        { wave: "triangle", from: 523, to: 523, start: 0, duration: 0.15, volume: 0.4 },
-        { wave: "triangle", from: 659, to: 659, start: 0.15, duration: 0.15, volume: 0.4 },
-        { wave: "triangle", from: 784, to: 784, start: 0.3, duration: 0.15, volume: 0.4 },
-        { wave: "triangle", from: 1047, to: 1047, start: 0.45, duration: 0.5, volume: 0.45 },
-        { wave: "sine", from: 523, to: 523, start: 0.45, duration: 0.5, volume: 0.25 },
+        { wave: "triangle", from: 523, to: 523, start: 0, duration: 0.17, volume: 0.32 },
+        { wave: "triangle", from: 659, to: 659, start: 0.15, duration: 0.17, volume: 0.32 },
+        { wave: "triangle", from: 784, to: 784, start: 0.3, duration: 0.17, volume: 0.32 },
+        { wave: "triangle", from: 1047, to: 1047, start: 0.45, duration: 0.52, volume: 0.34 },
+        { wave: "sine", from: 523, to: 523, start: 0.45, duration: 0.52, volume: 0.2 },
     ],
 
-    // Thua: bốn nốt buồn đi xuống kèm tiếng ngân trầm ở cuối
+    // Thua: giữ giai điệu đi xuống, giảm âm lượng và làm mềm đuôi.
     lose: [
-        { wave: "triangle", from: 392, to: 392, start: 0, duration: 0.25, volume: 0.5 },
-        { wave: "triangle", from: 330, to: 330, start: 0.25, duration: 0.25, volume: 0.5 },
-        { wave: "triangle", from: 262, to: 262, start: 0.5, duration: 0.25, volume: 0.5 },
-        { wave: "triangle", from: 196, to: 196, start: 0.75, duration: 0.5, volume: 0.5 },
-        { wave: "sine", from: 98, to: 98, start: 0.75, duration: 0.5, volume: 0.3 },
+        { wave: "triangle", from: 392, to: 392, start: 0, duration: 0.27, volume: 0.38 },
+        { wave: "triangle", from: 330, to: 330, start: 0.25, duration: 0.27, volume: 0.38 },
+        { wave: "triangle", from: 262, to: 262, start: 0.5, duration: 0.27, volume: 0.38 },
+        { wave: "triangle", from: 196, to: 196, start: 0.75, duration: 0.52, volume: 0.38 },
+        { wave: "sine", from: 98, to: 98, start: 0.75, duration: 0.52, volume: 0.24 },
     ],
 
-    // Nâng cấp: tiếng "ting" đi lên khi nhận cổ vật hoặc nâng kỹ năng
+    // Nâng cấp: giữ chuỗi đi lên nhưng hạ âm lượng để tránh tiếng ting chói.
     upgrade: [
-        { wave: "sine", from: 600, to: 900, start: 0, duration: 0.12, volume: 0.4 },
-        { wave: "sine", from: 900, to: 1200, start: 0.1, duration: 0.12, volume: 0.4 },
-        { wave: "triangle", from: 1200, to: 1200, start: 0.2, duration: 0.3, volume: 0.4 },
+        { wave: "sine", from: 600, to: 800, start: 0, duration: 0.14, volume: 0.3 },
+        { wave: "sine", from: 800, to: 1000, start: 0.1, duration: 0.14, volume: 0.3 },
+        { wave: "triangle", from: 1000, to: 1000, start: 0.2, duration: 0.32, volume: 0.28 },
     ],
 };
 
