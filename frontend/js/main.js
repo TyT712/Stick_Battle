@@ -48,6 +48,11 @@ const ATTACK_ANIMATION_MS = 550;
 const SKILL_ANIMATION_MS = 650;
 const BOT_COUNTER_DELAY_MS = 450;
 const RESULT_POPUP_DELAY_MS = 500;
+// Nhịp nghỉ ngắn khi giảm chuyển động: đủ dài hơn khoảng nghỉ 50 ms của audio.js
+// để tiếng đánh của người chơi và của Máy trong cùng lượt không nuốt nhau.
+const REDUCED_MOTION_BEAT_MS = 120;
+// Tiếng phản đòn trễ nhẹ sau tiếng đánh chính cùng pha để tai tách được hai tiếng
+const RECOIL_SOUND_DELAY_MS = 70;
 const STAT_GAIN_PER_POINT = {
     hp: 15,
     atk: 3,
@@ -305,17 +310,15 @@ function updateActionButtons(state) {
 }
 
 function waitForCombatBeat(milliseconds) {
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
-        return Promise.resolve();
-    }
-
-    return new Promise((resolve) => window.setTimeout(resolve, milliseconds));
+    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const delay = reducedMotion ? Math.min(milliseconds, REDUCED_MOTION_BEAT_MS) : milliseconds;
+    return new Promise((resolve) => window.setTimeout(resolve, delay));
 }
 
-// Mỗi lần chạy hiệu ứng rung khi trúng đòn ("hit-shake") thì phát luôn tiếng trúng đòn (SB-67 [FE-5])
+// Chỉ chạy hiệu ứng hình. Âm thanh do tầng sự kiện chiến đấu gọi playSound() riêng (SB-192 [FE-4]),
+// nhờ vậy vẫn có tiếng khi bật giảm chuyển động (prefers-reduced-motion).
 function playCombatEffect(target, ...effects) {
     if (!target) return;
-    if (effects.includes("hit-shake")) playSound("hit");
     playCombatVisual(target, ...effects);
 }
 
@@ -345,7 +348,9 @@ const END_TURN_EFFECT_DELAY_MS = 180;
 
 function playPlayerSkill(player) {
     const type = player?.character_type || selectedCharacterId;
-    const kind = Object.hasOwn(DEFAULT_SKILL_NAMES, type) ? type : "warrior";
+    const isKnownType = Object.hasOwn(DEFAULT_SKILL_NAMES, type);
+    const kind = isKnownType ? type : "warrior";
+    playSound(isKnownType ? `skill_${kind}` : "skill");
     return playSkillEffect(
         elements.battleArena, elements.playerAvatarWrap, elements.botAvatarWrap, kind, SKILL_ANIMATION_MS
     );
@@ -373,13 +378,20 @@ function usesBossSkill(bot, logs, events = []) {
 
 async function playBotAttack(bot, logs, events) {
     if (usesBossSkill(bot, logs, events)) {
+        playSound("skill_boss");
         await playSkillEffect(
             elements.battleArena, elements.botAvatarWrap, elements.playerAvatarWrap, "boss", SKILL_ANIMATION_MS
         );
     } else {
+        playSound("attack");
         playCombatEffect(elements.botAvatarWrap, "attack-lunge-bot");
         await waitForCombatBeat(ATTACK_ANIMATION_MS);
     }
+}
+
+function playDamageSound(targetSide, isCrit) {
+    if (isCrit) playSound("hit_crit");
+    else playSound(targetSide === "player" ? "hit_player" : "hit");
 }
 
 function playDamageEffect(target, text, isCrit, offsetY = 0) {
@@ -398,15 +410,19 @@ function playCombatEvent(event, target, offsetY) {
 
     switch (type) {
         case "damage":
+            playDamageSound(event.target, event.is_crit);
             playDamageEffect(target, `-${amount}`, event.is_crit, offsetY);
             break;
         case "burn":
+            playSound("hit_burn");
             playDamageEffect(target, `-${amount} Thiêu đốt`, false, offsetY);
             break;
         case "recoil":
+            window.setTimeout(() => playSound("hit_recoil"), RECOIL_SOUND_DELAY_MS);
             playDamageEffect(target, `-${amount} Phản đòn`, false, offsetY);
             break;
         case "heal":
+            playSound("heal");
             playCombatEffect(target, "heal-aura");
             showFloatingText(target, `+${amount} HP`, "heal", { offsetY });
             break;
@@ -414,10 +430,13 @@ function playCombatEvent(event, target, offsetY) {
             showFloatingText(target, `${sign}${amount} MP`, "mana", { offsetY });
             break;
         case "shield":
+            // Tạo khiên mới (amount > 0) hoặc đòn đánh chạm khiên Boss (amount < 0)
+            playSound("defend");
             playCombatEffect(target, "shield-glow");
             showFloatingText(target, `${sign}${amount} Khiên`, "mana", { offsetY });
             break;
         case "defend":
+            playSound("defend");
             playCombatEffect(target, "shield-glow");
             break;
     }
@@ -477,6 +496,7 @@ async function playTurnEffects(action, previousState, nextState) {
     };
 
     if (action === "attack") {
+        playSound("attack");
         playCombatEffect(elements.playerAvatarWrap, PLAYER_TURN_EFFECTS.attack);
     }
     for (const event of playerMpEvents) playEvent(event);
@@ -524,7 +544,10 @@ function hasLegacyCriticalHit(logs, name) {
 
 async function playLegacyTurnEffects(action, previousState, nextState, playerAtStart) {
     const playerEffect = PLAYER_TURN_EFFECTS[action];
-    if (playerEffect) playCombatEffect(elements.playerAvatarWrap, playerEffect);
+    if (playerEffect) {
+        playSound(action);
+        playCombatEffect(elements.playerAvatarWrap, playerEffect);
+    }
 
     const botHpLost = (previousState.bot?.hp ?? 0) - (nextState.bot?.hp ?? 0);
     const playerHpLost = (previousState.player?.hp ?? 0) - (nextState.player?.hp ?? 0);
@@ -576,12 +599,14 @@ async function playLegacyTurnEffects(action, previousState, nextState, playerAtS
         await waitForCombatBeat(ATTACK_ANIMATION_MS);
     }
     if (botHpLost > 0) {
+        playDamageSound("bot", playerCrit);
         playDamageEffect(elements.botAvatarWrap, `-${botHpLost}`, playerCrit);
     }
     renderCombatHud(previousState, { player: playerAtStart, bot: nextState.bot });
 
     if (!botAttacked) {
         if (playerHpLost > 0) {
+            playDamageSound("player", botCrit);
             playDamageEffect(elements.playerAvatarWrap, `-${playerHpLost}`, botCrit);
         }
         return;
@@ -591,6 +616,7 @@ async function playLegacyTurnEffects(action, previousState, nextState, playerAtS
     await playBotAttack(previousState.bot, logs);
 
     if (playerHpLost > 0) {
+        playDamageSound("player", botCrit);
         playDamageEffect(elements.playerAvatarWrap, `-${playerHpLost}`, botCrit);
     }
 }
@@ -1429,8 +1455,6 @@ async function handleAction(action) {
 
     setBattleRequestPending(true);
     updateActionButtons(currentBattleState);
-    // Phát tiếng ngay khi bấm nút hành động (SB-67 [FE-5])
-    playSound(action);
     const previousState = currentBattleState;
     const previousPlayerHp = previousState.player?.hp;
     const previousBotHp = previousState.bot?.hp;

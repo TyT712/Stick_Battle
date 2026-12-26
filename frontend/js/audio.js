@@ -51,6 +51,9 @@ const BURN_FALLBACK = [
     { wave: "triangle", from: 165, to: 55, duration: 0.13, volume: 0.3, freqCurve: "exp" },
 ];
 
+// Các âm chiến đấu gốc. Biến thể của chúng nhận diện qua tiền tố "skill_" hoặc "hit_" (xem isCombatSound).
+const BASE_COMBAT_SOUNDS = new Set(["attack", "defend", "skill", "hit"]);
+
 const noiseBuffersByContext = new WeakMap();
 const lastCombatSound = new Map();
 
@@ -397,6 +400,11 @@ function scheduleLayer(note, startAt, type, pitch) {
     }
 }
 
+// Âm chiến đấu được biến thiên cao độ và có khoảng nghỉ chống lặp; heal, win, lose, upgrade thì không.
+function isCombatSound(type) {
+    return BASE_COMBAT_SOUNDS.has(type) || type.startsWith("skill_") || type.startsWith("hit_");
+}
+
 // Trả về true khi lên lịch phát ngay, false khi bỏ qua hoặc đang chờ audio được mở lại.
 export function playSound(type) {
     if (!Object.hasOwn(SOUND_PRESETS, type) && type !== "hit_burn") return false;
@@ -418,9 +426,9 @@ function triggerPreset(type) {
     if (currentGain() === 0 || audioContext.state !== "running") return false;
 
     const startAt = audioContext.currentTime;
-    const isCombat = Object.hasOwn(COMBAT_TONE_FILTERS, type);
-    const cooldownKey = type === "hit_burn" ? "hit" : type;
-    if (isCombat && startAt - (lastCombatSound.get(cooldownKey) ?? -Infinity) < COMBAT_COOLDOWN_SECONDS) {
+    const isCombat = isCombatSound(type);
+    // Khoảng nghỉ tính riêng từng loại, để hit_recoil hay hit_burn không bị "hit" trong cùng pha nuốt mất.
+    if (isCombat && startAt - (lastCombatSound.get(type) ?? -Infinity) < COMBAT_COOLDOWN_SECONDS) {
         return false;
     }
 
@@ -432,7 +440,7 @@ function triggerPreset(type) {
     for (const note of layers) {
         if (scheduleLayer(note, startAt, type, pitch)) played = true;
     }
-    if (played && isCombat) lastCombatSound.set(cooldownKey, startAt);
+    if (played && isCombat) lastCombatSound.set(type, startAt);
     return played;
 }
 
